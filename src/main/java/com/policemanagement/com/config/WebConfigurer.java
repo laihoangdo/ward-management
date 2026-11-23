@@ -6,6 +6,7 @@ import jakarta.servlet.*;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.web.server.*;
@@ -51,9 +52,17 @@ public class WebConfigurer implements ServletContextInitializer, WebServerFactor
      */
     @Override
     public void customize(WebServerFactory server) {
+        // The map's base building file (/content/data/*.geojson, ~48 MB) has no default mime type, so it went out as
+        // application/octet-stream and was never compressed; slow links then hit the client's timeout before it finished.
+        if (server instanceof ConfigurableServletWebServerFactory servletWebServer) {
+            servletWebServer.addMimeMappings(new MimeMappings(Map.of("geojson", GEOJSON)));
+        }
         // When running in an IDE or with ./mvnw spring-boot:run, set location of the static web assets.
         setLocationForStaticAssets(server, getClass().getResource(""));
     }
+
+    /** Listed in server.compression.mime-types of the prod profile so the map data is sent gzip-compressed. */
+    static final String GEOJSON = "application/geo+json";
 
     void setLocationForStaticAssets(WebServerFactory server, java.net.URL resources) {
         // Executable JARs expose jar:nested: URLs, not filesystem paths (especially on Windows).

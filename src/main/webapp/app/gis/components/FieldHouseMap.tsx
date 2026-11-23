@@ -63,6 +63,8 @@ interface Props {
   routeTarget?: { householdId: string; nonce: number } | null;
 }
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
+/** Download limit for the base building file (instead of the app-wide 60 s): enough for a slow 3G link. */
+export const BASE_BUILDINGS_TIMEOUT_MS = 10 * 60 * 1000;
 const STATUS: Record<HouseholdStatus, string> = {
   normal: 'Bình thường',
   warning: 'Chú ý',
@@ -470,6 +472,8 @@ export default function FieldHouseMap({
         const [base, saved, territory, hamlets] = await Promise.all([
           axios.get<GeoJSON.FeatureCollection<FieldHouse['geometry'], FieldHouse['properties']>>('/content/data/badiem-houses.geojson', {
             signal: controller.signal,
+            // The base building file is large; the app-wide 60 s limit cut it off on slow links. Leaving the tab aborts it.
+            timeout: BASE_BUILDINGS_TIMEOUT_MS,
           }),
           axios.get<GeoJSON.FeatureCollection<FieldHouse['geometry'], FieldHouse['properties']>>('/api/gis/field-buildings', {
             signal: controller.signal,

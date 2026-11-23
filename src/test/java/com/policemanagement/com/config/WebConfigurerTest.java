@@ -43,6 +43,15 @@ class WebConfigurerTest {
     }
 
     @Test
+    void shouldServeGeoJsonWithACompressibleMimeType() {
+        var factory = new org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory();
+        webConfigurer.customize(factory);
+        org.assertj.core.api.Assertions.assertThat(factory.getSettings().getMimeMappings().get("geojson")).isEqualTo(
+            "application/geo+json"
+        );
+    }
+
+    @Test
     void shouldCorsFilterOnApiPath() throws Exception {
         props.getCors().setAllowedOrigins(List.of("other.domain.com"));
         props.getCors().setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
