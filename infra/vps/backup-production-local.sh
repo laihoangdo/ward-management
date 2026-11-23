@@ -35,9 +35,11 @@ needed=$(( $(du -sk "$attachments" | cut -f 1) + 1048576 ))
 [[ "$available" -ge "$needed" ]] || { printf '%s\n' 'Not enough free space for the attachment folder plus 1 GiB: backup blocked.' >&2; exit 1; }
 printf '{"scope":"production","format":1,"crossDatabaseAtomic":false,"offsite":false,"attachments":"attachments/production","attachmentFiles":%s}\n' "$attachment_files" > "$work/metadata.json"
 # Includes production app/identity secrets, the candidate key and attachment files, but NOT the backup passphrase.
-tar --exclude='*.part' -czf - -C "$work" . \
-    -C /etc/police-management secrets/production secrets/production-candidate-20261105 \
-    -C /opt/police-management production -C /etc nginx letsencrypt \
+# The sign-in server (Keycloak) and its database still run from the "staging" compose project, so its secrets and
+# compose/provisioning files are kept here too; the staging app's own release.jar is left out.
+tar --exclude='*.part' --exclude='staging/release.jar' --exclude='__pycache__' -czf - -C "$work" . \
+    -C /etc/police-management secrets/production secrets/production-candidate-20261105 secrets/staging \
+    -C /opt/police-management production staging -C /etc nginx letsencrypt \
     -C /var/lib/police-management attachments/production \
     | gpg --batch --pinentry-mode loopback --passphrase-file "$key" --symmetric --cipher-algo AES256 --output "$output.partial"
 mv -- "$output.partial" "$output"

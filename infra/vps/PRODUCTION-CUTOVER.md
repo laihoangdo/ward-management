@@ -157,6 +157,16 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
   - The schema changes are additive, so the old code ignores the new tables.
   - The old code reads inspection photos only from `gis_inspection_photo`, which is now empty. Photos taken after this release would not show until the release is restored.
 
+## Disk cleanup and backup retention (2026-11-23 UTC)
+
+- **Why:** root disk at 88% (4.8 GB free). Nothing ever pruned local backups, release images/JARs or the Docker build cache.
+- **Removed:** release images `20261118-1`, `20261117-1`, `20261116-1`, `20261113-2`, `20261113-1` and `police-app-staging:20261105-2` (no container used them); unused Docker build cache (5.6 GB); release folders older than `20261119-1` in `/opt/police-management/releases`; the stale Trivy cache `/root/.cache/trivy` (last used 2026-11-05; release units run without HOME and use `/tmp/trivy`). Kept for rollback: `20261123-1`, `20261119-1`.
+- **Sign-in server is shared:** nginx sends `/realms/jhipster` (production sign-in) to `police-staging-keycloak-1`, whose data is the `keycloak` database in `police-staging-database-1`. Never stop those two containers; only the staging app and its synthetic `Monolithic` database are unused.
+- **Staging backup retired:** `police-staging-backup.timer` disabled and its 30 local archives deleted (their GCS copies are untouched). The production backup now also archives `secrets/staging` and `/opt/police-management/staging` (Keycloak compose/provisioning, without the staging `release.jar`); it already dumped the `keycloak` database, nginx and certificates. Previous scripts saved in `/root/police-deployment-checkpoints/scripts-before-backup-retention-20261124/`.
+- **Production local retention 7 days:** after a successful upload, `backup-production-offsite.sh` deletes local production archives older than 7 days that have an upload receipt, always keeping the newest. GCS copies and receipts are kept. Rollback's 6-hour check reads the upload marker, not local files.
+- **Verified:** manual `police-production-backup.service` run SUCCESS (offsite `production-20261123T170432Z-…`); the archive lists `database.dump`, `keycloak.dump`, `roles.sql`, 18 `secrets/staging` entries and `staging/compose.yml`, no `release.jar`; local production archives 34 → 16. Disk 88% → 46% (21 GB free).
+- **Not verifiable from the VPS:** the GCS bucket's lifecycle/retention (the VM account can only create objects). Check it in the GCP console.
+
 ## Release 20261123-2 — boarding-house management, inspection photos on record screens, UI shell (2026-11-23)
 
 - **Source and tests:** commit `102194e` on `develop/3d-map`, separate worktree; `mvn -Pprod,vps clean verify` BUILD SUCCESS (backend 334 unit, 52 skipped DB-gated; 372/372 integration; frontend 592/592). DB-gated `RosterPostgresTest` 27/27 against local Postgres with `RUN_TC2_DB_TESTS=true` (includes the boarding-house changelog replay and flows).
