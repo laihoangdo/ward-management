@@ -110,7 +110,8 @@ describe('Facilities tab', () => {
     expect(screen.getByText('Lê Văn Ngoài')).toBeTruthy();
     expect(screen.getByText('Không trình báo lưu trú')).toBeTruthy();
     expect(screen.getByText('GCN ANTT')).toBeTruthy();
-    expect(axios.get).toHaveBeenCalledWith('/api/facilities/h1/attachments');
+    // The gallery requests its files from an effect after the detail renders; wait for it instead of racing it.
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/facilities/h1/attachments'));
   });
 });
 
