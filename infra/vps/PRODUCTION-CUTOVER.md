@@ -90,7 +90,7 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
 
 ## Current serving state (reviewed 2026-11-10)
 
-- Public site serves production: image `police-app-production:20261123-1` since 2026-11-23 (previously `20261119-1`, `20261118-1`, `20261117-1`, `20261116-1`) (see the release section below; this review paragraph describes the 2026-11-10 state) (rollback candidates `20261111-2`, `20261111-1`, `20261108-1`, `20261107-2`, `20261107-1` stay on the host), realm `jhipster`, database container `police-production-candidate-db-20261105` with the restricted `police_runtime` role.
+- Public site serves production: image `police-app-production:20261123-2` since 2026-11-23 (previously `20261123-1`, `20261119-1`, `20261118-1`, `20261117-1`, `20261116-1`) (see the release section below; this review paragraph describes the 2026-11-10 state) (rollback candidates `20261111-2`, `20261111-1`, `20261108-1`, `20261107-2`, `20261107-1` stay on the host), realm `jhipster`, database container `police-production-candidate-db-20261105` with the restricted `police_runtime` role.
 - Read-only review evidence: public root 200, issuer `https://sunnytech.cloud/realms/jhipster`, anonymous RBAC 401, `staging-manifest.json`, `/admin/` and `/management/health` 404, MapLibre worker asset 200. `/realms/master/*` reaches only the application's SPA fallback, not Keycloak. Production, staging, audit-export and certbot units last ran with `Result=success`; root disk 52% used.
 - The staging application and realm `police-staging` remain publicly discoverable on the same host. Decide whether staging should stay public now that production is live.
 - Duplicate response headers: Cloudflare adds `Strict-Transport-Security: max-age=31536000; includeSubDomains` while the origin sends `max-age=86400`, and both the application CSP and an Nginx `frame-ancestors 'none'` CSP are present beside `X-Frame-Options: SAMEORIGIN`. Not a functional fault; unify deliberately (the Cloudflare value commits every subdomain to HTTPS for a year).
@@ -156,6 +156,17 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
 - **Rollback:** `update-production-app.py police-app-production:20261113-2 --rollback`.
   - The schema changes are additive, so the old code ignores the new tables.
   - The old code reads inspection photos only from `gis_inspection_photo`, which is now empty. Photos taken after this release would not show until the release is restored.
+
+## Release 20261123-2 — boarding-house management, inspection photos on record screens, UI shell (2026-11-23)
+
+- **Source and tests:** commit `102194e` on `develop/3d-map`, separate worktree; `mvn -Pprod,vps clean verify` BUILD SUCCESS (backend 334 unit, 52 skipped DB-gated; 372/372 integration; frontend 592/592). DB-gated `RosterPostgresTest` 27/27 against local Postgres with `RUN_TC2_DB_TESTS=true` (includes the boarding-house changelog replay and flows).
+- **Artifact:** audit PASS; JAR SHA256 `2bee7420494bbc7cfd27cd9ea1aaaaf38007b041d1c5ac3dfe2def9ee7ebcca9`; image `police-app-production:20261123-2` (`sha256:41fe60c03afe…`).
+- **Migration gate (`20261123T164246Z`):** offsite backup `production-backups/production-20261123T164246Z-3a3814ed720e4145989e4c0a4f948b06.tar.gz.gpg` SUCCESS; restore drill passed (counts matched, drill database dropped); Liquibase status before "1 changeset has not been applied", update ran `20261120000000-1`, status after "up to date". Changesets 62 → 63. Before: no `boarding_*` tables, lock free, `police_runtime` present.
+- **`update-production-app.py` (unit `police-release-20261123-2`): `PRODUCTION_APP_UPDATED`, `liveVerified: true`.**
+- **Schema check after:** `boarding_room` and `boarding_tenancy` exist; `police_runtime` has `INSERT, SELECT, UPDATE` on both (no DELETE); lock free; 1,291 roster households unchanged.
+- **Change:** "Quản lý nhà trọ" menu (rooms, tenants, warnings, export; permission `canManageBoardingHouses`, not auto-granted to existing accounts); boarding record shows owner, employees, violations, papers; field inspection photos listed on household, establishment and boarding records; UI shell wording, touch sizes, dark roster palette.
+- **Independent checks:** container healthy, no ERROR/Exception after start; `/`, `/dashboard`, `/sign-in` 200; `/api/rbac/me` and `/api/boarding-houses/summary` 401 without a session; `/management/info` 404. Root disk 88% used (4.8 GB free): prune old release images once accepted.
+- **Rollback:** `update-production-app.py police-app-production:20261123-1 --rollback`. The new tables stay (additive, unused by the old code).
 
 ## Release 20261123-1 — map building file compressed and no longer cut off at 60 s (2026-11-23)
 
