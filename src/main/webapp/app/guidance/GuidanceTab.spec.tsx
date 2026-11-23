@@ -65,7 +65,7 @@ describe('Guidance documents register', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
     expect(await screen.findByRole('region', { name: 'Văn bản 7/HD-CAX' })).toBeTruthy();
     expect(vi.mocked(axios.post).mock.calls[0][1]).toMatchObject({ docNumber: '7/HD-CAX', issuingAuthority: 'Công an xã' });
-    expect(axios.get).toHaveBeenCalledWith('/api/guidance-documents/g2/files');
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/guidance-documents/g2/files'));
   });
 
   it('removes a document only after confirming', async () => {

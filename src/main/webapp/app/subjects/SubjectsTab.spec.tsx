@@ -117,7 +117,7 @@ describe('Subjects tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Nguyễn Văn Mẫu' }));
     expect(await screen.findByRole('region', { name: 'Hồ sơ đối tượng Nguyễn Văn Mẫu' })).toBeTruthy();
     expect(screen.getByText('Gọi hỏi, răn đe (0)')).toBeTruthy();
-    expect(axios.get).toHaveBeenCalledWith('/api/roster/residents/r1/photos');
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/roster/residents/r1/photos'));
   });
 });
 
