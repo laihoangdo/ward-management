@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261120000000-1" author="claude">
+        <comment>Boarding houses (nhà trọ / cơ sở lưu trú, household type BOARDING_HOUSE): rooms with a capacity and the tenancy
+            log of who stays in which room. Nothing is deleted: a room is closed, a tenancy ends with its move-out date.
+            Tenant identity numbers are stored encrypted with a keyed lookup, like resident and employee identities.</comment>
+        <sql splitStatements="false">
+            CREATE TABLE boarding_room (
+              id uuid PRIMARY KEY,
+              household_id uuid NOT NULL REFERENCES household(roster_id),
+              hamlet_id bigint NOT NULL REFERENCES hamlet(id),
+              code varchar(50) NOT NULL CHECK (btrim(code) &lt;&gt; ''),
+              floor smallint CHECK (floor IS NULL OR floor BETWEEN 0 AND 20),
+              area_m2 numeric(6,1) CHECK (area_m2 IS NULL OR area_m2 &gt; 0),
+              capacity smallint NOT NULL CHECK (capacity BETWEEN 1 AND 50),
+              status varchar(10) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','CLOSED')),
+              notes varchar(2000) NOT NULL DEFAULT '',
+              created_at timestamptz NOT NULL DEFAULT now(),
+              created_by varchar(255) NOT NULL,
+              updated_at timestamptz NOT NULL DEFAULT now(),
+              updated_by varchar(255) NOT NULL
+            );
+            CREATE UNIQUE INDEX ux_boarding_room_code ON boarding_room(household_id, lower(btrim(code))) WHERE status = 'ACTIVE';
+            CREATE INDEX ix_boarding_room_household ON boarding_room(household_id);
+            COMMENT ON TABLE boarding_room IS 'Rooms of a boarding house (household type BOARDING_HOUSE); closed, never deleted';
+
+            CREATE TABLE boarding_tenancy (
+              id uuid PRIMARY KEY,
+              household_id uuid NOT NULL REFERENCES household(roster_id),
+              room_id uuid NOT NULL REFERENCES boarding_room(id),
+              hamlet_id bigint NOT NULL REFERENCES hamlet(id),
+              resident_id uuid REFERENCES resident(roster_id),
+              full_name varchar(255) NOT NULL,
+              birth_year integer CHECK (birth_year IS NULL OR birth_year BETWEEN 1900 AND 2100),
+              gender varchar(10) CHECK (gender IS NULL OR gender IN ('MALE','FEMALE','OTHER')),
+              identity_ciphertext text,
+              identity_lookup varchar(128),
+              phone varchar(30) NOT NULL DEFAULT '',
+              home_address varchar(500) NOT NULL DEFAULT '',
+              workplace varchar(300) NOT NULL DEFAULT '',
+              moved_in_on date NOT NULL,
+              expected_until date,
+              declared_on date,
+              moved_out_on date,
+              notes varchar(2000) NOT NULL DEFAULT '',
+              created_at timestamptz NOT NULL DEFAULT now(),
+              created_by varchar(255) NOT NULL,
+              updated_at timestamptz NOT NULL DEFAULT now(),
+              updated_by varchar(255) NOT NULL,
+              CONSTRAINT ck_boarding_tenancy_period CHECK (moved_out_on IS NULL OR moved_out_on &gt;= moved_in_on),
+              CONSTRAINT ck_boarding_tenancy_until CHECK (expected_until IS NULL OR expected_until &gt;= moved_in_on),
+              CONSTRAINT ck_boarding_tenancy_identity CHECK ((identity_ciphertext IS NULL) = (identity_lookup IS NULL))
+            );
+            CREATE INDEX ix_boarding_tenancy_room ON boarding_tenancy(room_id, moved_out_on NULLS FIRST);
+            CREATE INDEX ix_boarding_tenancy_household ON boarding_tenancy(household_id) WHERE moved_out_on IS NULL;
+            CREATE INDEX ix_boarding_tenancy_lookup ON boarding_tenancy(identity_lookup) WHERE identity_lookup IS NOT NULL;
+            CREATE INDEX ix_boarding_tenancy_resident ON boarding_tenancy(resident_id) WHERE resident_id IS NOT NULL;
+            COMMENT ON TABLE boarding_tenancy IS 'Who stays in which boarding room, from move-in to move-out; identity number encrypted';
+        </sql>
+        <sql splitStatements="false">DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='police_runtime') THEN
+                GRANT SELECT,INSERT,UPDATE ON boarding_room TO police_runtime;
+                GRANT SELECT,INSERT,UPDATE ON boarding_tenancy TO police_runtime;
+            END IF;
+        END $$;</sql>
+        <rollback>
+            <sql>
+                DROP TABLE boarding_tenancy;
+                DROP TABLE boarding_room;
+            </sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -4,7 +4,7 @@ import axios from 'axios';
 export const HAMLET_STORAGE_KEY = 'roster_hamlet_v2';
 /** `hamletId` value for every hamlet the user may open: all hamlets (super admin) or the commune (commune chief). */
 export const ALL_HAMLETS = 'all';
-const SCOPED_PREFIXES = ['/api/roster', '/api/subjects', '/api/facilities'];
+const SCOPED_PREFIXES = ['/api/roster', '/api/subjects', '/api/facilities', '/api/boarding-houses'];
 
 type Saved = { user: string; value: string };
 

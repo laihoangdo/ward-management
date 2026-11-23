@@ -1071,7 +1071,10 @@ public class RosterService {
         var h = get("household", id);
         // Field-inspection note kept on the household row (not part of the roster view).
         h.putAll(
-            db.queryForMap("select notes inspection_notes,last_checked_date,officer_in_charge from public.household where roster_id=?", id)
+            db.queryForMap(
+                "select id gis_household_id,notes inspection_notes,last_checked_date,officer_in_charge from public.household where roster_id=?",
+                id
+            )
         );
         h.put(
             "members",

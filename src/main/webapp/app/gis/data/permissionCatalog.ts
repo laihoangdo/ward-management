@@ -20,6 +20,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   canViewPoliticalSubjects: 'Xem đối tượng hệ chính trị',
   canManageFacilities: 'Cập nhật hồ sơ cơ sở kinh doanh',
   canManageGuidanceDocs: 'Quản lý văn bản hướng dẫn CSKV',
+  canManageBoardingHouses: 'Quản lý nhà trọ (phòng, người thuê)',
 };
 
 export const PERMISSION_KEYS = Object.keys(PERMISSION_LABELS) as PermissionKey[];

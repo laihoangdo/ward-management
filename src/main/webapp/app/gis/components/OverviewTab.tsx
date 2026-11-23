@@ -164,7 +164,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               onClick={() => onNavigateTab('households')}
               className="flex-1 sm:flex-initial px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center gap-1.5 min-h-[40px]"
             >
-              <span>Danh sách {totalCount} hộ</span>
+              <span>Danh sách {totalCount.toLocaleString('vi-VN')} hộ</span>
             </button>
           </div>
         </div>
@@ -196,8 +196,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <Building aria-hidden="true" className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
           </div>
           <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2">
-            <span id="stat-total-value" className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
-              {totalCount}
+            <span id="stat-total-value" className="text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
+              {totalCount.toLocaleString('vi-VN')}
             </span>
             <span className="text-xs text-slate-400 font-medium">hộ & cơ sở</span>
           </div>
@@ -231,8 +231,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <Store aria-hidden="true" className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
           </div>
           <div className="mt-2 sm:mt-3 flex items-baseline gap-1.5 sm:gap-2">
-            <span id="stat-business-value" className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white">
-              {businessCount}
+            <span id="stat-business-value" className="text-2xl sm:text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
+              {businessCount.toLocaleString('vi-VN')}
             </span>
             <span className="text-xs text-slate-400 font-medium">điểm kinh doanh</span>
           </div>

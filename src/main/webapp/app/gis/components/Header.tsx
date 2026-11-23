@@ -92,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={isDesktopSidebarOpen ? 'Ẩn menu bên trái' : 'Hiện menu bên trái'}
             aria-expanded={isDesktopSidebarOpen}
             aria-controls="gis-desktop-sidebar"
-            className={`${iconButton} hidden md:flex`}
+            className={`${iconButton} hidden lg:flex`}
           >
             {isDesktopSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
           </button>
@@ -102,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleMobileSidebar}
             type="button"
             aria-label="Mở menu điều hành"
-            className={`${iconButton} md:hidden relative h-11 w-11`}
+            className={`${iconButton} lg:hidden relative h-11 w-11`}
             title="Mở menu điều hành"
           >
             <Menu className="w-5 h-5" />
@@ -245,7 +245,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
             title={theme === 'dark' ? 'Chuyển sang Chế độ Sáng (Ban ngày)' : 'Chuyển sang Chế độ Tối (Ban đêm)'}
-            className={`${iconButton} hidden sm:flex`}
+            className={`${iconButton} h-11 w-11 sm:h-10 sm:w-10`}
           >
             {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
           </button>

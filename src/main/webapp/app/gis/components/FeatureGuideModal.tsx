@@ -209,6 +209,38 @@ export const MENU_GUIDES: MenuGuideEntry[] = [
     ],
   },
   {
+    id: 'boarding-houses',
+    title: 'Quản lý nhà trọ',
+    group: 'Công việc hằng ngày',
+    summary: 'Quản lý phòng trọ, số người tối đa và người đang thuê ở từng nhà trọ, cơ sở lưu trú.',
+    purpose: 'Biết phòng nào có ai ở, ai chưa khai báo tạm trú / lưu trú, ai sắp hết hạn ở và phòng nào đang ở quá số người tối đa.',
+    steps: [
+      {
+        heading: '1. Khai phòng',
+        detail: 'Mở nhà trọ, bấm "+ Phòng" để thêm số / tên phòng, tầng, diện tích và số người tối đa.',
+      },
+      {
+        heading: '2. Đăng ký người thuê',
+        detail:
+          'Ở từng phòng bấm "+ Người thuê": chọn nhân khẩu trong địa bàn hoặc nhập người ngoài địa bàn, ghi ngày đến ở, ngày khai báo và hạn ở.',
+      },
+      {
+        heading: '3. Rà soát cảnh báo',
+        detail:
+          'Bấm các ô "Có người chưa khai báo", "Có người sắp / đã hết hạn ở", "Phòng vượt số người tối đa" để lọc nhà trọ cần đến kiểm tra; in hoặc xuất Excel danh sách người đang lưu trú.',
+      },
+      {
+        heading: '4. Chuyển phòng, chuyển đi',
+        detail: 'Khi người thuê đổi phòng hoặc rời đi, bấm "Chuyển phòng" hoặc "Chuyển đi"; lịch sử vẫn được giữ.',
+      },
+    ],
+    tips: [
+      'Mọi cán bộ xem được nhà trọ trong địa bàn; cập nhật cần quyền "Quản lý nhà trọ (phòng, người thuê)".',
+      'Thêm nhà trọ mới ở Danh sách hộ dân với loại hình "Nhà trọ / cơ sở lưu trú"; giấy phép, nhân viên, vi phạm vẫn ở mục Cơ sở kinh doanh.',
+      'Số ĐDCN của người thuê ngoài địa bàn được mã hoá và chỉ hiện dạng che.',
+    ],
+  },
+  {
     id: 'area-map',
     title: 'Bản đồ số hóa khu vực',
     group: 'Địa bàn và bản đồ',

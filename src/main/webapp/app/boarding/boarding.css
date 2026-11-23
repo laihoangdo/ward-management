@@ -1,0 +1,50 @@
+/* "Quản lý nhà trọ": room cards. Colours come from the roster tokens and the shared danger badge. */
+.boarding-rooms {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.boarding-room {
+  margin: 0;
+  background: var(--roster-surface);
+}
+.boarding-room[data-over-capacity] {
+  border-color: #fecaca;
+  box-shadow: inset 3px 0 0 #b91c1c;
+}
+.dark .boarding-room[data-over-capacity] {
+  border-color: #9f3545;
+  box-shadow: inset 3px 0 0 #fb7185;
+}
+.boarding-room-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.boarding-room-head strong {
+  font-size: 14px;
+  color: var(--roster-text);
+}
+.boarding-room .subject-entries {
+  margin-top: 8px;
+}
+.roster-detail h3.boarding-section-title {
+  margin: 14px 0 8px;
+  font-size: 14px;
+}
+
+.roster-detail .boarding-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+.roster-detail .boarding-section-head h3.boarding-section-title {
+  margin: 0;
+}

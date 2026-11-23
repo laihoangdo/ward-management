@@ -54,6 +54,43 @@ it('keeps every other menu navigable while hiding a retired server menu', () => 
   expect(INITIAL_DYNAMIC_MENUS.some(menu => menu.id === 'field-3d-map')).toBe(true);
 });
 
+it('shows the boarding-house menu to an officer without any write permission', () => {
+  const officer: AppUser = {
+    id: 'synthetic-officer',
+    username: 'synthetic-officer',
+    fullName: 'Synthetic Officer',
+    role: 'officer',
+    rank: '',
+    position: '',
+    unit: '',
+    badgeNumber: '',
+    phone: '',
+    assignedWard: '',
+    assignedHamlets: [],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-11-20',
+    subAdminPermissions: {} as AppUser['subAdminPermissions'],
+  };
+  const onTabChange = vi.fn();
+  render(
+    <MemoryRouter>
+      <Sidebar
+        activeTab="overview"
+        onTabChange={onTabChange}
+        officer={DEFAULT_OFFICER}
+        currentUser={officer}
+        dynamicMenus={INITIAL_DYNAMIC_MENUS}
+        warningCount={0}
+        onLogout={vi.fn()}
+        onSwitchAccount={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: name => name.startsWith('Quản lý nhà trọ') }));
+  expect(onTabChange).toHaveBeenLastCalledWith('boarding-houses');
+});
+
 it('shows each map only when its separate view permission is granted', () => {
   const user: AppUser = {
     id: 'officer',

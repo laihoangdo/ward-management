@@ -7,7 +7,7 @@ const Footer = () => (
   <div className="footer page-content">
     <Row>
       <Col md="12">
-        <p>Đây là chân trang của bạn</p>
+        <p className="mb-0 small text-body-secondary">Hệ thống quản lý địa bàn và dân cư · Sử dụng nội bộ</p>
       </Col>
     </Row>
   </div>

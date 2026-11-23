@@ -34,7 +34,7 @@ export default function FacilitiesTab() {
 }
 
 function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
-  const { updateQuery } = useRouteQuery();
+  const { params: routeParams, updateQuery } = useRouteQuery();
   const [summary, setSummary] = useState<FacilitySummary | null>(null);
   const [group, setGroup] = useState<'' | 'CONDITIONAL' | 'OTHER'>('CONDITIONAL');
   const [type, setType] = useState('');
@@ -80,13 +80,20 @@ function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const open = async (id: string) => {
+  const open = useCallback(async (id: string) => {
     try {
       setSelected(await fetchFacility(id));
     } catch (e) {
       setError(errorText(e));
     }
-  };
+  }, []);
+  // Opened from "Quản lý nhà trọ" (licence, employees, violations of a boarding house): ?household=<id>.
+  const linked = routeParams.get('household') ?? '';
+  useEffect(() => {
+    if (linked) void open(linked);
+  }, [linked, open]);
+  const openBoarding = (id: string) =>
+    updateQuery({ tab: 'boarding-houses', ...RECORD_QUERY_KEYS, page: null, section: null, household: id });
   const changed = (facility: Row) => {
     setSelected(facility);
     loadSummary();
@@ -268,7 +275,27 @@ function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
                 Đang tải…
               </p>
             )}
-            {!loading && items.length === 0 && <p>Không có cơ sở phù hợp trong địa bàn được giao.</p>}
+            {!loading && items.length === 0 && (
+              <div className="roster-empty" role="status">
+                <strong>Không có cơ sở phù hợp trong bộ lọc hiện tại.</strong>
+                {(group !== '' || due || type !== '' || search.trim() !== '') &&
+                  (summary?.conditional ?? 0) + (summary?.other ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      className="gis-btn-secondary mt-2 self-start"
+                      onClick={() => {
+                        setGroup('');
+                        setDue(false);
+                        setType('');
+                        setSearch('');
+                        setPage(0);
+                      }}
+                    >
+                      Xem tất cả ({(summary?.conditional ?? 0) + (summary?.other ?? 0)} cơ sở)
+                    </button>
+                  )}
+              </div>
+            )}
             <div className="roster-actions roster-pagination-bar">
               <button disabled={page === 0} onClick={() => setPage(page - 1)}>
                 Trang trước
@@ -290,7 +317,11 @@ function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
               canEditHousehold={summary?.canEditHousehold ?? false}
               onChanged={changed}
               onEditHousehold={editHousehold}
-              onClose={() => setSelected(null)}
+              onOpenBoarding={openBoarding}
+              onClose={() => {
+                setSelected(null);
+                if (linked) updateQuery({ household: null });
+              }}
             />
           </div>
         )}

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * Printable / Excel lists by category. Each list lives under its screen's API so the hamlet scope travels the same way as the
- * screen's own requests: /api/subjects/export, /api/facilities/export and /api/guidance-documents/export.
+ * screen's own requests: /api/subjects/export, /api/facilities/export, /api/guidance-documents/export and /api/boarding-houses/export.
  */
 @RestController
 public class ListExportResource {
@@ -24,7 +24,9 @@ public class ListExportResource {
         "facilities",
         "facilities",
         "guidance-documents",
-        "guidance"
+        "guidance",
+        "boarding-houses",
+        "boarding"
     );
 
     private final ListExportService service;
@@ -33,14 +35,14 @@ public class ListExportResource {
         this.service = service;
     }
 
-    @GetMapping("/api/{screen:subjects|facilities|guidance-documents}/export/print")
+    @GetMapping("/api/{screen:subjects|facilities|guidance-documents|boarding-houses}/export/print")
     public ResponseEntity<ListSheet> print(@PathVariable String screen, @RequestParam Map<String, String> filter) {
         return ResponseEntity.ok()
             .header(HttpHeaders.CACHE_CONTROL, "no-store")
             .body(service.sheet(KIND.get(screen), filter, "print"));
     }
 
-    @GetMapping("/api/{screen:subjects|facilities|guidance-documents}/export/xlsx")
+    @GetMapping("/api/{screen:subjects|facilities|guidance-documents|boarding-houses}/export/xlsx")
     public ResponseEntity<byte[]> xlsx(@PathVariable String screen, @RequestParam Map<String, String> filter) {
         var file = service.xlsx(KIND.get(screen), filter);
         return ResponseEntity.ok()

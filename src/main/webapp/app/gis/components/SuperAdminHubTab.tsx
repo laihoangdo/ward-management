@@ -565,7 +565,8 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 Chỉ dành cho Super Admin
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                {currentUser.rank} {currentUser.fullName} • Số hiệu: {currentUser.badgeNumber}
+                {currentUser.rank} {currentUser.fullName}
+                {currentUser.badgeNumber ? ` • Số hiệu: ${currentUser.badgeNumber}` : ''}
               </span>
             </div>
             <h2 className="gis-admin-title text-2xl font-bold text-white tracking-tight">Trung tâm quản trị hệ thống tối cao</h2>
@@ -688,11 +689,10 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 {menus.map(item => (
                   <tr key={item.id} className="hover:bg-slate-850/50 transition">
                     <td data-label="Menu & tính năng" className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-200">{item.label}</div>
+                      <div className="font-semibold text-slate-200" title={`Mã tab: ${item.id}`}>
+                        {item.label}
+                      </div>
                       <div className="text-[12px] text-slate-400 mt-0.5">{item.description}</div>
-                      <span className="inline-block mt-1 font-mono text-[12px] text-slate-500 bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800">
-                        tabId: {item.id}
-                      </span>
                     </td>
 
                     {/* Role: superadmin */}
@@ -701,7 +701,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('superadmin')}
                         onChange={() => toggleMenuRole(item.id, 'superadmin')}
-                        className="w-4 h-4 rounded text-red-600 bg-slate-950 border-slate-700 cursor-pointer"
+                        className="w-6 h-6 rounded text-red-600 bg-slate-950 border-slate-700 cursor-pointer"
                       />
                     </td>
 
@@ -711,7 +711,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('admin')}
                         onChange={() => toggleMenuRole(item.id, 'admin')}
-                        className="w-4 h-4 rounded text-amber-600 bg-slate-950 border-slate-700 cursor-pointer"
+                        className="w-6 h-6 rounded text-amber-600 bg-slate-950 border-slate-700 cursor-pointer"
                       />
                     </td>
 
@@ -721,7 +721,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('sub-admin')}
                         onChange={() => toggleMenuRole(item.id, 'sub-admin')}
-                        className="w-4 h-4 rounded text-blue-600 bg-slate-950 border-slate-700 cursor-pointer"
+                        className="w-6 h-6 rounded text-blue-600 bg-slate-950 border-slate-700 cursor-pointer"
                       />
                     </td>
 
@@ -731,7 +731,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('officer')}
                         onChange={() => toggleMenuRole(item.id, 'officer')}
-                        className="w-4 h-4 rounded text-emerald-600 bg-slate-950 border-slate-700 cursor-pointer"
+                        className="w-6 h-6 rounded text-emerald-600 bg-slate-950 border-slate-700 cursor-pointer"
                       />
                     </td>
                   </tr>

@@ -43,7 +43,7 @@
   border: 1px solid var(--field-border);
   font-size: 12px;
   font-weight: 600;
-  color: var(--gis-primary, #1c4e3a);
+  color: var(--gis-accent-text, var(--gis-primary, #1c4e3a));
 }
 .field-quick-search {
   position: relative;
@@ -186,12 +186,12 @@
   margin: 0 2px;
 }
 .field-house-map button:not([class*='maplibregl-ctrl']) {
-  padding: 5px 10px;
+  padding: 4px 8px;
   border: 1px solid var(--field-border);
   border-radius: 6px;
   background: var(--field-surface);
   color: var(--field-text);
-  font-size: 13px;
+  font-size: 12.5px;
   min-height: 34px;
   cursor: pointer;
   touch-action: manipulation;
@@ -203,7 +203,7 @@
 .field-house-map .field-btn-accent {
   background: var(--gis-selected, #e8f1ec);
   border-color: var(--gis-primary, #1c4e3a);
-  color: var(--gis-primary, #1c4e3a);
+  color: var(--gis-accent-text, var(--gis-primary, #1c4e3a));
   font-weight: 600;
 }
 .field-house-map button:disabled {
@@ -224,7 +224,7 @@
 .field-house-map button[aria-pressed='true'] {
   background: var(--gis-selected, #e8f1ec);
   border-color: var(--gis-primary, #1c4e3a);
-  color: var(--gis-primary, #1c4e3a);
+  color: var(--gis-accent-text, var(--gis-primary, #1c4e3a));
   font-weight: 600;
 }
 /* Dark mode: the selected fill is dark green, so the label uses the light accent instead of the primary green. */
@@ -386,7 +386,7 @@ html.dark .field-house-map button[aria-pressed='true'] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--field-text);
   white-space: nowrap;
 }
@@ -501,7 +501,12 @@ html.dark .field-house-map button[aria-pressed='true'] {
   box-sizing: border-box;
 }
 .field-house-map input[type='checkbox'] {
-  margin-right: 7px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  flex: none;
+  margin-right: 8px;
   accent-color: var(--gis-primary, #1c4e3a);
 }
 .field-house-map input::placeholder {
@@ -511,7 +516,7 @@ html.dark .field-house-map button[aria-pressed='true'] {
 .field-house-map small {
   display: block;
   color: var(--field-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
   margin-top: 3px;
 }
@@ -560,7 +565,7 @@ html.dark .field-house-map button[aria-pressed='true'] {
 }
 .field-linked-row small {
   color: var(--field-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   flex: none;
 }
 .field-unlink {
@@ -594,7 +599,7 @@ html.dark .field-house-map button[aria-pressed='true'] {
   background: #422c13;
   color: #ffedd5;
   border-top: 1px solid #875322;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .field-temporary-notice span {
@@ -610,7 +615,7 @@ html.dark .field-house-map button[aria-pressed='true'] {
   border-radius: 6px;
   background: rgba(15, 23, 42, 0.84);
   color: #e2e8f0;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.45;
   pointer-events: none;
 }
@@ -662,8 +667,8 @@ html.dark .field-house-map button[aria-pressed='true'] {
     box-sizing: border-box;
   }
   .field-house-map input[type='checkbox'] {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
     vertical-align: middle;
   }
   .field-map-body {
@@ -739,12 +744,18 @@ html.dark .field-house-map button[aria-pressed='true'] {
   .field-touch-help {
     display: block;
     position: absolute;
-    bottom: max(18px, env(safe-area-inset-bottom));
+    bottom: max(30px, calc(26px + env(safe-area-inset-bottom)));
     left: 8px;
     right: 8px;
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    margin: 0 auto;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.8);
+    z-index: 2;
     pointer-events: none;
     color: #fff;
-    text-shadow: 0 1px 3px #000; /* taste-skill-ignore: chữ trên ảnh bản đồ cần shadow để đọc được */
     font-size: 12px;
     text-align: center;
   }
@@ -1042,7 +1053,7 @@ html.dark .field-nav-warning {
     min-height: 44px;
   }
   .field-house-map .field-layers input[type='checkbox'] {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
   }
 }

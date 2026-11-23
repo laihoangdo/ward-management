@@ -22,6 +22,7 @@ const MapLibreAreaMap = React.lazy(() => import('./components/MapLibreAreaMap'))
 const UnifiedRoster = React.lazy(() => import('../roster/RosterPage'));
 const SubjectsTab = React.lazy(() => import('../subjects/SubjectsTab'));
 const FacilitiesTab = React.lazy(() => import('../facilities/FacilitiesTab'));
+const BoardingHousesTab = React.lazy(() => import('../boarding/BoardingHousesTab'));
 const GuidanceTab = React.lazy(() => import('../guidance/GuidanceTab'));
 import { DocumentsTab } from './components/DocumentsTab';
 import { AreasTab } from './components/AreasTab';
@@ -1257,6 +1258,12 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
               {activeTab === 'facilities' && (
                 <Suspense fallback={<p>Đang tải danh sách cơ sở…</p>}>
                   <FacilitiesTab key={`${currentUser.id}:${currentUser.version ?? 0}`} />
+                </Suspense>
+              )}
+
+              {activeTab === 'boarding-houses' && (
+                <Suspense fallback={<p>Đang tải danh sách nhà trọ…</p>}>
+                  <BoardingHousesTab key={`${currentUser.id}:${currentUser.version ?? 0}`} />
                 </Suspense>
               )}
 

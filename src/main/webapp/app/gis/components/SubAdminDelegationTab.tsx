@@ -23,6 +23,7 @@ import {
   ClipboardList,
   ShieldAlert,
   Store,
+  BedDouble,
 } from 'lucide-react';
 import { AppUser, SubAdminFeaturePermissions } from '../types';
 import { saveDelegation, fetchRbacAreas, fetchDelegationRoads, fetchPermissionGroups } from '../services/authService';
@@ -169,6 +170,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
       canViewPoliticalSubjects: false,
       canManageFacilities: false,
       canManageGuidanceDocs: false,
+      canManageBoardingHouses: false,
     },
   );
 
@@ -212,6 +214,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
         canViewPoliticalSubjects: false,
         canManageFacilities: false,
         canManageGuidanceDocs: false,
+        canManageBoardingHouses: false,
       },
     );
     setAssignedHamletsInput(officer.assignedHamlets?.join(', ') || '');
@@ -379,6 +382,12 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
       desc: 'Vào sổ, sửa, xoá văn bản hướng dẫn và tải lên bản quét; mọi cán bộ đều xem được sổ',
       icon: FileText,
     },
+    {
+      key: 'canManageBoardingHouses',
+      title: 'Quản lý nhà trọ (phòng, người thuê)',
+      desc: 'Khai phòng và số người tối đa, đăng ký người thuê, ghi ngày khai báo, chuyển phòng và chuyển đi; mọi cán bộ đều xem được',
+      icon: BedDouble,
+    },
   ];
 
   const subAdminCount = subordinates.filter(u => u.role === 'sub-admin').length;
@@ -489,7 +498,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                 <select
                   value={hamletDelegationFilter}
                   onChange={e => setHamletDelegationFilter(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-sm text-slate-100"
+                  className="min-h-[40px] rounded-lg border border-slate-500 bg-slate-900 px-2.5 text-sm text-slate-100"
                 >
                   {[
                     { id: 'all', label: 'Tất cả ấp' },
@@ -545,7 +554,11 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                         {[
                           off.badgeNumber && `Số hiệu ${off.badgeNumber}`,
                           off.assignedWard,
-                          off.assignedHamlets?.length ? off.assignedHamlets.join(', ') : 'Chưa gán ấp',
+                          off.assignedHamlets?.length
+                            ? off.assignedHamlets.length > 3
+                              ? `${off.assignedHamlets.length} ấp được giao`
+                              : off.assignedHamlets.join(', ')
+                            : 'Chưa gán ấp',
                         ]
                           .filter(Boolean)
                           .join(' · ')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import AttachmentGallery from '../roster/AttachmentGallery';
+import HouseholdInspectionPhotos from '../roster/HouseholdInspectionPhotos';
 import { EntryDialog } from '../subjects/SubjectDetail';
 import { birthText, displayDay, errorText, genderLabel, todayIso } from '../subjects/subjectModel';
 import { FACILITY_API, licenseLabel, typeLabel, type Row } from './facilityModel';
@@ -174,22 +175,25 @@ export function LicenseBadges({ facility }: { facility: Row }) {
   );
 }
 
-export default function FacilityDetail({
+export type FacilityDialog = '' | 'employee' | 'violation' | { end: Row };
+
+/**
+ * Owner, employees, violations, registered papers and attachments of an establishment, with the add-employee / violation
+ * dialogs. Shared by "Cơ sở kinh doanh & DN" and the boarding-house record, which shows the same facts.
+ */
+export function FacilityRecordSections({
   facility,
   canManage,
-  canEditHousehold,
   onChanged,
-  onEditHousehold,
-  onClose,
+  dialog,
+  setDialog,
 }: {
   facility: Row;
   canManage: boolean;
-  canEditHousehold: boolean;
   onChanged: (facility: Row) => void;
-  onEditHousehold: (id: string) => void;
-  onClose?: () => void;
+  dialog: FacilityDialog;
+  setDialog: (dialog: FacilityDialog) => void;
 }) {
-  const [dialog, setDialog] = useState<'' | 'employee' | 'violation' | { end: Row }>('');
   const employees: Row[] = facility.employees ?? [];
   const violations: Row[] = facility.violations ?? [];
   const documents: Row[] = facility.documents ?? [];
@@ -235,56 +239,7 @@ export default function FacilityDetail({
   );
 
   return (
-    <section className="roster-detail" aria-label={`Hồ sơ cơ sở ${facility.business_name || facility.raw_address}`}>
-      <div className="roster-detail-header">
-        <div>
-          <h2>{facility.business_name || 'Chưa có tên cơ sở'}</h2>
-          <p className="roster-subline">
-            {typeLabel(facility.type)}
-            {facility.business_category ? ` · ${facility.business_category}` : ''}
-          </p>
-          <div className="roster-actions subject-badges">
-            {facility.is_conditional && <span className="roster-badge roster-badge--ok">Ngành nghề có điều kiện về ANTT</span>}
-            <LicenseBadges facility={facility} />
-          </div>
-        </div>
-        <div className="roster-actions">
-          {canManage && (
-            <>
-              <button className="roster-primary" onClick={() => setDialog('employee')}>
-                + Nhân viên
-              </button>
-              <button onClick={() => setDialog('violation')}>+ Vi phạm</button>
-            </>
-          )}
-          {canEditHousehold && <button onClick={() => onEditHousehold(facility.id)}>Sửa tên, ngành nghề, giấy phép</button>}
-          {onClose && <button onClick={onClose}>Đóng</button>}
-        </div>
-      </div>
-
-      <dl className="roster-profile">
-        <div className="roster-profile-wide">
-          <dt>Địa chỉ</dt>
-          <dd>{facility.raw_address}</dd>
-        </div>
-        <div>
-          <dt>Loại giấy phép</dt>
-          <dd>{facility.license_type ? licenseLabel(facility.license_type) : 'Chưa có'}</dd>
-        </div>
-        <div>
-          <dt>Số giấy phép</dt>
-          <dd>{facility.license_number || 'Chưa có'}</dd>
-        </div>
-        <div>
-          <dt>Thời hạn giấy phép</dt>
-          <dd>{facility.license_expiry_on ? displayDay(facility.license_expiry_on) : 'Chưa ghi'}</dd>
-        </div>
-        <div>
-          <dt>Số HSCT</dt>
-          <dd>{facility.source_case_number || 'Chưa có'}</dd>
-        </div>
-      </dl>
-
+    <>
       <details open className="roster-subcard">
         <summary>Chủ cơ sở</summary>
         {owner ? (
@@ -378,6 +333,8 @@ export default function FacilityDetail({
         </ul>
       </details>
 
+      <HouseholdInspectionPhotos gisHouseholdId={facility.gis_household_id} />
+
       <AttachmentGallery
         base={`${FACILITY_API}/${facility.id}/attachments`}
         title="Giấy tờ, hình ảnh kèm theo"
@@ -413,6 +370,85 @@ export default function FacilityDetail({
           onClose={() => setDialog('')}
         />
       )}
+    </>
+  );
+}
+
+export default function FacilityDetail({
+  facility,
+  canManage,
+  canEditHousehold,
+  onChanged,
+  onEditHousehold,
+  onOpenBoarding,
+  onClose,
+}: {
+  facility: Row;
+  canManage: boolean;
+  canEditHousehold: boolean;
+  onChanged: (facility: Row) => void;
+  onEditHousehold: (id: string) => void;
+  /** Opens the rooms and tenants of a boarding house in "Quản lý nhà trọ". */
+  onOpenBoarding?: (id: string) => void;
+  onClose?: () => void;
+}) {
+  const [dialog, setDialog] = useState<FacilityDialog>('');
+
+  return (
+    <section className="roster-detail" aria-label={`Hồ sơ cơ sở ${facility.business_name || facility.raw_address}`}>
+      <div className="roster-detail-header">
+        <div>
+          <h2>{facility.business_name || 'Chưa có tên cơ sở'}</h2>
+          <p className="roster-subline">
+            {typeLabel(facility.type)}
+            {facility.business_category ? ` · ${facility.business_category}` : ''}
+          </p>
+          <div className="roster-actions subject-badges">
+            {facility.is_conditional && <span className="roster-badge roster-badge--ok">Ngành nghề có điều kiện về ANTT</span>}
+            <LicenseBadges facility={facility} />
+          </div>
+        </div>
+        <div className="roster-actions">
+          {canManage && (
+            <>
+              <button className="roster-primary" onClick={() => setDialog('employee')}>
+                + Nhân viên
+              </button>
+              <button onClick={() => setDialog('violation')}>+ Vi phạm</button>
+            </>
+          )}
+          {onOpenBoarding && facility.type === 'BOARDING_HOUSE' && (
+            <button onClick={() => onOpenBoarding(facility.id)}>Phòng &amp; người thuê</button>
+          )}
+          {canEditHousehold && <button onClick={() => onEditHousehold(facility.id)}>Sửa tên, ngành nghề, giấy phép</button>}
+          {onClose && <button onClick={onClose}>Đóng</button>}
+        </div>
+      </div>
+
+      <dl className="roster-profile">
+        <div className="roster-profile-wide">
+          <dt>Địa chỉ</dt>
+          <dd>{facility.raw_address}</dd>
+        </div>
+        <div>
+          <dt>Loại giấy phép</dt>
+          <dd>{facility.license_type ? licenseLabel(facility.license_type) : 'Chưa có'}</dd>
+        </div>
+        <div>
+          <dt>Số giấy phép</dt>
+          <dd>{facility.license_number || 'Chưa có'}</dd>
+        </div>
+        <div>
+          <dt>Thời hạn giấy phép</dt>
+          <dd>{facility.license_expiry_on ? displayDay(facility.license_expiry_on) : 'Chưa ghi'}</dd>
+        </div>
+        <div>
+          <dt>Số HSCT</dt>
+          <dd>{facility.source_case_number || 'Chưa có'}</dd>
+        </div>
+      </dl>
+
+      <FacilityRecordSections facility={facility} canManage={canManage} onChanged={onChanged} dialog={dialog} setDialog={setDialog} />
     </section>
   );
 }

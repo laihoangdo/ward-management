@@ -8,6 +8,7 @@ export type NavigationTab =
   | 'residents'
   | 'subjects'
   | 'facilities'
+  | 'boarding-houses'
   | 'guidance'
   | 'documents'
   | 'areas'
@@ -47,6 +48,7 @@ export interface SubAdminFeaturePermissions {
   canViewPoliticalSubjects?: boolean; // Được xem và cập nhật đối tượng hệ chính trị
   canManageFacilities?: boolean; // Được cập nhật nhân viên, vi phạm, giấy tờ và hình ảnh cơ sở kinh doanh
   canManageGuidanceDocs?: boolean; // Được vào sổ, sửa, xoá văn bản hướng dẫn CSKV và bản quét
+  canManageBoardingHouses?: boolean; // Được khai phòng, đăng ký / chuyển phòng / chuyển đi người thuê nhà trọ
 }
 
 export interface AppUser {

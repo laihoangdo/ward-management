@@ -386,6 +386,7 @@ class RosterPostgresTest {
         db.execute("drop schema if exists tc2_roster cascade");
         db.execute("drop schema if exists legacy_mock_20261027 cascade");
         db.execute("drop table if exists public.subject_summon,public.subject_record,public.subject cascade");
+        db.execute("drop table if exists public.boarding_tenancy,public.boarding_room cascade");
         db.execute(
             "drop table if exists public.facility_violation,public.facility_employee,public.attachment,public.document_record,public.resident_tag,public.guidance_document cascade"
         );
@@ -448,6 +449,7 @@ class RosterPostgresTest {
         replay("20261115030000_resident_tag.xml");
         replay("20261115040000_guidance_document.xml");
         replay("20261116010000_household_inspection_attachment.xml");
+        replay("20261120000000_boarding_house.xml");
         tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
         crypto = new RosterCrypto(temp.resolve("key").toString());
         rbac = mock(RbacService.class);
@@ -847,7 +849,16 @@ class RosterPostgresTest {
         var subjects = new com.policemanagement.com.service.subject.SubjectService(db, service, crypto, rbac);
         var facilities = new com.policemanagement.com.service.facility.FacilityService(db, service, crypto, rbac, attachments);
         var guidance = new com.policemanagement.com.service.guidance.GuidanceDocumentService(db, rbac, attachments);
-        var lists = new com.policemanagement.com.service.export.ListExportService(db, rbac, service, subjects, facilities, guidance);
+        var boarding = new com.policemanagement.com.service.boarding.BoardingHouseService(db, service, crypto, rbac);
+        var lists = new com.policemanagement.com.service.export.ListExportService(
+            db,
+            rbac,
+            service,
+            subjects,
+            facilities,
+            guidance,
+            boarding
+        );
         var d = new HashMap<String, Object>();
         d.put("residentId", person.toString());
         d.put("category", "MT");
@@ -1020,6 +1031,200 @@ class RosterPostgresTest {
         tx.execute(s -> service.updateHousehold(house, plain));
         assertThrows(ResponseStatusException.class, () -> tx.execute(s -> facilities.detail(house)));
         verify(rbac, atLeastOnce()).audit(eq("read"), eq("facility:" + house), any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void boardingHousesTrackRoomsTenantsMovesAndWarnings() throws Exception {
+        stageAndApply();
+        var boarding = new com.policemanagement.com.service.boarding.BoardingHouseService(db, service, crypto, rbac);
+        UUID house = db.queryForObject("select id from tc2_roster.household", UUID.class);
+        // A plain household is not a boarding house.
+        assertThrows(ResponseStatusException.class, () -> tx.execute(s -> boarding.detail(house)));
+        var before = db.queryForMap("select version, raw_address from tc2_roster.household where id=?", house);
+        var edit = new HashMap<String, Object>();
+        edit.put("rawAddress", before.get("raw_address"));
+        edit.put("facilityType", "BOARDING_HOUSE");
+        edit.put("businessName", "Nhà trọ Bình An");
+        edit.put("version", before.get("version"));
+        edit.put("reason", "Đăng ký cơ sở lưu trú");
+        tx.execute(s -> service.updateHousehold(house, edit));
+        var empty = tx.execute(s -> boarding.summary());
+        assertEquals(1L, empty.get("total"));
+        assertEquals(1L, empty.get("no_rooms"));
+
+        // Rooms: the code is unique among rooms in use, ignoring case and spaces.
+        var first = tx.execute(s ->
+            boarding.addRoom(house, new HashMap<>(Map.of("code", "P01", "floor", "1", "area", "12,5", "capacity", "1")))
+        );
+        UUID p01 = (UUID) ((List<Map<String, Object>>) first.get("rooms")).getFirst().get("id");
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s -> boarding.addRoom(house, new HashMap<>(Map.of("code", " p01 ", "capacity", "2"))))
+        );
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s -> boarding.addRoom(house, new HashMap<>(Map.of("code", "P09", "capacity", "0"))))
+        );
+        var second = tx.execute(s -> boarding.addRoom(house, new HashMap<>(Map.of("code", "P02", "capacity", "2"))));
+        UUID p02 = (UUID) ((List<Map<String, Object>>) second.get("rooms"))
+            .stream()
+            .filter(r -> "P02".equals(r.get("code")))
+            .findFirst()
+            .orElseThrow()
+            .get("id");
+
+        // Tenants: a resident of the hamlet, and a person typed in whose identity is stored encrypted.
+        UUID person = db.queryForObject("select id from tc2_roster.resident", UUID.class);
+        var today = java.time.LocalDate.now();
+        tx.execute(s ->
+            boarding.checkIn(
+                house,
+                p01,
+                new HashMap<>(
+                    Map.of(
+                        "residentId",
+                        person.toString(),
+                        "movedInOn",
+                        today.minusDays(10).toString(),
+                        "declaredOn",
+                        today.minusDays(9).toString()
+                    )
+                )
+            )
+        );
+        var crowded = tx.execute(s ->
+            boarding.checkIn(
+                house,
+                p01,
+                new HashMap<>(
+                    Map.of(
+                        "fullName",
+                        "Trần Thị Thuê",
+                        "identity",
+                        "079300000456",
+                        "birthYear",
+                        "2000",
+                        "movedInOn",
+                        today.minusDays(3).toString(),
+                        "expectedUntil",
+                        today.plusDays(10).toString()
+                    )
+                )
+            )
+        );
+        // Over capacity is recorded as it is, and flagged.
+        var room = ((List<Map<String, Object>>) crowded.get("rooms"))
+            .stream()
+            .filter(r -> p01.equals(r.get("id")))
+            .findFirst()
+            .orElseThrow();
+        assertEquals(2, room.get("occupied"));
+        assertEquals(true, room.get("over_capacity"));
+        var typed = ((List<Map<String, Object>>) room.get("tenants"))
+            .stream()
+            .filter(t -> "Trần Thị Thuê".equals(t.get("full_name")))
+            .findFirst()
+            .orElseThrow();
+        assertFalse(typed.toString().contains("079300000456"));
+        assertNotNull(typed.get("identity_masked"));
+        assertEquals(true, typed.get("undeclared"));
+        assertEquals(true, typed.get("expiring"));
+        assertFalse(
+            db
+                .queryForObject("select identity_ciphertext from boarding_tenancy where full_name='Trần Thị Thuê'", String.class)
+                .contains("079300")
+        );
+        // One person stays in one room at a time.
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s ->
+                boarding.checkIn(house, p02, new HashMap<>(Map.of("residentId", person.toString(), "movedInOn", today.toString())))
+            )
+        );
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s ->
+                boarding.checkIn(
+                    house,
+                    p02,
+                    new HashMap<>(Map.of("fullName", "Người khác", "identity", "079300000456", "movedInOn", today.toString()))
+                )
+            )
+        );
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s ->
+                boarding.checkIn(house, p02, new HashMap<>(Map.of("fullName", "Đến sau", "movedInOn", today.plusDays(1).toString())))
+            )
+        );
+
+        var warnings = tx.execute(s -> boarding.summary());
+        assertEquals(1L, warnings.get("undeclared"));
+        assertEquals(1L, warnings.get("expiring"));
+        assertEquals(1L, warnings.get("over_capacity"));
+        assertEquals(0L, warnings.get("no_rooms"));
+        assertEquals(2L, ((Number) warnings.get("tenants")).longValue());
+        assertEquals(1L, tx.execute(s -> boarding.list(Map.of("due", "UNDECLARED"))).get("total"));
+        assertEquals(1L, tx.execute(s -> boarding.list(Map.of("search", "tran thi thue"))).get("total"));
+        assertEquals(1L, tx.execute(s -> boarding.list(Map.of("search", "079300000456"))).get("total"));
+        assertEquals(0L, tx.execute(s -> boarding.list(Map.of("search", "không có ai"))).get("total"));
+        var row = ((List<Map<String, Object>>) tx.execute(s -> boarding.list(Map.of())).get("items")).getFirst();
+        assertEquals(2L, ((Number) row.get("tenant_count")).longValue());
+        assertEquals(3L, ((Number) row.get("capacity_total")).longValue());
+        assertEquals(2, tx.execute(s -> boarding.tenantsForExport(Map.of())).size());
+
+        // Moving room ends the old stay and starts a new one; moving out keeps the row.
+        UUID typedId = (UUID) typed.get("id");
+        var moved = tx.execute(s ->
+            boarding.moveRoom(house, typedId, new HashMap<>(Map.of("roomId", p02.toString(), "date", today.toString())))
+        );
+        var rooms = (List<Map<String, Object>>) moved.get("rooms");
+        assertEquals(
+            false,
+            rooms
+                .stream()
+                .filter(r -> p01.equals(r.get("id")))
+                .findFirst()
+                .orElseThrow()
+                .get("over_capacity")
+        );
+        var inP02 = (List<Map<String, Object>>) rooms
+            .stream()
+            .filter(r -> p02.equals(r.get("id")))
+            .findFirst()
+            .orElseThrow()
+            .get("tenants");
+        assertEquals(1, inP02.size());
+        assertEquals(1, ((List<?>) moved.get("history")).size());
+        UUID stay = (UUID) inP02.getFirst().get("id");
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s -> boarding.updateRoom(house, p02, new HashMap<>(Map.of("code", "P02", "capacity", "2", "status", "CLOSED"))))
+        );
+        tx.execute(s -> boarding.moveOut(house, stay, new HashMap<>(Map.of("date", today.toString()))));
+        assertThrows(ResponseStatusException.class, () ->
+            tx.execute(s -> boarding.moveOut(house, stay, new HashMap<>(Map.of("date", today.toString()))))
+        );
+        var closed = tx.execute(s ->
+            boarding.updateRoom(house, p02, new HashMap<>(Map.of("code", "P02", "capacity", "2", "status", "CLOSED")))
+        );
+        assertEquals(2, ((List<?>) closed.get("history")).size());
+        assertEquals(3L, db.queryForObject("select count(*) from boarding_tenancy", Long.class));
+        // The person who moved out may stay again later.
+        tx.execute(s ->
+            boarding.checkIn(
+                house,
+                p01,
+                new HashMap<>(Map.of("fullName", "Trần Thị Thuê", "identity", "079300000456", "movedInOn", today.toString()))
+            )
+        );
+
+        // Writes need canManageBoardingHouses; reading stays open within the territory.
+        when(rbac.global()).thenReturn(false);
+        doThrow(new org.springframework.security.access.AccessDeniedException("no")).when(rbac).permission("canManageBoardingHouses");
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+            tx.execute(s -> boarding.addRoom(house, new HashMap<>(Map.of("code", "P03", "capacity", "2"))))
+        );
+        assertEquals(false, tx.execute(s -> boarding.detail(house)).get("canManage"));
+        doNothing().when(rbac).permission("canManageBoardingHouses");
+        when(rbac.global()).thenReturn(true);
+        verify(rbac, atLeastOnce()).audit(eq("read"), eq("boarding:" + house), any());
+        verify(rbac, atLeastOnce()).audit(eq("boarding-check-in"), eq("boarding:" + house), any());
     }
 
     private com.policemanagement.com.config.ApplicationProperties attachmentProperties() {

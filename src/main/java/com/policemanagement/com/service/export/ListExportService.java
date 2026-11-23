@@ -1,5 +1,6 @@
 package com.policemanagement.com.service.export;
 
+import com.policemanagement.com.service.boarding.BoardingHouseService;
 import com.policemanagement.com.service.facility.FacilityService;
 import com.policemanagement.com.service.guidance.GuidanceDocumentService;
 import com.policemanagement.com.service.rbac.RbacService;
@@ -31,7 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class ListExportService {
 
-    public static final List<String> KINDS = List.of("subjects", "facilities", "guidance");
+    public static final List<String> KINDS = List.of("subjects", "facilities", "guidance", "boarding");
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -90,6 +91,7 @@ public class ListExportService {
     private final SubjectService subjects;
     private final FacilityService facilities;
     private final GuidanceDocumentService guidance;
+    private final BoardingHouseService boarding;
 
     public ListExportService(
         JdbcTemplate db,
@@ -97,7 +99,8 @@ public class ListExportService {
         RosterService roster,
         SubjectService subjects,
         FacilityService facilities,
-        GuidanceDocumentService guidance
+        GuidanceDocumentService guidance,
+        BoardingHouseService boarding
     ) {
         this.db = db;
         this.rbac = rbac;
@@ -105,6 +108,7 @@ public class ListExportService {
         this.subjects = subjects;
         this.facilities = facilities;
         this.guidance = guidance;
+        this.boarding = boarding;
     }
 
     public record Workbook(String name, byte[] content) {}
@@ -121,6 +125,10 @@ public class ListExportService {
                 yield facilities(filter);
             }
             case "guidance" -> guidance(filter);
+            case "boarding" -> {
+                rbac.permission("canExportReports");
+                yield boarding(filter);
+            }
             default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không có loại danh sách này");
         };
         var details = new LinkedHashMap<String, Object>();
@@ -306,6 +314,69 @@ public class ListExportService {
             columns,
             out,
             rows.size() >= FacilityService.EXPORT_LIMIT
+        );
+    }
+
+    /** Current tenants of the boarding houses in view (danh sách người đang lưu trú), one row per person. */
+    ListSheet boarding(Map<String, String> filter) {
+        var rows = boarding.tenantsForExport(filter);
+        var columns = List.of(
+            col("stt", "STT", 6, true),
+            col("name", "Họ và tên", 22, false),
+            col("birth", "Năm sinh", 9, true),
+            col("gender", "Giới tính", 8, true),
+            col("identity", "Số giấy tờ", 15, true),
+            col("home", "Nơi thường trú", 28, false),
+            col("workplace", "Nơi làm việc", 20, false),
+            col("house", "Nhà trọ", 24, false),
+            col("room", "Phòng", 8, true),
+            col("movedIn", "Ngày đến", 12, true),
+            col("declared", "Ngày khai báo", 13, true),
+            col("ends", "Hết hạn ở", 12, true),
+            col("notes", "Ghi chú", 22, false)
+        );
+        var out = numbered(rows, row -> {
+            var notes = new ArrayList<String>();
+            if (Boolean.TRUE.equals(row.get("undeclared"))) notes.add("Chưa khai báo lưu trú");
+            if (Boolean.TRUE.equals(row.get("expired"))) notes.add("Đã quá hạn ở");
+            else if (Boolean.TRUE.equals(row.get("expiring"))) notes.add("Sắp hết hạn ở");
+            String house = str(row.get("business_name"));
+            return List.of(
+                str(row.get("full_name")),
+                str(row.get("birth_year")),
+                gender(row.get("gender")),
+                str(row.get("identity_masked")),
+                str(row.get("home_address")),
+                str(row.get("workplace")),
+                house.isEmpty() ? str(row.get("raw_address")) : house + " — " + str(row.get("raw_address")),
+                str(row.get("room_code")),
+                day(row.get("moved_in_on")),
+                day(row.get("declared_on")),
+                day(row.get("ends_on")),
+                String.join("; ", notes)
+            );
+        });
+        var summary = new ArrayList<String>();
+        summary.add(
+            switch (s(filter, "due")) {
+                case "UNDECLARED" -> "Nhà trọ có người chưa khai báo lưu trú";
+                case "EXPIRING" -> "Nhà trọ có người sắp hết hạn ở";
+                case "OVER_CAPACITY" -> "Nhà trọ có phòng vượt số người tối đa";
+                case "LICENSE" -> "Nhà trọ có giấy phép hết / sắp hết hạn";
+                default -> "Tất cả nhà trọ, cơ sở lưu trú";
+            }
+        );
+        if (!s(filter, "search").isEmpty()) summary.add("tìm \"" + s(filter, "search") + "\"");
+        return sheet(
+            "boarding",
+            communeOfHamlet(),
+            "DANH SÁCH NGƯỜI ĐANG LƯU TRÚ TẠI NHÀ TRỌ, CƠ SỞ LƯU TRÚ",
+            hamletName(),
+            String.join(", ", summary),
+            "Tổng số: " + rows.size() + " người",
+            columns,
+            out,
+            rows.size() >= BoardingHouseService.EXPORT_LIMIT
         );
     }
 

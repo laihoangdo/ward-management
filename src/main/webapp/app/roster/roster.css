@@ -1,3 +1,30 @@
+html.dark .roster-page {
+  --roster-surface: #111f2c;
+  --roster-background: #0b1520;
+  --roster-soft: #1b2c3a;
+  --roster-text: #edf3f7;
+  --roster-muted: #b0c0cb;
+  --roster-border: #3b4e5b;
+  --roster-selected: #1b3940;
+  --roster-accent: #a7dfbd;
+}
+html.dark .view-routes:has(.roster-page),
+html.dark .jh-card:has(.roster-page) {
+  background-color: #0b1520;
+  color: #edf3f7;
+}
+.roster-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 0;
+  font-weight: 600;
+  color: var(--roster-accent);
+  text-decoration: none;
+}
+.roster-back-link:hover {
+  text-decoration: underline;
+}
 .roster-page {
   --roster-surface: var(--gis-surface, #ffffff);
   --roster-background: var(--gis-background, #f8f9fa);
@@ -1397,4 +1424,43 @@
 /* An empty table keeps its min-height and pushed the empty-state message below the fold on phones. */
 .roster-list-pane .roster-table:has(tbody:empty) {
   display: none;
+}
+
+/* Embedded heading & filters tightened so first data row stays above the fold on desktop/mobile. */
+.roster-heading--embedded {
+  margin-bottom: 6px;
+}
+.roster-heading--embedded p {
+  display: none;
+}
+.roster-page.roster-embedded .roster-tabs {
+  margin-bottom: 6px;
+}
+.roster-page.roster-embedded .roster-summary {
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+.roster-page.roster-embedded .roster-filters {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+@media (pointer: coarse) {
+  .roster-page
+    :is(
+      button,
+      a.roster-back-link,
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select
+    ):not(:where(.maplibregl-map, .roster-map-tools) *) {
+    min-height: 44px;
+  }
+  .roster-page :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+    font-size: max(16px, 1em);
+  }
+  .roster-page :is(input[type='checkbox'], input[type='radio']):not(:where(.maplibregl-map) *) {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+  }
 }

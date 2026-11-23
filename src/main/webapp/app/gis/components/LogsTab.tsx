@@ -290,7 +290,8 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
 
   // Màu phân loại nghiệp vụ: indigo/purple gắn với NHÓM hành động (bản đồ 3D, tọa độ, OCR) và xuất hiện
   // đồng bộ ở badge, chip lọc và thẻ thống kê — chọn màu theo nhóm dữ liệu, không phải accent trang trí.
-  const MAP_3D_CHIP_CLASS = 'px-3 py-1.5 rounded-lg font-medium whitespace-nowrap bg-indigo-100 text-indigo-800'; // taste-skill-ignore: màu phân loại loại hành động
+  const MAP_3D_CHIP_CLASS =
+    'px-3 py-1.5 rounded-lg font-medium whitespace-nowrap bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800'; // taste-skill-ignore: màu phân loại loại hành động
   const COORDINATE_STAT_STYLES = {
     card: 'p-3 sm:p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40', // taste-skill-ignore: màu phân loại loại hành động
     label: 'text-[12px] font-medium text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5', // taste-skill-ignore: màu phân loại loại hành động
@@ -358,7 +359,9 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             <div className={COORDINATE_STAT_STYLES.caption}>Nắn chỉnh vị trí mốc GPS</div>
           </div>
 
-          <div className="p-3 sm:p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40">
+          <div
+            className={`p-3 sm:p-4 rounded-xl border ${stats.profileUpdates > 0 ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900/40' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`}
+          >
             <div className="text-[12px] font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Cập nhật hồ sơ & OCR</span>
@@ -367,7 +370,9 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             <div className="hidden sm:block text-[12px] text-blue-700 dark:text-blue-400 mt-0.5">Ghi chú & nhân khẩu thực tế</div>
           </div>
 
-          <div className="p-3 sm:p-4 rounded-xl bg-amber-50/50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/40">
+          <div
+            className={`p-3 sm:p-4 rounded-xl border ${stats.reminders > 0 ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/40' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`}
+          >
             <div className="text-[12px] font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
               <Bell className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>Đôn đốc & Gia hạn</span>

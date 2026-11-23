@@ -6,31 +6,24 @@ $header-color-hover: darken($header-color, 20%);
 Development Ribbon
 ========================================================================== */
 .ribbon {
-  background-color: rgba(170, 0, 0, 0.5);
-  left: -3.5em;
-  -moz-transform: rotate(-45deg);
-  -ms-transform: rotate(-45deg);
-  -o-transform: rotate(-45deg);
-  -webkit-transform: rotate(-45deg);
-  transform: rotate(-45deg);
-  overflow: hidden;
-  position: absolute;
-  top: 40px;
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  background-color: rgba(18, 46, 53, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
   white-space: nowrap;
-  width: 15em;
-  // Above the fixed navbar (1030) but below the toast notifications (9999).
-  z-index: 9000;
+  z-index: 1020;
   pointer-events: none;
-  opacity: 0.75;
+  opacity: 0.72;
   a {
-    color: #fff;
+    color: #f1f7f5;
     display: block;
-    font-weight: 400;
-    margin: 1px 0;
-    padding: 10px 50px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
     text-align: center;
     text-decoration: none;
-    text-shadow: 0 0 5px #444;
     pointer-events: none;
   }
 }

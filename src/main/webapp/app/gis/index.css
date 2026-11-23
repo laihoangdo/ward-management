@@ -310,9 +310,11 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
   #__page-root *,
   #__page-root *::before,
   #__page-root *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+  #__page-root :is(.animate-in, .animate-pulse, .animate-bounce, .animate-ping) {
+    animation: none !important;
   }
 }
 
@@ -1768,8 +1770,10 @@ html.dark #__page-root .gis-denied-notice {
   min-height: 36px;
 }
 #__page-root main :is(input[type='checkbox'], input[type='radio']):not(:where(.maplibregl-map) *) {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
 }
 @media (pointer: coarse) {
   #__page-root

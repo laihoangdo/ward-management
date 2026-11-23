@@ -35,7 +35,8 @@ public class RbacService {
         "canManageSubjects",
         "canViewPoliticalSubjects",
         "canManageFacilities",
-        "canManageGuidanceDocs"
+        "canManageGuidanceDocs",
+        "canManageBoardingHouses"
     );
     private static final Set<String> MAP_VIEW_PERMISSIONS = Set.of("canViewAdvancedMap", "canViewField3DMap");
     private static final List<String> OFFICER_PRESET = List.of(
@@ -57,7 +58,8 @@ public class RbacService {
             "canViewSubjects",
             "canManageSubjects",
             "canManageFacilities",
-            "canManageGuidanceDocs"
+            "canManageGuidanceDocs",
+            "canManageBoardingHouses"
         )
     ).toList();
 

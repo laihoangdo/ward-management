@@ -100,10 +100,7 @@ const config = defineConfig({
             normalizePath(fileURLToPath(new URL('./src/main/webapp/swagger-ui/index.html', import.meta.url))),
           ],
           dest: 'swagger-ui',
-          rename: (name, ext, srcPath) => {
-            const rel = path.relative(webappDir, path.dirname(srcPath)).replace(/^(\.\.\/)+/, '');
-            return `${'../'.repeat(rel === '.' ? 0 : rel.split('/').length)}${name}.${ext}`;
-          },
+          rename: { stripBase: true },
         },
       ],
     }),

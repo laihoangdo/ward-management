@@ -32,7 +32,7 @@ public class FacilityService {
     static final String KIND = "FACILITY";
     private static final String TYPE_SQL = "h.type in ('BUSINESS','BOARDING_HOUSE','RELIGIOUS','ENTERPRISE')";
     /** Licence end date; the roster form only stores ISO dates, older free text is ignored. */
-    static final String EXPIRY = "(case when h.license_expiry ~ '^\\d{4}-\\d{2}-\\d{2}$' then h.license_expiry::date end)";
+    public static final String EXPIRY = "(case when h.license_expiry ~ '^\\d{4}-\\d{2}-\\d{2}$' then h.license_expiry::date end)";
 
     private final JdbcTemplate db;
     private final RosterService roster;
@@ -58,7 +58,7 @@ public class FacilityService {
         return row;
     }
 
-    static void flags(Map<String, Object> row, LocalDate today) {
+    public static void flags(Map<String, Object> row, LocalDate today) {
         Object value = row.get("license_expiry_on");
         LocalDate until = value instanceof java.sql.Date d ? d.toLocalDate() : value == null ? null : LocalDate.parse(value.toString());
         row.put("license_expired", until != null && until.isBefore(today));
@@ -202,6 +202,7 @@ public class FacilityService {
             head.put("identity_masked", cipher == null ? null : CccdProtection.mask(crypto.decrypt(cipher.toString())));
         }
         row.put("owner", heads.isEmpty() ? null : heads.getFirst());
+        row.put("gis_household_id", gisHouseholdId(db, id));
         var employees = db.queryForList(
             "select * from facility_employee where household_id=? order by ended_on nulls first, full_name",
             id
@@ -334,6 +335,15 @@ public class FacilityService {
         );
         rbac.audit("facility-violation", "facility:" + id, Map.of("violation", violation.toString()));
         return detail(id);
+    }
+
+    /**
+     * Map household id of a roster household, for its field-inspection photos (taken on the 3D map and served by
+     * /api/gis/households/{id}/inspection-photos, which checks the territory again). Null when the house is not on the map.
+     */
+    public static Long gisHouseholdId(JdbcTemplate db, UUID rosterId) {
+        var ids = db.queryForList("select id from public.household where roster_id=? order by id limit 1", Long.class, rosterId);
+        return ids.isEmpty() ? null : ids.getFirst();
     }
 
     // ---- attachments (papers and photos) -----------------------------------------------------------------------

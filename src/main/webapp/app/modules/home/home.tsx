@@ -34,7 +34,12 @@ export const Home = () => {
                 Tra cứu hộ dân, nhân khẩu và hồ sơ; xem vị trí trên bản đồ và ghi nhận kiểm tra trong phạm vi được phân công.
               </p>
             </div>
-            <button type="button" className="btn btn-light fw-bold px-4 py-2 text-dark text-nowrap" onClick={() => navigate('/dashboard')}>
+            <button
+              type="button"
+              className="btn fw-bold px-4 py-2 text-nowrap"
+              style={{ backgroundColor: '#ffffff', color: '#122e35', borderColor: '#ffffff', minHeight: '44px' }}
+              onClick={() => navigate('/dashboard')}
+            >
               Mở không gian làm việc
             </button>
           </div>
@@ -51,6 +56,7 @@ export const Home = () => {
               <button
                 type="button"
                 className="btn btn-primary d-block mt-3"
+                style={{ minHeight: '44px' }}
                 onClick={() =>
                   navigate(getLoginUrl(), {
                     state: { from: pageLocation },
@@ -62,15 +68,6 @@ export const Home = () => {
             </Alert>
           </div>
         )}
-        <p>Nếu bạn có bất kỳ câu hỏi nào về Sunny Tech vui lòng truy cập:</p>
-
-        <ul>
-          <li>
-            <a href="https://laihoangdo.github.io/sunny-tech-site" target="_blank" rel="noopener noreferrer">
-              Trang chủ Sunny Tech
-            </a>
-          </li>
-        </ul>
       </Col>
     </Row>
   );

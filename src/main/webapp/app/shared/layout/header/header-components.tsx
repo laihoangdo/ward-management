@@ -14,10 +14,8 @@ export const BrandIcon = props => (
 );
 
 export const Brand = () => (
-  <NavbarBrand as={Link} to="/" className="brand-logo">
-    <BrandIcon />
-    <span className="brand-title">Monolithic</span>
-    <span className="navbar-version">{VERSION.toLowerCase().startsWith('v') ? VERSION : `v${VERSION}`}</span>
+  <NavbarBrand as={Link} to="/" className="brand-logo d-flex align-items-center gap-2">
+    <span className="brand-title">Quản lý địa bàn</span>
   </NavbarBrand>
 );
 

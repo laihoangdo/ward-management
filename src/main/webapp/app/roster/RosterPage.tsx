@@ -10,6 +10,7 @@ import RosterPatrol from './RosterPatrol';
 import HouseholdSplitDialog from './HouseholdSplitDialog';
 import ResidentExportDialog from './ResidentExportDialog';
 import ResidentPhotos from './ResidentPhotos';
+import HouseholdInspectionPhotos from './HouseholdInspectionPhotos';
 import { activeHamlet } from './hamletScope';
 import { useHamletScope } from './HamletScopePicker';
 import ResidentSubjects from '../subjects/ResidentSubjects';
@@ -944,6 +945,8 @@ function RosterWorkspace({
         ))}
       </div>
 
+      <HouseholdInspectionPhotos gisHouseholdId={household.gis_household_id} />
+
       <details>
         <summary>Nguồn ban đầu của hộ ({household.sources.length} dòng)</summary>
         {household.sources.map((s: Row) => (
@@ -1513,7 +1516,11 @@ function RosterWorkspace({
           {tab === 'households' ? <House size={22} /> : <Users size={22} />}
         </div>
         <div className="roster-heading-main">
-          {!embedded && <Link to="/dashboard">← Về dashboard</Link>}
+          {!embedded && (
+            <Link to="/dashboard" className="roster-back-link">
+              ← Về bảng điều hành
+            </Link>
+          )}
           <Title className="roster-title">
             {tab === 'households'
               ? 'Danh sách hộ dân'
@@ -2342,6 +2349,16 @@ const SINGLE_HAMLET_TABS = ['import', 'patrol', 'history'];
 
 export default function RosterPage(props: Omit<React.ComponentProps<typeof RosterWorkspace>, 'allHamlets' | 'hamletName'>) {
   const scope = useHamletScope();
+  useEffect(() => {
+    if (props.embedded) return;
+    try {
+      const isDark = localStorage.getItem('app_theme') === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+    } catch {
+      // ignore storage errors
+    }
+    return () => document.documentElement.classList.remove('dark');
+  }, [props.embedded]);
   return (
     <>
       {scope.picker}

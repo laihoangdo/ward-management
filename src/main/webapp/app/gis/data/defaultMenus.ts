@@ -49,6 +49,13 @@ export const DEFAULT_MENUS: DynamicMenuItemConfig[] = [
     visibleRoles: allRoles,
   },
   {
+    id: 'boarding-houses',
+    label: 'Quản lý nhà trọ',
+    description: 'Phòng trọ, người thuê và khai báo lưu trú',
+    iconName: 'BedDouble',
+    visibleRoles: allRoles,
+  },
+  {
     id: 'guidance',
     label: 'Văn bản hướng dẫn CSKV',
     description: 'Sổ văn bản hướng dẫn nghiệp vụ đã nhận',

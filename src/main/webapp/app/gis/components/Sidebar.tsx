@@ -22,6 +22,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   BookOpen,
+  BedDouble,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { NavigationTab, OfficerProfile, AppUser, DynamicMenuItemConfig } from '../types';
@@ -83,6 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     residents: UserCheck,
     subjects: UserSearch,
     facilities: Store,
+    'boarding-houses': BedDouble,
     guidance: BookOpen,
     documents: FileText,
     areas: Building2,
@@ -120,7 +122,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   });
 
   const menuGroup = (id: NavigationTab) => {
-    if (['overview', 'households', 'residents', 'subjects', 'facilities', 'guidance', 'documents'].includes(id))
+    if (['overview', 'households', 'residents', 'subjects', 'facilities', 'boarding-houses', 'guidance', 'documents'].includes(id))
       return 'Công việc hằng ngày';
     if (['area-map', 'advanced-map', 'field-3d-map', 'bando-3d', 'areas'].includes(id)) return 'Địa bàn và bản đồ';
     if (id === 'logs') return 'Lịch sử kiểm tra';
@@ -135,6 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'residents',
     'subjects',
     'facilities',
+    'boarding-houses',
     'documents',
     'guidance',
     'area-map',
@@ -227,7 +230,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             aria-label={isTabletExpanded ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
             title={isTabletExpanded ? 'Thu gọn thành thanh biểu tượng' : 'Mở rộng nhãn điều hướng'}
             onClick={() => setIsTabletExpanded(prev => !prev)}
-            className="gis-tablet-rail-toggle hidden md:inline-flex xl:hidden h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+            className="gis-tablet-rail-toggle hidden lg:inline-flex xl:hidden h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
           >
             {isTabletExpanded ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
           </button>
@@ -239,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             aria-label="Đóng menu"
             onClick={onCloseMobile}
-            className="md:hidden h-11 w-11 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors shrink-0"
+            className="lg:hidden h-11 w-11 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors shrink-0"
             title="Đóng menu"
           >
             <X aria-hidden="true" className="h-5 w-5" />
@@ -399,7 +402,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isOpenDesktop && (
         <aside
           id="gis-desktop-sidebar"
-          className={`hidden md:flex ${isTabletExpanded ? 'md:w-64 gis-sidebar--tablet-expanded' : 'md:w-[4.5rem] gis-sidebar--rail-tablet'} xl:w-64 h-full shrink-0 border-r border-slate-800 overflow-hidden`}
+          className={`hidden lg:flex ${isTabletExpanded ? 'lg:w-64 gis-sidebar--tablet-expanded' : 'lg:w-[4.5rem] gis-sidebar--rail-tablet'} xl:w-64 h-full shrink-0 border-r border-slate-800 overflow-hidden`}
         >
           {renderSidebarContent(false)}
         </aside>
@@ -407,7 +410,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile Drawer Backdrop & Panel (<768px) */}
       {isOpenMobile && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           {/* Backdrop */}
           <button
             type="button"
