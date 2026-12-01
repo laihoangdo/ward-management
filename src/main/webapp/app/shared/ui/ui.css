@@ -1,0 +1,340 @@
+/*
+ * Shared page shell (PageHeader, StatTiles, FilterBar, Section, StatusPill, EmptyState).
+ * Own `.ui-*` classes only: Bootstrap's spacing utilities (p-*, px-*, m-*, gap-*…) carry !important and would override
+ * Tailwind utilities of the same name. Colours come from the --gis-* tokens, with fallbacks for pages outside
+ * #__page-root (standalone /roster).
+ */
+.ui-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.ui-page-header-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.ui-page-header .ui-page-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: var(--gis-text, #172c35);
+}
+.ui-page-count {
+  font-size: 14px;
+  color: var(--gis-muted, #526170);
+  font-variant-numeric: tabular-nums;
+}
+.ui-page-scope {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ui-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Quick figures */
+.ui-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+.ui-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 8px;
+  background: var(--gis-surface, #fff);
+  color: var(--gis-text, #172c35);
+  text-align: left;
+  font: inherit;
+  transition-property: background-color, border-color, color;
+  transition-duration: 120ms;
+}
+button.ui-stat {
+  cursor: pointer;
+}
+button.ui-stat:hover {
+  background: var(--gis-surface-soft, #f1f5f3);
+}
+.ui-stat-label {
+  font-size: 13px;
+  color: var(--gis-muted, #526170);
+  line-height: 1.3;
+}
+.ui-stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.ui-stat[data-warning='true'] {
+  border-color: #d49a2a;
+  box-shadow: inset 3px 0 0 #d49a2a;
+}
+.ui-stat[data-warning='true'] .ui-stat-value {
+  color: var(--gis-warning, #855600);
+}
+.ui-stat[aria-pressed='true'] {
+  background: var(--gis-selected, #e8f1ec);
+  border-color: var(--gis-primary, #1c4e3a);
+  color: var(--gis-on-selected, #153c2c);
+  box-shadow: inset 0 0 0 1px var(--gis-primary, #1c4e3a);
+}
+html.dark .ui-stat[aria-pressed='true'] {
+  color: var(--gis-text, #edf3f7);
+  border-color: var(--gis-accent-text, #a7dfbd);
+  box-shadow: inset 0 0 0 1px var(--gis-accent-text, #a7dfbd);
+}
+html.dark .ui-stat[data-warning='true'] .ui-stat-value {
+  color: #f2c36b;
+}
+
+/* Filters */
+.ui-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ui-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ui-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 420px;
+  margin: 0;
+}
+.ui-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--gis-muted, #526170);
+  pointer-events: none;
+}
+.ui-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 34px;
+  border: 1px solid var(--gis-control-border, #84939c);
+  border-radius: 6px;
+  background: var(--gis-surface, #fff);
+  color: var(--gis-text, #172c35);
+  font-size: 14px;
+}
+.ui-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 999px;
+  background: var(--gis-surface, #fff);
+  color: var(--gis-text, #172c35);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: background-color, border-color, color;
+  transition-duration: 120ms;
+}
+.ui-chip:hover {
+  background: var(--gis-surface-soft, #f1f5f3);
+}
+.ui-chip[aria-pressed='true'],
+.ui-chip[aria-expanded='true'] {
+  background: var(--gis-selected, #e8f1ec);
+  border-color: var(--gis-primary, #1c4e3a);
+  color: var(--gis-on-selected, #153c2c);
+  font-weight: 600;
+}
+html.dark .ui-chip[aria-pressed='true'],
+html.dark .ui-chip[aria-expanded='true'] {
+  color: var(--gis-text, #edf3f7);
+  border-color: var(--gis-accent-text, #a7dfbd);
+}
+.ui-filter-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  padding: 12px;
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 8px;
+  background: var(--gis-surface-soft, #f1f5f3);
+}
+
+/* Blocks */
+.ui-section {
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 8px;
+  background: var(--gis-surface, #fff);
+  color: var(--gis-text, #172c35);
+  min-width: 0;
+}
+.ui-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--gis-border, #cbd2d9);
+}
+.ui-section .ui-section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--gis-text, #172c35);
+}
+.ui-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ui-section-body {
+  min-width: 0;
+}
+
+.ui-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.ui-pill--neutral {
+  background: #eef2f4;
+  color: #3c4b55;
+}
+.ui-pill--ok {
+  background: #e3f3e8;
+  color: #1c5a36;
+}
+.ui-pill--warning {
+  background: #fff4dc;
+  color: #7a4b00;
+}
+.ui-pill--danger {
+  background: #fde8e6;
+  color: #9b1c12;
+}
+html.dark .ui-pill--neutral {
+  background: #263845;
+  color: #d5e1e8;
+}
+html.dark .ui-pill--ok {
+  background: #173d2a;
+  color: #b5e6c7;
+}
+html.dark .ui-pill--warning {
+  background: #3d2f0f;
+  color: #f2c36b;
+}
+html.dark .ui-pill--danger {
+  background: #4a1a17;
+  color: #ffb4ab;
+}
+
+.ui-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--gis-muted, #526170);
+}
+.ui-empty .ui-empty-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gis-text, #172c35);
+}
+.ui-empty .ui-empty-text {
+  margin: 0;
+  font-size: 14px;
+}
+.ui-empty-action {
+  margin-top: 12px;
+}
+
+@media (max-width: 639.98px) {
+  /* Quick figures and chips: one row that scrolls inside itself, never the page. */
+  .ui-stats {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    scrollbar-width: thin;
+  }
+  .ui-stat {
+    flex: 0 0 auto;
+    flex-direction: row;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    align-items: center;
+    border-radius: 999px;
+  }
+  .ui-stat-value {
+    order: -1;
+    font-size: 16px;
+  }
+  .ui-stat-label {
+    white-space: nowrap;
+  }
+  .ui-search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .ui-chips {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .ui-page-header .ui-page-title {
+    font-size: 18px;
+  }
+}
+@media (pointer: coarse) {
+  .ui-search input {
+    height: 44px;
+    font-size: 16px;
+  }
+  .ui-chip {
+    min-height: 44px;
+  }
+  .ui-stat {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-stat,
+  .ui-chip {
+    transition: none;
+  }
+}
