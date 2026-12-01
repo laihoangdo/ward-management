@@ -36,7 +36,8 @@ describe('List print and Excel export', () => {
     expect(view.textContent).toContain('Nguyễn Văn Thử');
     expect(view.textContent).toContain('Tổng số: 1 đối tượng');
     expect(axios.get).toHaveBeenCalledWith('/api/subjects/export/print', { params: { category: 'MT' } });
-    expect(document.body.classList.contains('resident-printing')).toBe(true);
+    // The print class is set from an effect after the dialog renders; wait for it instead of racing it.
+    await waitFor(() => expect(document.body.classList.contains('resident-printing')).toBe(true));
     fireEvent.click(screen.getByText('Đóng'));
     expect(document.body.classList.contains('resident-printing')).toBe(false);
   });
