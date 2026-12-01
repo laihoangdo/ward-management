@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PageHeader } from '../../shared/ui';
 import axios from 'axios';
 import {
   ShieldCheck,
@@ -395,59 +396,34 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
 
   return (
     <div id="subadmin-delegation-tab" className="space-y-5">
-      {/* Header Banner */}
-      <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 sm:p-5 relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <span className="px-2.5 py-0.5 rounded-md bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 text-xs font-bold flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-                {isAdmin
-                  ? 'Trưởng Công an xã / phường điều hành'
-                  : isSubAdmin
-                    ? 'Cán bộ quản lý ấp điều hành'
-                    : 'Quản trị viên tối cao điều hành'}
-              </span>
-              <span className="text-xs text-slate-400">
-                {currentUser.position} • {currentUser.fullName}
-              </span>
-            </div>
-            <h2 className="gis-admin-title text-2xl font-bold text-white tracking-tight">
-              {isAdmin ? 'Quản lý và phân quyền cán bộ' : isSubAdmin ? 'Phân quyền địa bàn' : 'Phân quyền nghiệp vụ'}
-            </h2>
-            <p className="text-xs text-slate-300 mt-1 max-w-3xl">
-              {isAdmin
-                ? 'Trưởng Công an Xã trực tiếp phân công địa bàn ấp, phân quyền nghiệp vụ cho Cán bộ Quản lý Ấp (Sub-Admin) và giám sát phân bổ quyền cho Công an viên cấp dưới.'
-                : isSubAdmin
-                  ? 'Cán bộ Quản lý Ấp trực tiếp phân công tuyến đường/hẻm và ủy quyền các tính năng nghiệp vụ cho Công an viên cấp dưới trong ca trực.'
-                  : 'Quản trị viên Tối cao phân bổ địa bàn và phân quyền nghiệp vụ cho toàn bộ cán bộ các cấp trên hệ thống.'}
-            </p>
-            {loadError && (
-              <div
-                role="alert"
-                className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-sm text-rose-100"
-              >
-                <span>{loadError}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoadError('');
-                    setReloadKey(key => key + 1);
-                  }}
-                  className="rounded-md border border-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-900"
-                >
-                  Thử lại
-                </button>
-              </div>
-            )}
-          </div>
-
-          <button type="button" id="btn-save-delegation" onClick={handleSaveDelegation} className="gis-btn-primary self-start md:self-auto">
-            <ShieldCheck className="w-4 h-4" />
+      <PageHeader
+        title={isAdmin ? 'Quản lý và phân quyền cán bộ' : isSubAdmin ? 'Phân quyền địa bàn' : 'Phân quyền nghiệp vụ'}
+        count={[currentUser.position, currentUser.fullName].filter(Boolean).join(' · ') || undefined}
+        actions={
+          <button type="button" id="btn-save-delegation" onClick={handleSaveDelegation} className="gis-btn-primary">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
             Lưu cấu hình phân quyền
           </button>
+        }
+      />
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-sm text-rose-100"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadError('');
+              setReloadKey(key => key + 1);
+            }}
+            className="rounded-md border border-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-900"
+          >
+            Thử lại
+          </button>
         </div>
-      </div>
+      )}
 
       {/* Main Layout: List of Officers + Delegation Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

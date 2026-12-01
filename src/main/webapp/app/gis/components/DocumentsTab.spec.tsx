@@ -14,3 +14,10 @@ it('keeps the expiry summary neutral when nothing is expiring', () => {
   expect(screen.getByRole('button', { name: /Sắp hết hạn \(0\)/ }).className).not.toMatch(/amber-50/);
   expect(screen.queryByText('Kiểm soát hồ sơ')).toBeNull();
 });
+
+it('uses the shared page heading with the add action beside it', () => {
+  render(<DocumentsTab documents={[]} {...props} onCreateDocument={vi.fn()} />);
+  const heading = screen.getByRole('heading', { level: 2, name: 'Giấy tờ & ANTT' });
+  expect(heading.closest('.ui-page-header')).toBeTruthy();
+  expect(heading.closest('.ui-page-header')?.textContent).toContain('Thêm hồ sơ');
+});

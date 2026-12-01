@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
+import { PageHeader } from '../../shared/ui';
 import { useRouteQuery } from '../utils/useRouteQuery';
 import axios from 'axios';
 import {
-  Shield,
   ShieldAlert,
   Users,
   Settings2,
@@ -555,58 +555,42 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           Chỉ cho phép email đang hoạt động trong danh sách cấp phép (Super Admin luôn truy cập được)
         </label>
       )}
-      {/* Top Banner */}
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="px-2.5 py-0.5 rounded-md bg-red-900/60 text-red-300 border border-red-700/60 text-xs font-mono font-bold flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-amber-400" />
-                Chỉ dành cho Super Admin
-              </span>
-              <span className="text-xs text-slate-400 font-mono">
-                {currentUser.rank} {currentUser.fullName}
-                {currentUser.badgeNumber ? ` • Số hiệu: ${currentUser.badgeNumber}` : ''}
-              </span>
-            </div>
-            <h2 className="gis-admin-title text-2xl font-bold text-white tracking-tight">Trung tâm quản trị hệ thống tối cao</h2>
-            <p className="text-xs text-slate-300 mt-1 max-w-2xl">
-              Toàn quyền cấu hình menu động theo vai trò, quản lý mạng lưới đơn vị hành chính và tuyến hẻm mới nhất TP.HCM, phân quyền tài
-              khoản và giám sát an ninh dữ liệu.
-            </p>
-            {loadError && (
-              <div
-                role="alert"
-                className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-sm text-rose-100"
-              >
-                <span>{loadError}</span>
-                <button
-                  type="button"
-                  onClick={retryInitialLoad}
-                  className="rounded-md border border-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-900"
-                >
-                  Thử lại
-                </button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              id="btn-test-security-alert"
-              onClick={handleTriggerTestSecurityAlert}
-              disabled={isSendingTestAlert}
-              className="min-h-[40px] py-2 px-3 rounded-lg border border-transparent hover:border-slate-700 hover:bg-slate-800 text-slate-300 text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <BellRing className="w-4 h-4 text-amber-300" />
-              {isSendingTestAlert ? 'Đang lưu...' : 'Tạo cảnh báo kiểm thử'}
-            </button>
-          </div>
+      <PageHeader
+        title="Trung tâm quản trị"
+        count={`Chỉ dành cho Super Admin · ${[currentUser.rank, currentUser.fullName].filter(Boolean).join(' ')}${
+          currentUser.badgeNumber ? ` · Số hiệu ${currentUser.badgeNumber}` : ''
+        }`}
+        actions={
+          <button
+            type="button"
+            id="btn-test-security-alert"
+            onClick={handleTriggerTestSecurityAlert}
+            disabled={isSendingTestAlert}
+            className="min-h-[40px] py-2 px-3 rounded-lg border border-transparent hover:border-slate-700 hover:bg-slate-800 text-slate-300 text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <BellRing className="w-4 h-4 text-amber-300" />
+            {isSendingTestAlert ? 'Đang lưu...' : 'Tạo cảnh báo kiểm thử'}
+          </button>
+        }
+      />
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-sm text-rose-100"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={retryInitialLoad}
+            className="rounded-md border border-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-900"
+          >
+            Thử lại
+          </button>
         </div>
-
+      )}
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl px-3 py-2 relative overflow-hidden">
         {/* Sub navigation: one row of tabs that scrolls sideways on narrow screens instead of wrapping. */}
-        <nav aria-label="Mục quản trị" className="gis-admin-subnav mt-5 pt-3 border-t border-slate-800/80">
+        <nav aria-label="Mục quản trị" className="gis-admin-subnav">
           <div className="flex gap-1 overflow-x-auto pb-1">
             {(
               [

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { BookOpen } from 'lucide-react';
+import { PageHeader } from '../shared/ui';
 import '../roster/roster.css';
 import '../subjects/subjects.css';
 import AttachmentGallery from '../roster/AttachmentGallery';
@@ -133,26 +133,21 @@ export default function GuidanceTab() {
 
   return (
     <div className="roster-page roster-embedded guidance-page">
-      <div className="roster-heading">
-        <div className="roster-heading-icon" aria-hidden="true">
-          <BookOpen size={22} />
-        </div>
-        <div className="roster-heading-main">
-          <h2 className="roster-title">Văn bản hướng dẫn CSKV</h2>
-          <p>
-            Sổ văn bản hướng dẫn nghiệp vụ cảnh sát khu vực đã nhận: {summary?.total ?? '…'} văn bản
-            {summary ? `, ${summary.receivedThisMonth} văn bản nhận trong tháng này` : ''}.
-          </p>
-        </div>
-        {canManage && (
-          <div className="roster-actions">
+      <PageHeader
+        title="Văn bản hướng dẫn CSKV"
+        count={
+          summary
+            ? `${summary.total.toLocaleString('vi-VN')} văn bản · ${summary.receivedThisMonth.toLocaleString('vi-VN')} nhận trong tháng`
+            : undefined
+        }
+        actions={
+          canManage ? (
             <button className="roster-primary" onClick={() => setEditing('new')}>
               + Vào sổ văn bản
             </button>
-          </div>
-        )}
-      </div>
-
+          ) : undefined
+        }
+      />
       {error && (
         <div role="alert" className="roster-error roster-error--retry">
           <span>{error}</span>

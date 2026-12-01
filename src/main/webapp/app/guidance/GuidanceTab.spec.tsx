@@ -53,6 +53,13 @@ describe('Guidance documents register', () => {
     await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/guidance-documents', { params: { page: 0, year: '2026' } }));
   });
 
+  it('uses the shared page heading with the register count', async () => {
+    mockApi(false);
+    render(<GuidanceTab />);
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Văn bản hướng dẫn CSKV' });
+    expect(heading.closest('.ui-page-header')).toBeTruthy();
+  });
+
   it('records a new document and opens its scanned files', async () => {
     mockApi(true);
     vi.mocked(axios.post).mockResolvedValue({ data: { ...doc, id: 'g2', doc_number: '7/HD-CAX', file_count: 0 } });

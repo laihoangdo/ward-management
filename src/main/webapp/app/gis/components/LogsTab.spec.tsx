@@ -39,3 +39,9 @@ it('folds raw JSON changes, shows plain values in full and makes no unbacked cla
   expect(screen.queryByText('Mã hóa kiểm toán')).toBeNull();
   expect(screen.queryAllByText('()')).toHaveLength(0);
 });
+
+it('uses the shared page heading with export and manual entry beside it', () => {
+  render(<LogsTab households={[]} logs={[]} />);
+  const header = screen.getByRole('heading', { level: 2, name: 'Nhật ký thao tác' }).closest('.ui-page-header') as HTMLElement;
+  expect(header.textContent).toContain('Xuất nhật ký (CSV)');
+});

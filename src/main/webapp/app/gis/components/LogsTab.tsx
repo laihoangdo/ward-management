@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { PageHeader } from '../../shared/ui';
 import {
   History,
   MapPin,
@@ -302,21 +303,11 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
 
   return (
     <div className="gis-logs space-y-4 sm:space-y-6 pb-12">
-      {/* Tab Header Banner */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Loaded when the tab opens; no "real-time" or "encrypted" claim the data does not back. */}
-          <div>
-            <h2 id="logs-title" className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Nhật ký thao tác & minh bạch quản lý
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 mb-0 max-w-3xl">
-              Thao tác đã lưu trên máy chủ trong phạm vi quản lý: sửa tọa độ, cập nhật hồ sơ, đôn đốc gia hạn.
-            </p>
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 self-start md:self-center shrink-0">
+      <PageHeader
+        title="Nhật ký thao tác"
+        count="Thao tác đã lưu trên máy chủ trong phạm vi quản lý"
+        actions={
+          <>
             <button
               id="btn-export-audit-csv"
               onClick={handleExportCsv}
@@ -336,11 +327,12 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               <Plus className="w-4 h-4" />
               <span>Ghi nhật ký mới</span>
             </button>
-          </div>
-        </div>
-
+          </>
+        }
+      />
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800">
         {/* 4 Stat Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
             <div className="text-[12px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <History className="w-3.5 h-3.5 text-blue-500" />

@@ -1,5 +1,6 @@
 import { matchesWords } from '../utils/householdSearch';
 import React, { useState, useEffect, useMemo } from 'react';
+import { PageHeader } from '../../shared/ui';
 import { FileText, AlertTriangle, Clock, Send, Search, FileCheck } from 'lucide-react';
 import { DocumentRecord } from '../types';
 import { Pagination } from './Pagination';
@@ -73,32 +74,14 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto">
-      {/* Banner */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-slate-800">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
-          <div>
-            <h2 id="document-title" className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Quản lý hồ sơ & Giấy tờ an ninh
-            </h2>
-            <p id="document-description" className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
-              Theo dõi tình trạng giấy phép, hồ sơ cư trú và thông báo hành chính.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {onCreateDocument && (
-              <button
-                type="button"
-                disabled={!canRenew}
-                onClick={onCreateDocument}
-                className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white"
-              >
-                Thêm hồ sơ
-              </button>
-            )}
+      <PageHeader
+        title="Giấy tờ & ANTT"
+        count={`${documents.length.toLocaleString('vi-VN')} hồ sơ`}
+        actions={
+          <>
             {/* Warning colour only when something is actually expiring. */}
             <span
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
                 expiringCount > 0
                   ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700/60'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -109,12 +92,20 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                 {expiringCount > 0 ? `${expiringCount} hồ sơ hết hạn trong 30 ngày tới` : 'Không có hồ sơ hết hạn trong 30 ngày tới'}
               </span>
             </span>
-          </div>
-        </div>
-      </div>
+            {onCreateDocument && (
+              <button type="button" disabled={!canRenew} onClick={onCreateDocument} className="gis-btn-primary">
+                Thêm hồ sơ
+              </button>
+            )}
+          </>
+        }
+      />
 
       {documents.some(d => d.status === 'unverified') && (
-        <p role="status" className="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <p
+          role="status"
+          className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-700/60 px-3 py-2 text-sm text-amber-900"
+        >
           {documents.filter(d => d.status === 'unverified').length} hồ sơ chưa đối chiếu ngày/hộ. Không được tính là giấy phép hợp lệ; tên
           và ngày nguyên văn chỉ là dữ liệu nguồn.
         </p>

@@ -29,3 +29,8 @@ it('hides the permission summary box when the profile has none', () => {
   rerender(<SettingsTab officer={{ ...DEFAULT_OFFICER, permissions: 'Ấp Trung Chánh 2 · cập nhật kiểm tra' }} onUpdateOfficer={vi.fn()} />);
   expect(screen.getByText('Ấp Trung Chánh 2 · cập nhật kiểm tra')).toBeDefined();
 });
+
+it('uses the shared page heading', () => {
+  render(<SettingsTab officer={DEFAULT_OFFICER} onUpdateOfficer={vi.fn()} />);
+  expect(screen.getByRole('heading', { level: 2, name: 'Cài đặt' }).closest('.ui-page-header')).toBeTruthy();
+});

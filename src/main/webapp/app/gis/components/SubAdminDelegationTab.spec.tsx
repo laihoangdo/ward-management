@@ -154,3 +154,19 @@ it('saves the hamlets and roads chosen through the checklists', async () => {
     expect(saveDelegation).toHaveBeenCalledWith(expect.objectContaining({ hamletIds: [8], assignedStreets: ['Road B'] })),
   );
 });
+
+it('uses the shared page heading with the save action beside it', async () => {
+  vi.mocked(fetchRbacAreas).mockResolvedValue([]);
+  vi.mocked(fetchDelegationRoads).mockResolvedValue([]);
+  render(
+    <SubAdminDelegationTab
+      currentUser={{ id: 'actor', role: 'superadmin', fullName: 'Quản trị' } as AppUser}
+      usersList={[]}
+      onShowToast={vi.fn()}
+    />,
+  );
+  const header = screen.getByRole('heading', { level: 2, name: 'Phân quyền nghiệp vụ' }).closest('.ui-page-header') as HTMLElement;
+  expect(header).toBeTruthy();
+  expect(header.textContent).toContain('Lưu cấu hình phân quyền');
+  await waitFor(() => expect(fetchRbacAreas).toHaveBeenCalled());
+});

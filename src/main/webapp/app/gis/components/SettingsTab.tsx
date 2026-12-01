@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PageHeader } from '../../shared/ui';
 import { User, Bell, Moon, Sun, Monitor, Database, CheckCircle, Save, RefreshCw } from 'lucide-react';
 import { OfficerProfile } from '../types';
 import { FormCheckSummary, useFormCheck } from './useFormCheck';
@@ -54,15 +55,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto">
-      {/* Banner */}
-      <div className="bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-slate-200/80">
-        <div>
-          <h2 id="settings-title" className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Cài đặt
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1">Hồ sơ cán bộ và tùy chọn hiển thị trên thiết bị này.</p>
-        </div>
-      </div>
+      <PageHeader title="Cài đặt" count="Hồ sơ cán bộ và tùy chọn hiển thị trên thiết bị này" />
 
       {savedSuccess && (
         <div

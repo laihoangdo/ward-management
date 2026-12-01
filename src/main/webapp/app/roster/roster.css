@@ -169,62 +169,6 @@ html.dark .jh-card:has(.roster-page) {
 .roster-page summary {
   cursor: pointer;
 }
-.roster-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: var(--roster-surface);
-  border: 1px solid var(--roster-border);
-  border-radius: 6px;
-}
-.roster-page.roster-embedded .roster-heading {
-  padding: 10px 14px;
-}
-/* A plain icon beside the title; no tinted tile (MASTER: no icon in a coloured box). */
-.roster-heading-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  color: var(--roster-accent);
-}
-.roster-heading-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  min-width: 0;
-}
-@media (max-width: 640px) {
-  .roster-heading-icon {
-    display: none;
-  }
-}
-.roster-heading a {
-  display: inline-block;
-  margin-bottom: 2px;
-  color: var(--roster-accent);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.roster-heading a:hover {
-  text-decoration: underline;
-}
-.roster-heading :is(h1, h2).roster-title {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.3;
-  margin: 0;
-  color: var(--roster-text);
-}
-.roster-heading p {
-  margin: 0;
-  color: var(--roster-muted);
-  font-size: 13px;
-}
 .roster-tabs {
   gap: 6px;
   padding: 5px;
@@ -795,14 +739,6 @@ html.dark .jh-card:has(.roster-page) {
   .roster-filter-bar :is(input:not([type='checkbox']):not([type='radio']), select) {
     font-size: 16px;
   }
-  .roster-heading {
-    padding: 8px 10px;
-  }
-  .roster-heading :is(h1, h2).roster-title {
-    font-size: 16px;
-    margin: 0;
-  }
-  .roster-heading p,
   .roster-helper-note {
     display: none;
   }
@@ -1409,15 +1345,6 @@ html.dark .jh-card:has(.roster-page) {
   color: var(--roster-text);
   font-size: 15px;
 }
-/* Inside the dashboard the header already titles the screen: keep the roster heading for screen readers only. */
-.roster-heading.roster-heading--embedded {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
 .roster-summary-note {
   color: var(--roster-muted);
 }
@@ -1426,13 +1353,7 @@ html.dark .jh-card:has(.roster-page) {
   display: none;
 }
 
-/* Embedded heading & filters tightened so first data row stays above the fold on desktop/mobile. */
-.roster-heading--embedded {
-  margin-bottom: 6px;
-}
-.roster-heading--embedded p {
-  display: none;
-}
+/* Embedded filters tightened so the first data row stays above the fold on desktop/mobile. */
 .roster-page.roster-embedded .roster-tabs {
   margin-bottom: 6px;
 }

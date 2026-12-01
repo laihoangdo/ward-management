@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { PageHeader } from '../../shared/ui';
 import { Building2, AlertTriangle, CheckCircle2, Store, User } from 'lucide-react';
 import { HouseholdFacility } from '../types';
 import { Pagination } from './Pagination';
@@ -43,18 +44,7 @@ export const AreasTab: React.FC<AreasTabProps> = ({ households, onSelectHousehol
 
   return (
     <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto">
-      {/* Banner */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-slate-800">
-        <div>
-          <h2 id="area-title" className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Quản lý khu vực dân cư các Ấp thuộc Xã Bà Điểm
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
-            Tổng cộng <strong>{hamletList.length} ấp</strong> với <strong>{households.length} hộ dân & cơ sở</strong> đang được theo dõi,
-            quản lý an ninh trật tự trên hệ thống.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Khu vực & tuyến" count={`${hamletList.length} ấp · ${households.length} hộ & cơ sở đang theo dõi`} />
 
       {/* Dynamic Hamlet Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
