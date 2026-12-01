@@ -1468,3 +1468,37 @@ html.dark .jh-card:has(.roster-page) {
   font-size: 13px;
   color: var(--roster-muted);
 }
+/* Sub-tabs and the map toggle share one row; the toggle sits at the end. */
+.roster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+.roster-toolbar > .roster-tabs {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.roster-toolbar > .roster-view-toggle {
+  margin: 0 0 0 auto;
+}
+@media (max-width: 639.98px) {
+  /* Phone: sub-tabs scroll inside their row so the map toggle keeps its place at the end of it. */
+  .roster-toolbar {
+    flex-wrap: nowrap;
+  }
+  .roster-toolbar > .roster-tabs {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .roster-toolbar > .roster-tabs button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .roster-toolbar > .roster-view-toggle {
+    flex: none;
+  }
+}

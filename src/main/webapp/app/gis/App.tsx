@@ -16,7 +16,7 @@ import { ServerOverviewTab } from './components/ServerOverviewTab';
 import { fetchOverviewSummary, OverviewScope } from './services/overviewApi';
 import { AreaMapTab } from './components/AreaMapTab';
 import { TerritoryScopeBar } from './components/TerritoryScopeBar';
-import { showsGuideBanner } from './navigation/recordShellTabs';
+import { showsGuideBanner, showsTerritoryBar } from './navigation/recordShellTabs';
 import { BaDiem3DMapEditor } from './components/BaDiem3DMapEditor';
 const FieldHouseMap = React.lazy(() => import('./components/FieldHouseMap'));
 const MapLibreAreaMap = React.lazy(() => import('./components/MapLibreAreaMap'));
@@ -1127,7 +1127,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                 )}
 
               {/* Territory Scope Control Bar for Sub-Admin and Officer */}
-              {isTerritoryRestricted && !isMapFullscreen && (
+              {isTerritoryRestricted && !isMapFullscreen && showsTerritoryBar(activeTab) && (
                 <TerritoryScopeBar
                   user={currentUser}
                   householdCount={hasCompleteHouseholds ? assignedHouseholds.length : overviewScope?.total}

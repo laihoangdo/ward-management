@@ -1586,30 +1586,49 @@ function RosterWorkspace({
           ) : undefined
         }
       />
-      {visibleRosterTabs.length > 1 && (
-        <nav className="roster-tabs" aria-label="Chức năng hồ sơ dân cư">
-          {visibleRosterTabs.map(([v, l]) => (
-            <button
-              key={v}
-              aria-pressed={tab === v}
-              onClick={() => {
-                // Only a real tab change empties the list: the load effect then refetches for the new tab. Clicking the
-                // open tab changes none of its inputs, so an emptied list would never come back.
-                if (v !== tab) {
-                  setTab(v);
-                  setList({ tab: '', items: [], total: 0 });
-                }
-                setSearch('');
-                setPerson(null);
-                setHousehold(null);
-                setHistoryTarget(null);
-              }}
-            >
-              {l}
+      <div className="roster-toolbar">
+        {visibleRosterTabs.length > 1 && (
+          <nav className="roster-tabs" aria-label="Chức năng hồ sơ dân cư">
+            {visibleRosterTabs.map(([v, l]) => (
+              <button
+                key={v}
+                aria-pressed={tab === v}
+                onClick={() => {
+                  // Only a real tab change empties the list: the load effect then refetches for the new tab. Clicking the
+                  // open tab changes none of its inputs, so an emptied list would never come back.
+                  if (v !== tab) {
+                    setTab(v);
+                    setList({ tab: '', items: [], total: 0 });
+                  }
+                  setSearch('');
+                  setPerson(null);
+                  setHousehold(null);
+                  setHistoryTarget(null);
+                }}
+              >
+                {l}
+              </button>
+            ))}
+          </nav>
+        )}
+        {tab === 'households' && !allHamlets && (
+          <div className="roster-view-toggle">
+            <button type="button" aria-pressed={mapOn} onClick={() => setMapOn(on => !on)}>
+              {mapOn ? 'Ẩn bản đồ' : 'Hiện bản đồ vị trí'}
             </button>
-          ))}
-        </nav>
-      )}
+            {mapOn && (
+              <div className="roster-pane-switch" role="group" aria-label="Chế độ xem">
+                <button type="button" aria-pressed={!narrowMapView} onClick={() => setNarrowMapView(false)}>
+                  Danh sách
+                </button>
+                <button type="button" aria-pressed={narrowMapView} onClick={() => setNarrowMapView(true)}>
+                  Bản đồ
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       {error && (
         <div className="roster-error" role="alert">
           {error}
@@ -1621,23 +1640,6 @@ function RosterWorkspace({
         </p>
       )}
       {tab === 'patrol' && <RosterPatrol />}
-      {tab === 'households' && !allHamlets && (
-        <div className="roster-view-toggle">
-          <button type="button" aria-pressed={mapOn} onClick={() => setMapOn(on => !on)}>
-            {mapOn ? 'Ẩn bản đồ' : 'Hiện bản đồ vị trí'}
-          </button>
-          {mapOn && (
-            <div className="roster-pane-switch" role="group" aria-label="Chế độ xem">
-              <button type="button" aria-pressed={!narrowMapView} onClick={() => setNarrowMapView(false)}>
-                Danh sách
-              </button>
-              <button type="button" aria-pressed={narrowMapView} onClick={() => setNarrowMapView(true)}>
-                Bản đồ
-              </button>
-            </div>
-          )}
-        </div>
-      )}
       {(tab === 'households' || tab === 'residents') && (
         <div
           className={`roster-workspace ${detailOpen && (!mapOn || tab !== 'households' || paneView === 'detail' || !wide) ? 'has-selection' : ''} ${mapOn && tab === 'households' ? 'has-map' : ''} ${mapOn && narrowMapView ? 'map-view' : ''}`}

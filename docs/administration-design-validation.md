@@ -177,3 +177,40 @@ Kiểm tra tự động: `tsc --noEmit` sạch; Vitest **579/579** (trước đ�
 Lỗi tìm thấy khi nghiệm thu và đã sửa trong đợt: bảng rỗng giữ chiều cao 177px đẩy thông báo "Chưa có hộ…" xuống dưới thanh điều hướng đáy (ẩn bảng khi `tbody:empty`); dải hướng dẫn trên điện thoại cao 3 dòng (gộp còn 1 dòng); tab Hộ dân/Nhân khẩu trùng sidebar khi nhúng trong dashboard.
 
 Chưa đạt / chưa đo, để đợt sau: dòng dữ liệu đầu còn cao hơn chỉ tiêu (còn bộ chọn ấp, dải hướng dẫn, dòng tóm tắt, khung bộ lọc 2 hàng trước bảng); `/roster` độc lập chưa áp kích thước điều khiển mới (ngoài `#__page-root`); checkbox lớp/ô nhập trong panel bản đồ vẫn < 24px; tỷ lệ bản đồ chiếm màn hình mobile, số lần Tab tới nội dung và chế độ tối chưa đo lại; danh sách có dữ liệu thật chỉ đo được trên máy local (`tools/e2e/ui-audit.cjs`).
+
+## Khung trang chung — 02/12/2026
+
+Thiết kế: `docs/superpowers/specs/2026-12-02-chuan-hoa-khung-giao-dien-design.md`; kế hoạch: `docs/superpowers/plans/2026-12-02-chuan-hoa-khung-giao-dien.md`; quy ước mới ở MASTER.md, mục "Khung trang chung (12/2026)".
+
+### Đo trên app local (backend + DB thật, `tools/e2e/ui-audit.cjs`)
+
+Hai tài khoản: `admin` (Super Admin, xem tất cả ấp) và `uitest_cav` (công an viên thử, giao ấp Trung Chánh 2, tạo qua `/api/rbac/users`, đã xoá sau khi đo, còn 0 tài khoản `uitest_`). Baseline là lượt đo 01/12/2026 bằng `admin` (bản sao ở `.superpowers/baseline-20261201/`, không commit vì chứa tên cán bộ).
+
+Vị trí dòng dữ liệu đầu tiên (`firstDataY`, px), trước → sau:
+
+| Màn                | Máy tính 1440 (admin) | Điện thoại 390 (admin) | Máy tính (CAV)         | Điện thoại (CAV) |
+| ------------------ | --------------------- | ---------------------- | ---------------------- | ---------------- |
+| Hộ dân             | 401 → 346             | 472 → 327              | 399                    | 414              |
+| Nhân khẩu          | 427 → 346             | 587 → 371              | 386                    | 410              |
+| Đối tượng          | 536 → 384             | 672 → 417              | — (CAV không có quyền) | —                |
+| Cơ sở KD           | 544 → 383             | 579 → 341              | 351                    | 291              |
+| Nhà trọ            | (chưa đo) → 412       | (chưa đo) → 416        | 380                    | 366              |
+| Trung tâm quản trị | 602 → 383             | 735 → 457              | —                      | —                |
+
+- Tràn ngang toàn trang: **0** trên 120 lượt sáng + 120 lượt tối (2 tài khoản × 20 màn × 3 cỡ) và lượt đo lại sau sửa.
+- Lỗi JS/API: **0**. Một lượt tối của CAV ghi 10 lỗi 500 tài nguyên không phải `/api`, liên tiếp đúng lúc file RosterPage đang được sửa (Vite trả 500 khi file lỗi cú pháp); đo lại 30 màn tối của CAV: 0 lỗi.
+- Chỉ tiêu cũ ≤ 260 / ≤ 340 px được đặt trước khi người dùng chọn thêm hàng ô số liệu (~70 px). Điện thoại đạt ở Hộ dân/Cơ sở với admin và Cơ sở với CAV; máy tính còn trên 260 ở mọi màn. Không ép thêm bằng cách ẩn chức năng.
+- Phát hiện khi đo bằng CAV và đã sửa trong đợt: dải phạm vi địa bàn lặp tên ấp đã có ở tiêu đề (ẩn trên màn dùng khung chung, giữ ở Tổng quan và bản đồ); nút "Hiện bản đồ vị trí" chiếm một hàng riêng (đưa lên cùng hàng tab con). Hộ dân của CAV trên máy tính 492 → 399.
+
+### Kiểm tra tự động
+
+- `tsc --noEmit`: sạch. Vitest toàn frontend: **628/628** (baseline đầu đợt 592/592; thêm 36 test). `FieldHouseMap.spec.tsx` › "names a business on its building label" fail 1 lần rồi pass 3/3 lần chạy lại; file không bị sửa trong đợt, ghi nhận là test chập chờn có sẵn.
+- ESLint trên file frontend đã đổi: 0 lỗi; 3 cảnh báo có sẵn (độ phức tạp `AuthenticatedDashboard`, `RosterWorkspace`; `new Date()` khi render ở Nhật ký).
+- `vite build`: đạt.
+- Backend `Roster*, Facility*, Subject*, Boarding*` với `RUN_POSTGIS_PATROL_TESTS=true`: 359 chạy, 0 lỗi (45 bỏ qua theo cờ môi trường khác). `RosterSummaryPostgisTest` 4/4 trên DB local: số trên mỗi ô bằng `total` của danh sách khi bấm ô đó, phạm vi một ấp.
+
+### Giới hạn
+
+- Chưa kiểm tra screen reader, bàn phím toàn trình và thiết bị cảm ứng thật; chưa đo hiệu năng tải (việc 3).
+- Ô "Chưa thăm 30 ngày" hiện bằng tổng số hộ vì nhật ký thăm hộ mới có từ 11/2026; ô để màu trung tính.
+- Bên trong các màn quản trị vẫn dùng thẻ Tailwind riêng; chỉ phần đầu trang được chuẩn hoá.

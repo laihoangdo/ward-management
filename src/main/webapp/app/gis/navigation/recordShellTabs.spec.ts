@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECORD_SHELL_TABS, showsGuideBanner } from './recordShellTabs';
+import { RECORD_SHELL_TABS, showsGuideBanner, showsTerritoryBar } from './recordShellTabs';
 
 describe('showsGuideBanner', () => {
   it('hides the per-menu guide strip on screens that use the shared page shell', () => {
@@ -13,5 +13,18 @@ describe('showsGuideBanner', () => {
     expect(showsGuideBanner('area-map')).toBe(true);
     expect(showsGuideBanner('field-3d-map')).toBe(false);
     expect(showsGuideBanner('bando-3d')).toBe(false);
+  });
+});
+
+describe('showsTerritoryBar', () => {
+  it('leaves the territory line to the page header and sidebar on shell screens', () => {
+    expect(showsTerritoryBar('households')).toBe(false);
+    expect(showsTerritoryBar('boarding-houses')).toBe(false);
+  });
+
+  it('keeps it on the overview and the maps', () => {
+    expect(showsTerritoryBar('overview')).toBe(true);
+    expect(showsTerritoryBar('area-map')).toBe(true);
+    expect(showsTerritoryBar('field-3d-map')).toBe(true);
   });
 });

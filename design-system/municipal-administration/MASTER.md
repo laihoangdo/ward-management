@@ -96,7 +96,7 @@ Rút ra từ đợt rà soát 11/2026, áp dụng khi sửa các màn hình dùn
 
 Rút từ đánh giá Playwright 114 lượt trên backend/DB thật (bảng 1–8 trong canvas đánh giá). Quy ước mới, thay thế điều mâu thuẫn ở trên:
 
-- **Header** giữ: thu/mở sidebar, nút **Trang chủ** (mở trang portal `/`), tiêu đề = **đúng nhãn menu đang mở**, chấm trạng thái máy chủ, tìm kiếm (kèm giọng nói), cập nhật, hướng dẫn, **đồng hồ kèm thứ/ngày/tháng/năm** (từ md; dòng ngày từ lg), giao diện sáng/tối, chuông. Không đặt lối tắt module hay tài khoản/đăng xuất trên header. (Nút Trang chủ và đồng hồ được người dùng chọn giữ lại, 11/2026.)
+- **Header** giữ: thu/mở sidebar, nút **trang chủ dạng icon** (`aria-label="Về trang chủ"`, mở trang portal `/`), tiêu đề = **đúng nhãn menu đang mở**, chấm trạng thái máy chủ, tìm kiếm (kèm giọng nói), cập nhật, hướng dẫn, giao diện sáng/tối, chuông. Không đặt lối tắt module hay tài khoản/đăng xuất trên header. (12/2026: bỏ nút "Trang chủ" dạng chữ và đồng hồ theo thiết kế khung trang chung người dùng đã chọn; thay cho ghi chú giữ lại của 11/2026.)
 - **Sidebar:** logo → **thẻ cán bộ ở đầu** (nhãn vai trò, cấp bậc + họ tên, chức vụ, số hiệu, Đổi tài khoản, địa bàn được giao, nút đăng xuất) → menu theo nhóm → "Hướng dẫn sử dụng" → chân chỉ có trạng thái máy chủ. Thứ tự trong nhóm theo công việc (`workOrder` trong `Sidebar.tsx`), không theo thứ tự lưu trên server. Mục "Quản trị và phân quyền" (Phân quyền cán bộ, Trung tâm quản trị) được làm nổi: chữ/icon vàng, viền vàng nhạt, để không lẫn với việc hằng ngày. (Bố cục thẻ cán bộ ở đầu được người dùng chọn giữ lại, 11/2026.)
 - **Một đường dẫn đăng xuất** (trong thẻ cán bộ ở sidebar). Trang `/` là trang portal ("Không gian làm việc địa bàn"), giữ như cũ theo lựa chọn của người dùng, 11/2026.
 - **Dải "Hướng dẫn" theo menu** ẩn được bằng nút ✕, ghi nhớ theo menu (`localStorage gis.guideBanner.hidden`); nút "?" ở header và mục sidebar vẫn mở cẩm nang.
@@ -112,6 +112,20 @@ Rút từ đánh giá Playwright 114 lượt trên backend/DB thật (bảng 1�
 - **Không tải font online** ở bất kỳ shell nào: Bootswatch `$web-font-path: false`, cùng một stack font hệ thống cho dashboard, `/roster`, `/admin` và theme đăng nhập Keycloak.
 - **Theme đăng nhập Keycloak (`territory`)** theo token sáng/xanh lá của app, không dùng nền xanh navy/nút xanh dương riêng.
 - **Chữ:** tiêu đề, nút, tab viết hoa đầu câu ("Lưu cấu hình phân quyền"), giữ hoa cho tên riêng và viết tắt (CSKV, CAV, ANTT).
+
+## Khung trang chung (12/2026)
+
+Thiết kế: `docs/superpowers/specs/2026-12-02-chuan-hoa-khung-giao-dien-design.md`. Thay cho thẻ tiêu đề lớn, dải hướng dẫn và câu thống kê dài trước đây.
+
+- **Bộ component** `src/main/webapp/app/shared/ui/` (`PageHeader`, `StatTiles`, `FilterBar`, `Section`, `StatusPill`, `EmptyState`) với CSS riêng tiền tố `.ui-*` trong `ui.css`. Không dùng class spacing trùng tên Bootstrap (`p-*`, `px-*`, `m-*`, `gap-*`) trong component mới; selector ô số là `.ui-stats > .ui-stat` để thắng `.roster-page button`.
+- **Thứ tự mỗi màn hồ sơ:** header → `PageHeader` (tiêu đề ngắn: "Hộ dân", "Nhân khẩu", "Đối tượng", "Cơ sở kinh doanh", "Nhà trọ"; số lượng; bộ chọn ấp; nút chính bên phải) → `StatTiles` → chip lọc phụ → khung danh sách. Màn quản trị/tài liệu (Giấy tờ, Văn bản hướng dẫn, Khu vực, Nhật ký, Cài đặt, Phân quyền, Trung tâm quản trị) chỉ dùng `PageHeader`.
+- **Dải "Hướng dẫn" không hiện** trên các màn trong `RECORD_SHELL_TABS` (`gis/navigation/recordShellTabs.ts`); cẩm nang mở bằng nút "?" và mục sidebar.
+- **Ô số liệu (StatTiles):** bấm ô = áp đúng bộ lọc danh sách mà server đã đếm; bấm lại = bỏ lọc, về trang 1. Ô cảnh báo chỉ mang màu khi số > 0. "Chưa thăm 30 ngày" luôn trung tính (hàng việc, không phải cảnh báo; nhật ký thăm hộ mới có từ 11/2026). Ô Hộ dân thứ 2 là **"Cần đối soát chủ hộ"** (`verification_status = 'HEAD_CONFLICT'`), không dùng "Chưa xác minh" vì đó là trạng thái mặc định khi nhập Excel. Ngưỡng tạm trú sắp hết hạn của Hộ dân/Nhân khẩu là hằng số server **30 ngày**. Ô "Người đang thuê" là số, không phải bộ lọc (`selectable: false`). Có thể chọn nhiều ô độc lập (`selected` là mảng) khi bộ lọc kết hợp được (Cơ sở: nhóm + hạn giấy phép).
+- **API số đếm:** `GET /api/roster/households/summary`, `GET /api/roster/residents/summary`, tham số `due=HEAD_CONFLICT|UNVISITED|TEMPORARY_EXPIRING` cho `/api/roster/households`. Số đếm và danh sách dùng chung một đoạn SQL (`RosterService.householdDueSql`) để luôn khớp; Đối tượng, Cơ sở, Nhà trọ dùng `/summary` sẵn có.
+- **Dòng trong bảng:** chỉ hiện nhãn khác mặc định ("Chưa có HSCT", "Cần đối soát tên chủ hộ", "Đã xác minh"); không lặp "HSCT nguồn"/"Chưa xác minh" ở mọi dòng.
+- **Điện thoại (< 640px):** ô số thành dải chip cuộn ngang trong chính nó; select lọc và nút in/xuất gập sau nút **"Bộ lọc"** (`roster/usePhoneFilters.tsx`); nút "Thêm hộ" bị khoá khi đang xem mọi ấp được ẩn.
+- **Dải phạm vi địa bàn** của CAV/cán bộ ấp không hiện trên các màn dùng khung chung (`showsTerritoryBar`); tên ấp nằm ở tiêu đề, vai trò ở thẻ cán bộ sidebar. Tab con của roster và nút bản đồ chung một hàng (`.roster-toolbar`).
+- **Kiểm tra:** `tools/e2e/ui-audit.cjs` có thêm `AUDIT_PAGES`, `AUDIT_THEME=dark`, `AUDIT_OUT`, trang Nhà trọ, và tự qua bước đổi mật khẩu lần đầu của tài khoản thử.
 
 ## Kiểm tra hồi quy
 

@@ -128,6 +128,15 @@ async function login(ctx, user, pass, dir) {
     page.waitForURL(u => u.toString().startsWith(BASE), { timeout: 30000 }).catch(() => {}),
     page.locator('#kc-login, [type=submit]').first().click(),
   ]);
+  // A test account created with a temporary password lands on Keycloak's "update password" form first: keep the same one.
+  if (await page.locator('#password-new').count()) {
+    await page.fill('#password-new', pass);
+    await page.fill('#password-confirm', pass);
+    await Promise.all([
+      page.waitForURL(u => u.toString().startsWith(BASE), { timeout: 30000 }).catch(() => {}),
+      page.locator('[type=submit]').first().click(),
+    ]);
+  }
   await page.waitForTimeout(1500);
   if (!page.url().startsWith(BASE)) {
     await page.screenshot({ path: path.join(dir, 'login-after.png') });
