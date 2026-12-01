@@ -79,6 +79,47 @@ describe('Subjects tab', () => {
     expect(screen.getByText(/Hệ chính trị được ẩn/)).toBeTruthy();
   });
 
+  it('puts the page title, count and add action on one heading row with quick figures below', async () => {
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Đối tượng' })).toBeTruthy();
+    const figures = screen.getByRole('group', { name: 'Số liệu nhanh đối tượng' });
+    expect(within(figures).getByRole('button', { name: /Đang quản lý\s*3/ })).toBeTruthy();
+    expect(
+      within(figures)
+        .getByRole('button', { name: /Hết \/ sắp hết hạn quản lý\s*1/ })
+        .getAttribute('data-warning'),
+    ).toBe('true');
+  });
+
+  it('applies the management-due filter from its tile and returns to the first page when the tile changes', async () => {
+    vi.mocked(axios.get).mockImplementation(url => {
+      const u = String(url);
+      if (u.endsWith('/summary')) return Promise.resolve({ data: summary });
+      return Promise.resolve({ data: { items: [subject], total: 95, page: 0, pageSize: 30 } });
+    });
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true })} />);
+    await screen.findByText('Nguyễn Văn Mẫu');
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/subjects', { params: expect.objectContaining({ page: 1 }) }));
+    const figures = screen.getByRole('group', { name: 'Số liệu nhanh đối tượng' });
+    fireEvent.click(within(figures).getByRole('button', { name: /Hết \/ sắp hết hạn quản lý/ }));
+    await waitFor(() =>
+      expect(axios.get).toHaveBeenLastCalledWith('/api/subjects', { params: expect.objectContaining({ due: 'MANAGEMENT', page: 0 }) }),
+    );
+    fireEvent.click(within(figures).getByRole('button', { name: /Đang quản lý/ }));
+    await waitFor(() =>
+      expect(vi.mocked(axios.get).mock.lastCall?.[1]).toEqual({ params: expect.not.objectContaining({ due: expect.anything() }) }),
+    );
+  });
+
+  it('folds status and export controls behind a "Bộ lọc" toggle for phones', async () => {
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true, canExportReports: true })} />);
+    const toggle = await screen.findByRole('button', { name: 'Bộ lọc' });
+    expect((toggle.closest('.roster-filter-bar') as HTMLElement).dataset.open).toBe('false');
+    fireEvent.click(toggle);
+    expect((toggle.closest('.roster-filter-bar') as HTMLElement).dataset.open).toBe('true');
+  });
+
   it('filters by category and by due interviews through the API', async () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true })} />);
     await screen.findByText('Nguyễn Văn Mẫu');

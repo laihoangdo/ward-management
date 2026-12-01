@@ -1517,14 +1517,16 @@ html.dark .jh-card:has(.roster-page) {
     min-height: 44px;
     order: 2;
   }
-  .roster-list-pane .roster-filter-bar[data-open='false'] :is(.roster-filter-select, .roster-filter-cta .roster-btn-sm) {
+  .roster-list-pane
+    .roster-filter-bar[data-open='false']
+    :is(.roster-filter-select, .roster-list-export, .roster-filter-cta .roster-btn-sm) {
     display: none;
   }
   .roster-list-pane .roster-filter-bar .roster-filter-search {
     flex-basis: 100%;
     order: 1;
   }
-  .roster-list-pane .roster-filter-bar :is(.roster-filter-select, .roster-filter-cta) {
+  .roster-list-pane .roster-filter-bar :is(.roster-filter-select, .roster-filter-cta, .roster-list-export) {
     order: 3;
   }
   /* The search box keeps its accessible label; the placeholder carries the hint on a phone. */

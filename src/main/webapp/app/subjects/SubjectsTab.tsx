@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { UserSearch } from 'lucide-react';
 import '../roster/roster.css';
 import './subjects.css';
 import type { AppUser } from '../gis/types';
@@ -20,6 +19,8 @@ import {
   type SubjectSummary,
 } from './subjectModel';
 import { useHamletScope } from '../roster/HamletScopePicker';
+import { usePhoneFilters } from '../roster/usePhoneFilters';
+import { PageHeader, StatTiles } from '../shared/ui';
 
 type Due = '' | 'MANAGEMENT' | 'SUMMON';
 
@@ -27,16 +28,20 @@ type Due = '' | 'MANAGEMENT' | 'SUMMON';
 /** Subjects of the hamlet view picked above (one hamlet, the commune or all hamlets). */
 export default function SubjectsTab({ currentUser }: { currentUser: AppUser }) {
   const scope = useHamletScope();
-  return (
-    <>
-      {scope.picker}
-      <SubjectsList key={scope.key} currentUser={currentUser} allHamlets={scope.all} />
-    </>
-  );
+  return <SubjectsList key={scope.key} currentUser={currentUser} allHamlets={scope.all} scopePicker={scope.picker} />;
 }
 
-function SubjectsList({ currentUser, allHamlets }: { currentUser: AppUser; allHamlets: boolean }) {
+function SubjectsList({
+  currentUser,
+  allHamlets,
+  scopePicker,
+}: {
+  currentUser: AppUser;
+  allHamlets: boolean;
+  scopePicker?: React.ReactNode;
+}) {
   const access = subjectAccess(currentUser);
+  const phoneFilters = usePhoneFilters();
   const [summary, setSummary] = useState<SubjectSummary | null>(null);
   const [category, setCategory] = useState('');
   const [due, setDue] = useState<Due>('');
@@ -110,27 +115,18 @@ function SubjectsList({ currentUser, allHamlets }: { currentUser: AppUser; allHa
 
   return (
     <div className="roster-page roster-embedded subjects-page">
-      <div className="roster-heading">
-        <div className="roster-heading-icon" aria-hidden="true">
-          <UserSearch size={22} />
-        </div>
-        <div className="roster-heading-main">
-          <h2 className="roster-title">Quản lý đối tượng</h2>
-          <p>
-            Đối tượng trong địa bàn theo từng hệ. Cảnh báo hết hạn quản lý trước {summary?.managementWarningDays ?? 30} ngày, đến hạn gọi
-            hỏi trước {summary?.summonWarningDays ?? 7} ngày.
-            {!political && ' Hệ chính trị được ẩn vì tài khoản chưa có quyền riêng.'}
-          </p>
-        </div>
-        {canManage && (
-          <div className="roster-actions">
+      <PageHeader
+        title="Đối tượng"
+        count={summary ? `${summary.active.toLocaleString('vi-VN')} đang quản lý` : undefined}
+        scope={scopePicker}
+        actions={
+          canManage ? (
             <button className="roster-primary" onClick={() => setCreating(true)}>
               + Đưa vào diện quản lý
             </button>
-          </div>
-        )}
-      </div>
-
+          ) : undefined
+        }
+      />
       {error && (
         <div role="alert" className="roster-error roster-error--retry">
           <span>{error}</span>
@@ -146,7 +142,29 @@ function SubjectsList({ currentUser, allHamlets }: { currentUser: AppUser; allHa
         </div>
       )}
 
-      <div className="subject-summary" role="group" aria-label="Lọc theo hệ đối tượng">
+      <StatTiles
+        label="Số liệu nhanh đối tượng"
+        items={[
+          { key: '', label: 'Đang quản lý', value: summary?.active ?? null },
+          {
+            key: 'MANAGEMENT',
+            label: 'Hết / sắp hết hạn quản lý',
+            value: summary?.managementDue ?? null,
+            tone: 'warning',
+            hint: `Cảnh báo trước ${summary?.managementWarningDays ?? 30} ngày`,
+          },
+          {
+            key: 'SUMMON',
+            label: 'Đến hạn gọi hỏi, răn đe',
+            value: summary?.summonDue ?? null,
+            tone: 'warning',
+            hint: `Cảnh báo trước ${summary?.summonWarningDays ?? 7} ngày`,
+          },
+        ]}
+        selected={due}
+        onSelect={key => pick({ due: (key ?? '') as Due })}
+      />
+      <div className="subject-summary subject-categories" role="group" aria-label="Lọc theo hệ đối tượng">
         <button aria-pressed={category === ''} onClick={() => pick({ category: '' })}>
           <span className="subject-count">{summary?.active ?? '…'}</span> Tất cả
         </button>
@@ -155,28 +173,13 @@ function SubjectsList({ currentUser, allHamlets }: { currentUser: AppUser; allHa
             <span className="subject-count">{summary?.byCategory?.[c.code] ?? 0}</span> {c.short}
           </button>
         ))}
+        {!political && <span className="subject-summary-note">Hệ chính trị được ẩn vì tài khoản chưa có quyền riêng.</span>}
       </div>
-      <div className="subject-summary subject-summary--due" role="group" aria-label="Lọc theo hạn">
-        <button
-          aria-pressed={due === 'MANAGEMENT'}
-          data-has-due={(summary?.managementDue ?? 0) > 0 ? 'true' : undefined}
-          onClick={() => pick({ due: due === 'MANAGEMENT' ? '' : 'MANAGEMENT' })}
-        >
-          <span className="subject-count">{summary?.managementDue ?? 0}</span> Hết / sắp hết hạn quản lý
-        </button>
-        <button
-          aria-pressed={due === 'SUMMON'}
-          data-has-due={(summary?.summonDue ?? 0) > 0 ? 'true' : undefined}
-          onClick={() => pick({ due: due === 'SUMMON' ? '' : 'SUMMON' })}
-        >
-          <span className="subject-count">{summary?.summonDue ?? 0}</span> Đến hạn gọi hỏi, răn đe
-        </button>
-      </div>
-
       <div className={`roster-workspace ${selected ? 'has-selection' : ''}`}>
         <div className="roster-list-pane" aria-label="Danh sách đối tượng">
           <section>
-            <div className="roster-actions roster-filter-bar">
+            <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+              {phoneFilters.toggle}
               <label className="roster-filter-search">
                 Tìm họ tên hoặc số ĐDCN
                 <input

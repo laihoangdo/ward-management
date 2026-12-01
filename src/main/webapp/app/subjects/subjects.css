@@ -13,10 +13,31 @@
   padding: 5px 12px;
   font-size: 13px;
 }
+.roster-page .subject-summary button {
+  border-radius: 999px;
+}
 .roster-page .subject-summary button[aria-pressed='true'] {
-  background: var(--roster-primary);
+  background: var(--roster-selected);
   border-color: var(--roster-primary);
-  color: #fff;
+  color: var(--gis-on-selected, #153c2c);
+}
+html.dark .roster-page .subject-summary button[aria-pressed='true'] {
+  color: var(--roster-text);
+  border-color: var(--roster-accent);
+}
+.subject-summary-note {
+  align-self: center;
+  font-size: 12px;
+  color: var(--roster-muted);
+}
+/* Shared page shell (12/2026): heading row, quick figures, then category chips and the list. */
+.roster-page > .ui-page-header,
+.roster-page > .ui-stats {
+  margin-bottom: 10px;
+}
+.roster-page .ui-page-scope .roster-hamlet-picker {
+  flex-direction: row;
+  margin: 0;
 }
 .subject-count {
   font-weight: 700;

@@ -13,6 +13,7 @@ import ResidentPhotos from './ResidentPhotos';
 import HouseholdInspectionPhotos from './HouseholdInspectionPhotos';
 import { activeHamlet } from './hamletScope';
 import { useHamletScope } from './HamletScopePicker';
+import { usePhoneFilters } from './usePhoneFilters';
 import { PageHeader, StatTiles } from '../shared/ui';
 import { HouseholdSummary, ResidentSummary, householdTiles, residentTileParams, residentTiles } from './rosterSummary';
 import ResidentSubjects from '../subjects/ResidentSubjects';
@@ -395,8 +396,7 @@ function RosterWorkspace({
 }) {
   const { params: urlParams, updateQuery } = useRouteQuery();
   const [exportOpen, setExportOpen] = useState(false);
-  /** Phones: the select filters fold behind a "Bộ lọc" button so the first rows stay on the first screen. */
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const phoneFilters = usePhoneFilters();
   const [loadedUser, setLoadedUser] = useState<Pick<AppUser, 'role' | 'subAdminPermissions'> | null>(null);
   useEffect(() => {
     if (currentUser !== undefined) return undefined;
@@ -1672,15 +1672,8 @@ function RosterWorkspace({
             )}
             {tab === 'residents' && (
               <section>
-                <div className="roster-actions roster-filter-bar" data-open={filtersOpen ? 'true' : 'false'}>
-                  <button
-                    type="button"
-                    className="roster-filter-toggle"
-                    aria-expanded={filtersOpen}
-                    onClick={() => setFiltersOpen(open => !open)}
-                  >
-                    Bộ lọc
-                  </button>
+                <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+                  {phoneFilters.toggle}
                   <label className="roster-filter-search">
                     Tìm họ tên hoặc ĐDCN / CCCD / CMND
                     <input
@@ -1883,15 +1876,8 @@ function RosterWorkspace({
             )}
             {tab === 'households' && (
               <>
-                <div className="roster-actions roster-filter-bar" data-open={filtersOpen ? 'true' : 'false'}>
-                  <button
-                    type="button"
-                    className="roster-filter-toggle"
-                    aria-expanded={filtersOpen}
-                    onClick={() => setFiltersOpen(open => !open)}
-                  >
-                    Bộ lọc
-                  </button>
+                <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+                  {phoneFilters.toggle}
                   <label className="roster-filter-search">
                     Tìm hộ theo địa chỉ, tên đại diện, mã hoặc HSCT
                     <input
