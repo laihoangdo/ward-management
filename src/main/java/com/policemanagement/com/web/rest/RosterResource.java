@@ -93,9 +93,20 @@ public class RosterResource {
         @RequestParam(defaultValue = "") String search,
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "") String origin,
-        @RequestParam(defaultValue = "") String category
+        @RequestParam(defaultValue = "") String category,
+        @RequestParam(defaultValue = "") String due
     ) {
-        return service.households(search, page, origin, category);
+        return service.households(search, page, origin, category, due);
+    }
+
+    @GetMapping("/households/summary")
+    public ResponseEntity<Map<String, Object>> householdSummary() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.householdSummary());
+    }
+
+    @GetMapping("/residents/summary")
+    public ResponseEntity<Map<String, Object>> residentSummary() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.residentSummary());
     }
 
     @GetMapping("/households/{id}")

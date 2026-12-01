@@ -797,7 +797,91 @@ public class RosterService {
             .toList();
     }
 
+    /** Days ahead a temporary residence counts as "sắp hết hạn" on the household and resident screens. */
+    public static final int HOUSEHOLD_WARNING_DAYS = 30;
+    /** A household without a door check-in for this many days counts as "chưa thăm". */
+    public static final int UNVISITED_DAYS = 30;
+
+    /**
+     * Condition (over alias {@code h} of tc2_roster.household) of one quick-figure filter of the household list; the
+     * summary counts with the same text so a tile and the list it opens always agree. Only fixed text, never request text.
+     */
+    static Optional<String> householdDueSql(String due) {
+        return switch (due) {
+            case "" -> Optional.empty();
+            case "HEAD_CONFLICT" -> Optional.of("h.verification_status='HEAD_CONFLICT'");
+            // Visits are logged against the legacy mirror (public.household.roster_id); a household without a mirror cannot
+            // have been visited, so it counts as unvisited.
+            case "UNVISITED" -> Optional.of(
+                "not exists(select 1 from public.household p join household_visit v on v.household_id=p.id where p.roster_id=h.id" +
+                    " and v.observed_at>now()-interval '" +
+                    UNVISITED_DAYS +
+                    " days')"
+            );
+            case "TEMPORARY_EXPIRING" -> Optional.of(
+                "exists(select 1 from tc2_roster.residence_record rr where rr.household_id=h.id and rr.record_kind='TEMPORARY'" +
+                    " and rr.valid_to between current_date and current_date+" +
+                    HOUSEHOLD_WARNING_DAYS +
+                    ")"
+            );
+            default -> throw bad("Bộ lọc hộ không hợp lệ");
+        };
+    }
+
+    /** Quick figures of the household list in the current view; each matches the list total of its {@code due} filter. */
+    public Map<String, Object> householdSummary() {
+        authorize(null);
+        String hamlets = idArray(scopeHamlets());
+        var counts = db.queryForMap(
+            "select count(*) total, count(*) filter (where " +
+                householdDueSql("HEAD_CONFLICT").orElseThrow() +
+                ") head_conflict, count(*) filter (where " +
+                householdDueSql("UNVISITED").orElseThrow() +
+                ") unvisited, count(*) filter (where " +
+                householdDueSql("TEMPORARY_EXPIRING").orElseThrow() +
+                ") temporary_expiring from tc2_roster.household h where h.hamlet_id=any(?::bigint[])",
+            hamlets
+        );
+        var result = new LinkedHashMap<String, Object>();
+        result.put("total", counts.get("total"));
+        result.put("headConflict", counts.get("head_conflict"));
+        result.put("unvisited", counts.get("unvisited"));
+        result.put("temporaryExpiring", counts.get("temporary_expiring"));
+        result.put("warningDays", HOUSEHOLD_WARNING_DAYS);
+        result.put("unvisitedDays", UNVISITED_DAYS);
+        return result;
+    }
+
+    /**
+     * Quick figures of the resident list, each counted with exactly the filter the list receives when its tile is clicked
+     * (total; kind=PERMANENT|TEMPORARY with status=ACTIVE; expiringDays=30).
+     */
+    public Map<String, Object> residentSummary() {
+        authorize(null);
+        var hamlets = scopeHamlets();
+        var identity = identityMatch("", hamlets);
+        var result = new LinkedHashMap<String, Object>();
+        for (var tile : List.of(
+            Map.entry("total", Map.<String, String>of()),
+            Map.entry("permanent", Map.of("kind", "PERMANENT", "status", "ACTIVE")),
+            Map.entry("temporary", Map.of("kind", "TEMPORARY", "status", "ACTIVE")),
+            Map.entry("temporaryExpiring", Map.of("expiringDays", String.valueOf(HOUSEHOLD_WARNING_DAYS)))
+        )) {
+            var where = ResidentFilter.parse(tile.getValue()).where(hamlets, identity);
+            result.put(
+                tile.getKey(),
+                db.queryForObject("select count(*) from tc2_roster.resident r where " + where.text(), Long.class, where.args().toArray())
+            );
+        }
+        result.put("warningDays", HOUSEHOLD_WARNING_DAYS);
+        return result;
+    }
+
     public Map<String, Object> households(String search, int page, String origin, String category) {
+        return households(search, page, origin, category, "");
+    }
+
+    public Map<String, Object> households(String search, int page, String origin, String category, String due) {
         authorize(null);
         if (
             page < 0 ||
@@ -805,10 +889,11 @@ public class RosterService {
             !Set.of("", "EXCEL", "MANUAL").contains(origin) ||
             !Set.of("", "HSCT", "PROVISIONAL").contains(category)
         ) throw bad("Bộ lọc hộ không hợp lệ");
+        var dueSql = householdDueSql(due);
         // Word by word: "12/3A ấp trung chánh 2" finds a household whose code, file number, representative or address holds
         // every word, in any order; accents and case are ignored ("trung chanh" = "Trung Chánh"), like the other search boxes.
         // An address path ("120/45") matches whole segments from the start (120/45, 120/45/8/2A).
-        var where = new StringBuilder(" from tc2_roster.household h where hamlet_id=any(?::bigint[])");
+        var where = new StringBuilder(" from tc2_roster.household h where h.hamlet_id=any(?::bigint[])");
         var args = new ArrayList<Object>(List.of(idArray(scopeHamlets())));
         for (String word : searchWords(search)) {
             var addressRegex = RosterCampaign.addressPathRegex(word);
@@ -830,6 +915,7 @@ public class RosterService {
             " and (?='' or origin=?) and (?='' or (?='HSCT' and source_case_number is not null) or (?='PROVISIONAL' and source_case_number is null))"
         );
         args.addAll(List.of(origin, origin, category, category, category));
+        dueSql.ifPresent(sql -> where.append(" and ").append(sql));
         long total = db.queryForObject("select count(*)" + where, Long.class, args.toArray());
         args.add((long) page * 30);
         var rows = db.queryForList(
