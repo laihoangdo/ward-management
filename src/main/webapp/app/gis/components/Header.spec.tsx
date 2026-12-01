@@ -82,3 +82,34 @@ it('keeps the mobile search disclosure and voice-search application functional',
   expect(search).toHaveBeenLastCalledWith('kiểm thử');
   expect(view.container.querySelector('#gis-mobile-search')).toBeNull();
 });
+
+const minimalProps = () => ({
+  activeTab: 'households' as const,
+  warningCount: 0,
+  searchQuery: '',
+  onSearchChange: vi.fn(),
+  onOpenWarnings: vi.fn(),
+  onRefresh: vi.fn(),
+  onToggleMobileSidebar: vi.fn(),
+});
+
+it('links home with an icon button named "Về trang chủ" instead of a text button', () => {
+  render(
+    <MemoryRouter>
+      <Header {...minimalProps()} title="Danh sách hộ dân" />
+    </MemoryRouter>,
+  );
+  const home = screen.getByRole('link', { name: 'Về trang chủ' });
+  expect(home.getAttribute('href')).toBe('/');
+  expect(home.textContent?.trim()).toBe('');
+});
+
+it('shows no clock in the header', () => {
+  render(
+    <MemoryRouter>
+      <Header {...minimalProps()} title="Danh sách hộ dân" />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByRole('timer')).toBeNull();
+  expect(screen.queryByText(/\d{2}:\d{2}:\d{2}/)).toBeNull();
+});

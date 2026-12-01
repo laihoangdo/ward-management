@@ -16,6 +16,7 @@ import { ServerOverviewTab } from './components/ServerOverviewTab';
 import { fetchOverviewSummary, OverviewScope } from './services/overviewApi';
 import { AreaMapTab } from './components/AreaMapTab';
 import { TerritoryScopeBar } from './components/TerritoryScopeBar';
+import { showsGuideBanner } from './navigation/recordShellTabs';
 import { BaDiem3DMapEditor } from './components/BaDiem3DMapEditor';
 const FieldHouseMap = React.lazy(() => import('./components/FieldHouseMap'));
 const MapLibreAreaMap = React.lazy(() => import('./components/MapLibreAreaMap'));
@@ -1133,7 +1134,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                 />
               )}
               {/* Per-menu usage guide (the full-height 3D map uses the header guide button instead). */}
-              {!isMapFullscreen && activeTab !== 'field-3d-map' && activeTab !== 'bando-3d' && (
+              {!isMapFullscreen && showsGuideBanner(activeTab) && (
                 <ActiveMenuGuideBanner activeTab={activeTab} onOpenFullGuide={() => setIsGuideOpen(true)} />
               )}
               {activeTab === 'overview' && (
