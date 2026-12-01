@@ -90,7 +90,7 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
 
 ## Current serving state (reviewed 2026-11-10)
 
-- Public site serves production: image `police-app-production:20261123-2` since 2026-11-23 (previously `20261123-1`, `20261119-1`, `20261118-1`, `20261117-1`, `20261116-1`) (see the release section below; this review paragraph describes the 2026-11-10 state) (rollback candidates `20261111-2`, `20261111-1`, `20261108-1`, `20261107-2`, `20261107-1` stay on the host), realm `jhipster`, database container `police-production-candidate-db-20261105` with the restricted `police_runtime` role.
+- Public site serves production: image `police-app-production:20261201-1` since 2026-12-01 (previously `20261123-2`, `20261123-1`, `20261119-1`, `20261118-1`, `20261117-1`, `20261116-1`) (see the release section below; this review paragraph describes the 2026-11-10 state) (rollback candidates `20261111-2`, `20261111-1`, `20261108-1`, `20261107-2`, `20261107-1` stay on the host), realm `jhipster`, database container `police-production-candidate-db-20261105` with the restricted `police_runtime` role.
 - Read-only review evidence: public root 200, issuer `https://sunnytech.cloud/realms/jhipster`, anonymous RBAC 401, `staging-manifest.json`, `/admin/` and `/management/health` 404, MapLibre worker asset 200. `/realms/master/*` reaches only the application's SPA fallback, not Keycloak. Production, staging, audit-export and certbot units last ran with `Result=success`; root disk 52% used.
 - The staging application and realm `police-staging` remain publicly discoverable on the same host. Decide whether staging should stay public now that production is live.
 - Duplicate response headers: Cloudflare adds `Strict-Transport-Security: max-age=31536000; includeSubDomains` while the origin sends `max-age=86400`, and both the application CSP and an Nginx `frame-ancestors 'none'` CSP are present beside `X-Frame-Options: SAMEORIGIN`. Not a functional fault; unify deliberately (the Cloudflare value commits every subdomain to HTTPS for a year).
@@ -156,6 +156,16 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
 - **Rollback:** `update-production-app.py police-app-production:20261113-2 --rollback`.
   - The schema changes are additive, so the old code ignores the new tables.
   - The old code reads inspection photos only from `gis_inspection_photo`, which is now empty. Photos taken after this release would not show until the release is restored.
+
+## Release 20261201-1 — cache account and role reads from Keycloak (2026-12-01)
+
+- **Why:** every authenticated API request read the caller's account and role from the Keycloak admin API (two calls), so one map load cost 8-16 Keycloak calls and any Keycloak hiccup failed every API.
+- **Source and tests:** commit `4a0d545` on `develop/3d-map`, separate worktree; `mvn -Pprod,vps clean verify` BUILD SUCCESS (backend 349 unit, 54 skipped gated; 372/372 integration; frontend 592/592). New `KeycloakAdminClientTest` (13, mocked Keycloak, including a read in flight during a lock) and `KeycloakAdminClientLiveTest` (gated by `RUN_KEYCLOAK_LIVE_TESTS=true`; against local Keycloak 26, role change, lock, logout, unlock and delete apply on the next read; 20 API requests cost 40 admin calls before, 2 after; the throw-away accounts were removed).
+- **Artifact:** audit PASS; JAR SHA256 `8f2b092adb3443c018a2a5beab085bdc65d28f05f494a8a07ea19e25f17b6509`; image `police-app-production:20261201-1` (`sha256:9e6c6ba276b5…`).
+- **`update-production-app.py` (unit `police-release-20261201-1`): `PRODUCTION_APP_UPDATED`, `liveVerified: true`.** Gate backup `production-backups/production-20261201T155051Z-16b0de46bd8a4d9fbf3d8225263f6e34.tar.gz.gpg` SUCCESS; Liquibase up to date, no new changeset (63).
+- **Change:** `KeycloakAdminClient` caches `user(id)` and `role(id)` per account for `rbac.keycloak.cache-seconds` (default 30; 0 turns it off). Any write through the client drops that account before and after the write (every account when the path names none); `setRole` confirms the role with a fresh read. Changes made in the app apply on the next request; edits made directly in the Keycloak admin console wait up to 30 s.
+- **Independent checks:** container healthy, no ERROR/Exception after start; `/`, `/dashboard`, `/sign-in`, realm discovery 200; `/api/rbac/me` 401 without a session; `/management/info` 404. Signed-in flow to be confirmed after the first login.
+- **Rollback:** `update-production-app.py police-app-production:20261123-2 --rollback` (no schema change).
 
 ## Disk cleanup and backup retention (2026-11-23 UTC)
 
