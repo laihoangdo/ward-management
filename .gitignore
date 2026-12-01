@@ -175,3 +175,6 @@ coverage/
 # Python bytecode cache
 __pycache__/
 *.pyc
+
+# Brainstorm mockups (superpowers visual companion)
+/.superpowers/
