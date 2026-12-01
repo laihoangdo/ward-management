@@ -30,7 +30,13 @@ const CHIP_FILTERS = DUE_FILTERS.filter(f => !TILE_FILTERS.includes(f));
 
 export default function BoardingHousesTab() {
   const scope = useHamletScope();
-  return <BoardingHouseList key={scope.key} allHamlets={scope.all} scopePicker={scope.picker} />;
+  return (
+    <BoardingHouseList
+      key={scope.key}
+      allHamlets={scope.all}
+      scopePicker={scope.picker ?? (scope.label ? <span className="roster-scope-name">{scope.label}</span> : null)}
+    />
+  );
 }
 
 function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; scopePicker?: React.ReactNode }) {

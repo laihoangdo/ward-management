@@ -120,6 +120,20 @@ describe('Subjects tab', () => {
     expect((toggle.closest('.roster-filter-bar') as HTMLElement).dataset.open).toBe('true');
   });
 
+  it('names the single hamlet of an officer beside the title when there is no picker', async () => {
+    vi.mocked(axios.get).mockImplementation(url => {
+      const u = String(url);
+      if (u.endsWith('/api/roster/hamlets'))
+        return Promise.resolve({ data: [{ id: 28, name: 'Trung Chánh 2', full_name: 'Ấp Trung Chánh 2', is_default: true }] });
+      if (u.endsWith('/api/roster/scope')) return Promise.resolve({ data: { all: false } });
+      if (u.endsWith('/summary')) return Promise.resolve({ data: summary });
+      return Promise.resolve({ data: { items: [subject], total: 1, page: 0, pageSize: 30 } });
+    });
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true })} />);
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Đối tượng' });
+    await waitFor(() => expect(heading.closest('.ui-page-header')?.textContent).toContain('Ấp Trung Chánh 2'));
+  });
+
   it('filters by category and by due interviews through the API', async () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true })} />);
     await screen.findByText('Nguyễn Văn Mẫu');

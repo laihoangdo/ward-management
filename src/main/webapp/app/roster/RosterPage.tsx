@@ -396,7 +396,6 @@ function RosterWorkspace({
 }) {
   const { params: urlParams, updateQuery } = useRouteQuery();
   const [exportOpen, setExportOpen] = useState(false);
-  const phoneFilters = usePhoneFilters();
   const [loadedUser, setLoadedUser] = useState<Pick<AppUser, 'role' | 'subAdminPermissions'> | null>(null);
   useEffect(() => {
     if (currentUser !== undefined) return undefined;
@@ -428,6 +427,9 @@ function RosterWorkspace({
   const [category, setCategory] = useState('');
   const [origin, setOrigin] = useState('');
   const [campaign, setCampaign] = useState('');
+  const phoneFilters = usePhoneFilters(
+    tab === 'residents' ? [kind, origin, campaign].filter(Boolean).length : [category, origin].filter(Boolean).length,
+  );
   /** Quick-figure filters: `due` of the household list, the tile key of the resident list. */
   const [due, setDue] = useState('');
   const [residentTile, setResidentTile] = useState<string | null>(null);
@@ -1667,7 +1669,8 @@ function RosterWorkspace({
                 selected={residentTile}
                 onSelect={key => {
                   setResidentTile(key && key !== 'total' ? key : null);
-                  if (key === 'PERMANENT' || key === 'TEMPORARY') setKind('');
+                  // Any tile carries its own kind/expiry filter: a leftover kind select would cancel it out.
+                  if (key && key !== 'total') setKind('');
                   setPage(0);
                 }}
               />

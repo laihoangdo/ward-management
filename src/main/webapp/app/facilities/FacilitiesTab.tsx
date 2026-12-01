@@ -26,15 +26,21 @@ import { PageHeader, StatTiles } from '../shared/ui';
 /** Facilities of the hamlet view picked above (one hamlet, the commune or all hamlets). */
 export default function FacilitiesTab() {
   const scope = useHamletScope();
-  return <FacilitiesList key={scope.key} allHamlets={scope.all} scopePicker={scope.picker} />;
+  return (
+    <FacilitiesList
+      key={scope.key}
+      allHamlets={scope.all}
+      scopePicker={scope.picker ?? (scope.label ? <span className="roster-scope-name">{scope.label}</span> : null)}
+    />
+  );
 }
 
 function FacilitiesList({ allHamlets, scopePicker }: { allHamlets: boolean; scopePicker?: React.ReactNode }) {
-  const phoneFilters = usePhoneFilters();
   const { params: routeParams, updateQuery } = useRouteQuery();
   const [summary, setSummary] = useState<FacilitySummary | null>(null);
   const [group, setGroup] = useState<'' | 'CONDITIONAL' | 'OTHER'>('CONDITIONAL');
   const [type, setType] = useState('');
+  const phoneFilters = usePhoneFilters(type ? 1 : 0);
   const [due, setDue] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);

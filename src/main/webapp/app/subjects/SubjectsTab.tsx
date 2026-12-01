@@ -28,7 +28,14 @@ type Due = '' | 'MANAGEMENT' | 'SUMMON';
 /** Subjects of the hamlet view picked above (one hamlet, the commune or all hamlets). */
 export default function SubjectsTab({ currentUser }: { currentUser: AppUser }) {
   const scope = useHamletScope();
-  return <SubjectsList key={scope.key} currentUser={currentUser} allHamlets={scope.all} scopePicker={scope.picker} />;
+  return (
+    <SubjectsList
+      key={scope.key}
+      currentUser={currentUser}
+      allHamlets={scope.all}
+      scopePicker={scope.picker ?? (scope.label ? <span className="roster-scope-name">{scope.label}</span> : null)}
+    />
+  );
 }
 
 function SubjectsList({
@@ -41,11 +48,11 @@ function SubjectsList({
   scopePicker?: React.ReactNode;
 }) {
   const access = subjectAccess(currentUser);
-  const phoneFilters = usePhoneFilters();
   const [summary, setSummary] = useState<SubjectSummary | null>(null);
   const [category, setCategory] = useState('');
   const [due, setDue] = useState<Due>('');
   const [status, setStatus] = useState('ACTIVE');
+  const phoneFilters = usePhoneFilters(status === 'ACTIVE' ? 0 : 1);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<Row[]>([]);

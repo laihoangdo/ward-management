@@ -7,6 +7,16 @@ html.dark .roster-page {
   --roster-border: #3b4e5b;
   --roster-selected: #1b3940;
   --roster-accent: #a7dfbd;
+  /* The standalone /roster page sits outside #__page-root: give the shared shell (ui.css) the same dark tokens. */
+  --gis-surface: #111f2c;
+  --gis-surface-soft: #1b2c3a;
+  --gis-background: #0b1520;
+  --gis-border: #3b4e5b;
+  --gis-control-border: #718693;
+  --gis-text: #edf3f7;
+  --gis-muted: #b0c0cb;
+  --gis-selected: #1c3c33;
+  --gis-accent-text: #a7dfbd;
 }
 html.dark .view-routes:has(.roster-page),
 html.dark .jh-card:has(.roster-page) {

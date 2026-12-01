@@ -111,4 +111,19 @@ describe('Roster quick figures', () => {
     expect(bar.dataset.open).toBe('true');
     expect(screen.getByLabelText('Phân nhóm hộ')).toBeTruthy();
   });
+
+  it('clears the record-kind select when the expiring tile is chosen so the two filters never cancel out', async () => {
+    renderRoster('residents');
+    await screen.findByRole('button', { name: /Tạm trú sắp hết hạn/ });
+    fireEvent.change(screen.getByLabelText('Loại hồ sơ'), { target: { value: 'PERMANENT' } });
+    fireEvent.click(screen.getByRole('button', { name: /Tạm trú sắp hết hạn/ }));
+    await waitFor(() => expect(listParams('/residents').at(-1)).toMatchObject({ expiringDays: '30', kind: '' }));
+  });
+
+  it('shows on the phone filter button how many folded filters are active', async () => {
+    renderRoster('households');
+    await screen.findByRole('button', { name: 'Bộ lọc' });
+    fireEvent.change(screen.getByLabelText('Phân nhóm hộ'), { target: { value: 'HSCT' } });
+    expect(screen.getByRole('button', { name: 'Bộ lọc (1)' })).toBeTruthy();
+  });
 });
