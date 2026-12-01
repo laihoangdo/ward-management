@@ -44,11 +44,13 @@
 
 /* Quick figures */
 .ui-stats {
+  /* Never squeezed by a flex column parent: its own overflow-x would otherwise let it collapse to zero height. */
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px;
 }
-.ui-stat {
+.ui-stats > .ui-stat {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -64,10 +66,10 @@
   transition-property: background-color, border-color, color;
   transition-duration: 120ms;
 }
-button.ui-stat {
+.ui-stats > button.ui-stat {
   cursor: pointer;
 }
-button.ui-stat:hover {
+.ui-stats > button.ui-stat:hover {
   background: var(--gis-surface-soft, #f1f5f3);
 }
 .ui-stat-label {
@@ -81,14 +83,14 @@ button.ui-stat:hover {
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-.ui-stat[data-warning='true'] {
+.ui-stats > .ui-stat[data-warning='true'] {
   border-color: #d49a2a;
   box-shadow: inset 3px 0 0 #d49a2a;
 }
-.ui-stat[data-warning='true'] .ui-stat-value {
+.ui-stats > .ui-stat[data-warning='true'] .ui-stat-value {
   color: var(--gis-warning, #855600);
 }
-.ui-stat[aria-pressed='true'] {
+.ui-stats > .ui-stat[aria-pressed='true'] {
   background: var(--gis-selected, #e8f1ec);
   border-color: var(--gis-primary, #1c4e3a);
   color: var(--gis-on-selected, #153c2c);
@@ -290,7 +292,7 @@ html.dark .ui-pill--danger {
     gap: 6px;
     scrollbar-width: thin;
   }
-  .ui-stat {
+  .ui-stats > .ui-stat {
     flex: 0 0 auto;
     flex-direction: row;
     gap: 6px;
@@ -328,12 +330,12 @@ html.dark .ui-pill--danger {
   .ui-chip {
     min-height: 44px;
   }
-  .ui-stat {
+  .ui-stats > .ui-stat {
     min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ui-stat,
+  .ui-stats > .ui-stat,
   .ui-chip {
     transition: none;
   }

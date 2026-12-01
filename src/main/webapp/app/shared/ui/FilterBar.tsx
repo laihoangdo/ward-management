@@ -19,7 +19,7 @@ export const FilterBar = ({ search, chips, more, moreLabel = 'Bộ lọc khác',
   return (
     <div className="ui-filter-bar">
       <div className="ui-filter-row">
-        {search && (
+        {search !== undefined && (
           <label className="ui-search">
             <Search aria-hidden="true" size={16} className="ui-search-icon" />
             <input
@@ -31,8 +31,8 @@ export const FilterBar = ({ search, chips, more, moreLabel = 'Bộ lọc khác',
             />
           </label>
         )}
-        {chips && <div className="ui-chips">{chips}</div>}
-        {more && (
+        {Boolean(chips) && <div className="ui-chips">{chips}</div>}
+        {Boolean(more) && (
           <button
             type="button"
             className="ui-chip ui-more-toggle"
@@ -45,7 +45,7 @@ export const FilterBar = ({ search, chips, more, moreLabel = 'Bộ lọc khác',
           </button>
         )}
       </div>
-      {more && open && (
+      {Boolean(more) && open && (
         <div className="ui-filter-more" id={panelId}>
           {more}
         </div>

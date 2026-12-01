@@ -13,10 +13,10 @@ export const Section = ({ title, actions, children, className, headingLevel = 2 
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   return (
     <section className={`ui-section${className ? ` ${className}` : ''}`}>
-      {(title || actions) && (
+      {Boolean(title || actions) && (
         <div className="ui-section-head">
-          {title && <Heading className="ui-section-title">{title}</Heading>}
-          {actions && <div className="ui-section-actions">{actions}</div>}
+          {Boolean(title) && <Heading className="ui-section-title">{title}</Heading>}
+          {Boolean(actions) && <div className="ui-section-actions">{actions}</div>}
         </div>
       )}
       <div className="ui-section-body">{children}</div>

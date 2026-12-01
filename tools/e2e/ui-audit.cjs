@@ -1,7 +1,8 @@
 // UI/UX responsive audit against a running local stack (Vite :9000 -> backend :8080 -> Keycloak).
 // Usage (from tools/e2e, after `npm ci` and `npx playwright install chromium`):
 //   AUDIT_USERS="cskv_thanh:user,admin:admin" node ui-audit.cjs
-// Optional: AUDIT_BASE_URL (default http://localhost:9000, must be loopback).
+// Optional: AUDIT_BASE_URL (default http://localhost:9000, must be loopback); AUDIT_PAGES=households,residents (subset of
+// PAGES by name); AUDIT_THEME=dark (dark mode, screenshots suffixed -dark); AUDIT_OUT=dir (default target/ui-audit).
 // Output: target/ui-audit/ (gitignored). Screenshots may contain real household data: keep them local.
 /* global window, document, getComputedStyle -- measure() runs inside the page via page.evaluate */
 let chromium;
@@ -22,7 +23,9 @@ const ACCOUNTS = (process.env.AUDIT_USERS || '')
     return [p.slice(0, i), p.slice(i + 1)];
   });
 if (!ACCOUNTS.length) throw new Error('Set AUDIT_USERS="user:password,..."');
-const OUT = path.resolve(__dirname, '../../target/ui-audit');
+const OUT = process.env.AUDIT_OUT ? path.resolve(process.env.AUDIT_OUT) : path.resolve(__dirname, '../../target/ui-audit');
+const ONLY_PAGES = (process.env.AUDIT_PAGES || '').split(',').filter(Boolean);
+const DARK = process.env.AUDIT_THEME === 'dark';
 const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
   tablet: { width: 820, height: 1180 },
@@ -163,7 +166,8 @@ async function login(ctx, user, pass, dir) {
         hasTouch: !!vp.hasTouch,
         locale: 'vi-VN',
       });
-      for (const [name, url] of PAGES) {
+      if (DARK) await ctx.addInitScript(() => window.localStorage.setItem('app_theme', 'dark'));
+      for (const [name, url] of PAGES.filter(([n]) => !ONLY_PAGES.length || ONLY_PAGES.includes(n))) {
         const page = await ctx.newPage();
         const errors = [];
         const api = [];
@@ -187,8 +191,8 @@ async function login(ctx, user, pass, dir) {
         m.loadMs = Date.now() - t0;
         m.errors = [...new Set(errors)].slice(0, 6);
         m.api = [...new Set(api)];
-        await page.screenshot({ path: path.join(dir, `${vpName}-${name}.png`) });
-        report[`${user}/${vpName}/${name}`] = m;
+        await page.screenshot({ path: path.join(dir, `${vpName}-${name}${DARK ? '-dark' : ''}.png`) });
+        report[`${user}/${vpName}/${name}${DARK ? '/dark' : ''}`] = m;
         console.log(
           user,
           vpName,

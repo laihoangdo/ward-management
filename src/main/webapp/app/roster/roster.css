@@ -1464,3 +1464,79 @@ html.dark .jh-card:has(.roster-page) {
     min-height: 24px;
   }
 }
+
+/* Shared page shell inside the roster (12/2026): heading row, quick figures, then the list. */
+.roster-page > .ui-page-header {
+  margin-bottom: 8px;
+}
+.roster-page .ui-page-scope .roster-hamlet-picker {
+  flex-direction: row;
+  margin: 0;
+  color: var(--roster-muted);
+}
+.roster-page .ui-page-scope .roster-hamlet-picker select {
+  min-height: 36px;
+  padding-block: 4px;
+  font-weight: 600;
+  color: var(--roster-text);
+}
+.roster-scope-name {
+  font-weight: 600;
+  color: var(--roster-muted);
+}
+.roster-add-hint {
+  font-size: 13px;
+  color: var(--roster-muted);
+}
+.roster-list-pane > .ui-stats {
+  margin-bottom: 10px;
+}
+/* The list pane is already the card: the filter row sits flat inside it instead of a second boxed card. */
+.roster-list-pane .roster-filter-bar {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+@media (max-width: 639.98px) {
+  .roster-page > .ui-page-header {
+    gap: 4px 12px;
+  }
+  .roster-add-hint {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+}
+/* The "Bộ lọc" toggle exists for phones only; wider screens always show the select filters. */
+.roster-page .roster-filter-toggle {
+  display: none;
+}
+@media (max-width: 639.98px) {
+  .roster-page .roster-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    order: 2;
+  }
+  .roster-list-pane .roster-filter-bar[data-open='false'] :is(.roster-filter-select, .roster-filter-cta .roster-btn-sm) {
+    display: none;
+  }
+  .roster-list-pane .roster-filter-bar .roster-filter-search {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .roster-list-pane .roster-filter-bar :is(.roster-filter-select, .roster-filter-cta) {
+    order: 3;
+  }
+  /* The search box keeps its accessible label; the placeholder carries the hint on a phone. */
+  .roster-list-pane .roster-filter-search {
+    font-size: 0;
+    gap: 0;
+  }
+  .roster-list-pane .roster-filter-search input {
+    font-size: 16px;
+  }
+  /* Adding needs one hamlet; on a phone in the all-hamlets view the disabled button and its hint only take room. */
+  .roster-page .ui-page-actions:has(.roster-add-hint) {
+    display: none;
+  }
+}

@@ -390,7 +390,7 @@ describe('Real roster workflows', () => {
         <RosterPage initialTab="households" />
       </MemoryRouter>,
     );
-    await screen.findByRole('heading', { name: 'Danh sách hộ dân · Trung Chánh 2' });
+    await screen.findByRole('heading', { name: 'Hộ dân' });
     expect(screen.queryByRole('button', { name: 'Cá nhân thử nghiệm' })).toBeNull();
     await act(async () => {
       resolveHouseholds({ data: { items: [{ id: 'h2', code: 'TC2-12345678', origin: 'EXCEL' }], total: 1 } });

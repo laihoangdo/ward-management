@@ -20,9 +20,9 @@ export const PageHeader = ({ title, count, scope, actions, headingLevel = 2 }: P
       <div className="ui-page-header-main">
         <Heading className="ui-page-title">{title}</Heading>
         {count !== undefined && count !== null && <span className="ui-page-count">{count}</span>}
-        {scope && <div className="ui-page-scope">{scope}</div>}
+        {Boolean(scope) && <div className="ui-page-scope">{scope}</div>}
       </div>
-      {actions && <div className="ui-page-actions">{actions}</div>}
+      {Boolean(actions) && <div className="ui-page-actions">{actions}</div>}
     </div>
   );
 };

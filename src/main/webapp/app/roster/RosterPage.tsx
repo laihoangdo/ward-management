@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useRouteQuery, RECORD_QUERY_KEYS } from '../gis/utils/useRouteQuery';
 import './roster.css';
 import { displayDate } from './dateDisplay';
-import { House, Printer, Users } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import RosterMapPane from './RosterMapPane';
 import RosterPatrol from './RosterPatrol';
 import HouseholdSplitDialog from './HouseholdSplitDialog';
@@ -13,6 +13,8 @@ import ResidentPhotos from './ResidentPhotos';
 import HouseholdInspectionPhotos from './HouseholdInspectionPhotos';
 import { activeHamlet } from './hamletScope';
 import { useHamletScope } from './HamletScopePicker';
+import { PageHeader, StatTiles } from '../shared/ui';
+import { HouseholdSummary, ResidentSummary, householdTiles, residentTileParams, residentTiles } from './rosterSummary';
 import ResidentSubjects from '../subjects/ResidentSubjects';
 import ResidentTags from './ResidentTags';
 import { facilityTypes, householdEditFields, householdEditInitial, householdFields, licenseTypes } from './householdForm';
@@ -375,6 +377,7 @@ function RosterWorkspace({
   currentUser,
   hamletName,
   allHamlets = false,
+  scopePicker,
 }: {
   initialTab?: string;
   embedded?: boolean;
@@ -387,9 +390,13 @@ function RosterWorkspace({
   hamletName?: string;
   /** Viewing every hamlet the user may open: lists and records only; tools that work on one hamlet are hidden. */
   allHamlets?: boolean;
+  /** Hamlet view picker, shown beside the page title. */
+  scopePicker?: React.ReactNode;
 }) {
   const { params: urlParams, updateQuery } = useRouteQuery();
   const [exportOpen, setExportOpen] = useState(false);
+  /** Phones: the select filters fold behind a "Bộ lọc" button so the first rows stay on the first screen. */
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loadedUser, setLoadedUser] = useState<Pick<AppUser, 'role' | 'subAdminPermissions'> | null>(null);
   useEffect(() => {
     if (currentUser !== undefined) return undefined;
@@ -421,6 +428,11 @@ function RosterWorkspace({
   const [category, setCategory] = useState('');
   const [origin, setOrigin] = useState('');
   const [campaign, setCampaign] = useState('');
+  /** Quick-figure filters: `due` of the household list, the tile key of the resident list. */
+  const [due, setDue] = useState('');
+  const [residentTile, setResidentTile] = useState<string | null>(null);
+  const [householdSummary, setHouseholdSummary] = useState<HouseholdSummary | null>(null);
+  const [residentSummary, setResidentSummary] = useState<ResidentSummary | null>(null);
   const [unevaluable, setUnevaluable] = useState<number | null>(null);
   const [detailEvents, setDetailEvents] = useState<Row[]>([]);
   const [detailHistoryPage, setDetailHistoryPage] = useState(0);
@@ -664,7 +676,16 @@ function RosterWorkspace({
     if (tab === 'households' || tab === 'residents')
       axios
         .get(`${api}/${tab}`, {
-          params: { page, search, kind, origin, category, ...(tab === 'residents' && campaign ? { campaign } : {}) },
+          params: {
+            page,
+            search,
+            kind,
+            origin,
+            category,
+            ...(tab === 'residents' && campaign ? { campaign } : {}),
+            ...(tab === 'households' && due ? { due } : {}),
+            ...(tab === 'residents' ? residentTileParams(residentTile) : {}),
+          },
           signal: controller.signal,
         })
         .then(({ data }) => {
@@ -683,7 +704,21 @@ function RosterWorkspace({
           if (!axios.isCancel(e)) setError(errorMessage(e));
         });
     return () => controller.abort();
-  }, [tab, page, search, message, kind, origin, category, campaign, refreshKey, listTick]);
+  }, [tab, page, search, message, kind, origin, category, campaign, due, residentTile, refreshKey, listTick]);
+  // Quick figures follow the same view and refreshes as the list; a failure leaves them at "…" without blocking the list.
+  useEffect(() => {
+    if (tab !== 'households' && tab !== 'residents') return;
+    const controller = new AbortController();
+    axios
+      .get(`${api}/${tab}/summary`, { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted || !data) return;
+        if (tab === 'households') setHouseholdSummary(data as HouseholdSummary);
+        else setResidentSummary(data as ResidentSummary);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [tab, message, refreshKey]);
   useEffect(() => {
     if (!collection) return;
     const controller = new AbortController();
@@ -1489,7 +1524,7 @@ function RosterWorkspace({
     </>
   );
   // Embedded in the dashboard: its shell already owns <main> and the page <h1>.
-  const [Root, Title] = embedded ? (['div', 'h2'] as const) : (['main', 'h1'] as const);
+  const Root = embedded ? 'div' : 'main';
   // Inside the dashboard the sidebar already switches between households and residents: keep one "Danh sách" tab to
   // return to the list, and hide the bar entirely when no other function is available (all hamlets view).
   const listTab = embedded && urlParams.get('tab') === 'residents' ? 'residents' : 'households';
@@ -1511,36 +1546,46 @@ function RosterWorkspace({
   ).filter(([v]) => !(allHamlets && SINGLE_HAMLET_TABS.includes(v)));
   return (
     <Root className={`roster-page ${embedded ? 'roster-embedded' : ''}`}>
-      <div className={`roster-heading ${embedded ? 'roster-heading--embedded' : ''}`}>
-        <div className="roster-heading-icon" aria-hidden="true">
-          {tab === 'households' ? <House size={22} /> : <Users size={22} />}
-        </div>
-        <div className="roster-heading-main">
-          {!embedded && (
-            <Link to="/dashboard" className="roster-back-link">
-              ← Về bảng điều hành
-            </Link>
-          )}
-          <Title className="roster-title">
-            {tab === 'households'
-              ? 'Danh sách hộ dân'
-              : tab === 'residents'
-                ? 'Quản lý nhân khẩu'
-                : tab === 'patrol'
-                  ? 'Tuần tra thực địa'
-                  : 'Hồ sơ dân cư'}
-            {overview.hamlet_name ? ` · ${text(overview.hamlet_name)}` : ''}
-          </Title>
-          <p>
-            {overview.all_hamlets
-              ? 'Dữ liệu của mọi ấp trong phạm vi được xem'
-              : overview.hamlet_name
-                ? `Dữ liệu gốc từ ấp ${text(overview.hamlet_name)}`
-                : 'Dữ liệu gốc theo ấp'}{' '}
-            · Có nguồn và lịch sử thay đổi
-          </p>
-        </div>
-      </div>
+      {!embedded && (
+        <Link to="/dashboard" className="roster-back-link">
+          ← Về bảng điều hành
+        </Link>
+      )}
+      <PageHeader
+        headingLevel={embedded ? 2 : 1}
+        title={
+          tab === 'households' ? 'Hộ dân' : tab === 'residents' ? 'Nhân khẩu' : tab === 'patrol' ? 'Tuần tra thực địa' : 'Hồ sơ dân cư'
+        }
+        count={
+          [
+            tab === 'households' && list.tab === tab ? `${list.total.toLocaleString('vi-VN')} hộ/nhóm địa chỉ` : null,
+            tab === 'residents' && list.tab === tab ? `${list.total.toLocaleString('vi-VN')} người` : null,
+            Number(overview.review_rows) > 0 ? `${overview.review_rows} dòng chờ đối soát` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || undefined
+        }
+        scope={scopePicker ?? (hamletName ? <span className="roster-scope-name">{text(hamletName)}</span> : undefined)}
+        actions={
+          tab === 'households' ? (
+            <>
+              <button
+                className="roster-primary"
+                onClick={openNewHousehold}
+                disabled={allHamlets}
+                aria-describedby={allHamlets ? 'roster-add-hint' : undefined}
+              >
+                + Thêm hộ
+              </button>
+              {allHamlets && (
+                <span id="roster-add-hint" className="roster-add-hint">
+                  Chọn một ấp để thêm hộ
+                </span>
+              )}
+            </>
+          ) : undefined
+        }
+      />
       {visibleRosterTabs.length > 1 && (
         <nav className="roster-tabs" aria-label="Chức năng hồ sơ dân cư">
           {visibleRosterTabs.map(([v, l]) => (
@@ -1575,16 +1620,6 @@ function RosterWorkspace({
           {message}
         </p>
       )}
-      <p className="roster-summary">
-        {overview.households ?? '…'} hộ/nhóm địa chỉ · {overview.residents ?? '…'} cá nhân · {overview.records ?? '…'} hồ sơ cư trú ·{' '}
-        {overview.review_rows ?? '…'} dòng chờ đối soát <span className="roster-summary-note">(chưa phải dân số đã xác minh)</span>
-        {allHamlets && (
-          <span className="roster-summary-hint" role="note">
-            {' '}
-            · Chọn một ấp ở ô &quot;Ấp&quot; để thêm hộ, nhập Excel, xem bản đồ, tuần tra hoặc báo cáo.
-          </span>
-        )}
-      </p>
       {tab === 'patrol' && <RosterPatrol />}
       {tab === 'households' && !allHamlets && (
         <div className="roster-view-toggle">
@@ -1612,12 +1647,40 @@ function RosterWorkspace({
             aria-label={tab === 'households' ? 'Danh sách hộ dân' : 'Danh sách nhân khẩu'}
             tabIndex={-1}
           >
+            {tab === 'households' && (
+              <StatTiles
+                label="Số liệu nhanh hộ dân"
+                items={householdTiles(householdSummary)}
+                selected={due || null}
+                onSelect={key => {
+                  setDue(key && key !== 'total' ? key : '');
+                  setPage(0);
+                }}
+              />
+            )}
+            {tab === 'residents' && (
+              <StatTiles
+                label="Số liệu nhanh nhân khẩu"
+                items={residentTiles(residentSummary)}
+                selected={residentTile}
+                onSelect={key => {
+                  setResidentTile(key && key !== 'total' ? key : null);
+                  if (key === 'PERMANENT' || key === 'TEMPORARY') setKind('');
+                  setPage(0);
+                }}
+              />
+            )}
             {tab === 'residents' && (
               <section>
-                <p className="roster-helper-note">
-                  Tìm người trước khi tạo mới. Một cá nhân có thể có nhiều hồ sơ cư trú; danh sách này đếm mỗi người một lần.
-                </p>
-                <div className="roster-actions roster-filter-bar">
+                <div className="roster-actions roster-filter-bar" data-open={filtersOpen ? 'true' : 'false'}>
+                  <button
+                    type="button"
+                    className="roster-filter-toggle"
+                    aria-expanded={filtersOpen}
+                    onClick={() => setFiltersOpen(open => !open)}
+                  >
+                    Bộ lọc
+                  </button>
                   <label className="roster-filter-search">
                     Tìm họ tên hoặc ĐDCN / CCCD / CMND
                     <input
@@ -1636,6 +1699,7 @@ function RosterWorkspace({
                       value={kind}
                       onChange={e => {
                         setKind(e.target.value);
+                        setResidentTile(null);
                         setPage(0);
                       }}
                     >
@@ -1679,7 +1743,7 @@ function RosterWorkspace({
                     </select>
                   </label>
                   <div className="roster-filter-cta">
-                    {(search || kind || origin || campaign) && (
+                    {(search || kind || origin || campaign || residentTile) && (
                       <button
                         type="button"
                         className="roster-btn-sm"
@@ -1688,6 +1752,7 @@ function RosterWorkspace({
                           setKind('');
                           setOrigin('');
                           setCampaign('');
+                          setResidentTile(null);
                           setPage(0);
                         }}
                       >
@@ -1818,7 +1883,15 @@ function RosterWorkspace({
             )}
             {tab === 'households' && (
               <>
-                <div className="roster-actions roster-filter-bar">
+                <div className="roster-actions roster-filter-bar" data-open={filtersOpen ? 'true' : 'false'}>
+                  <button
+                    type="button"
+                    className="roster-filter-toggle"
+                    aria-expanded={filtersOpen}
+                    onClick={() => setFiltersOpen(open => !open)}
+                  >
+                    Bộ lọc
+                  </button>
                   <label className="roster-filter-search">
                     Tìm hộ theo địa chỉ, tên đại diện, mã hoặc HSCT
                     <input
@@ -1860,7 +1933,7 @@ function RosterWorkspace({
                     </select>
                   </label>
                   <div className="roster-filter-cta">
-                    {(search || category || origin) && (
+                    {(search || category || origin || due) && (
                       <button
                         type="button"
                         className="roster-btn-sm"
@@ -1868,15 +1941,11 @@ function RosterWorkspace({
                           setSearch('');
                           setCategory('');
                           setOrigin('');
+                          setDue('');
                           setPage(0);
                         }}
                       >
                         Xóa lọc
-                      </button>
-                    )}
-                    {!allHamlets && (
-                      <button className="roster-primary" onClick={openNewHousehold}>
-                        + Thêm hộ
                       </button>
                     )}
                   </div>
@@ -1915,11 +1984,11 @@ function RosterWorkspace({
                                     ? h.code
                                     : `Nhóm ${h.code.slice(-8)}`)}
                             </button>
-                            <div className="roster-subline">
-                              <span className={`roster-badge ${h.source_case_number ? 'roster-badge--ok' : 'roster-badge--muted'}`}>
-                                {h.source_case_number ? 'HSCT nguồn' : 'Chưa có HSCT'}
-                              </span>
-                            </div>
+                            {!h.source_case_number && (
+                              <div className="roster-subline">
+                                <span className="roster-badge roster-badge--muted">Chưa có HSCT</span>
+                              </div>
+                            )}
                           </td>
                           <td data-label="Chủ hộ / đại diện" className="roster-cell-strong">
                             {h.representative_name || 'Chưa rõ'}
@@ -1933,7 +2002,7 @@ function RosterWorkspace({
                           </td>
                           <td data-label="Nguồn">
                             <span className="roster-origin-tag">{h.origin === 'EXCEL' ? 'Excel' : 'Nhập trực tiếp'}</span>
-                            {h.verification_status && (
+                            {h.verification_status && h.verification_status !== 'UNVERIFIED' && (
                               <>
                                 {' · '}
                                 <span
@@ -2359,10 +2428,5 @@ export default function RosterPage(props: Omit<React.ComponentProps<typeof Roste
     }
     return () => document.documentElement.classList.remove('dark');
   }, [props.embedded]);
-  return (
-    <>
-      {scope.picker}
-      <RosterWorkspace key={scope.key} allHamlets={scope.all} hamletName={scope.label} {...props} />
-    </>
-  );
+  return <RosterWorkspace key={scope.key} allHamlets={scope.all} hamletName={scope.label} scopePicker={scope.picker} {...props} />;
 }
