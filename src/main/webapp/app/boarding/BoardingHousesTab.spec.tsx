@@ -113,12 +113,34 @@ describe('Boarding houses tab', () => {
     expect(within(row).getByText('1 phòng vượt số người')).toBeTruthy();
   });
 
-  it('filters by a warning chip', async () => {
+  it('filters undeclared tenants from the quick-figure tile', async () => {
     renderTab();
     await screen.findByText('Nhà trọ Bình An');
-    fireEvent.click(within(screen.getByRole('group', { name: 'Lọc theo cảnh báo' })).getByText('Có người chưa khai báo'));
+    expect(screen.getByRole('heading', { level: 2, name: 'Nhà trọ' })).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Số liệu nhanh nhà trọ' })).getByRole('button', { name: /Có người chưa khai báo/ }),
+    );
     await waitFor(() =>
       expect(axios.get).toHaveBeenCalledWith('/api/boarding-houses', { params: expect.objectContaining({ due: 'UNDECLARED' }) }),
+    );
+  });
+
+  it('shows tenants as a figure, not a filter', async () => {
+    renderTab();
+    await screen.findByText('Nhà trọ Bình An');
+    const tiles = screen.getByRole('group', { name: 'Số liệu nhanh nhà trọ' });
+    expect(within(tiles).getByText('Người đang thuê')).toBeTruthy();
+    expect(within(tiles).queryByRole('button', { name: /Người đang thuê/ })).toBeNull();
+  });
+
+  it('keeps the other warnings reachable as chips', async () => {
+    renderTab();
+    await screen.findByText('Nhà trọ Bình An');
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Lọc theo cảnh báo' })).getByRole('button', { name: /Phòng vượt số người tối đa/ }),
+    );
+    await waitFor(() =>
+      expect(axios.get).toHaveBeenCalledWith('/api/boarding-houses', { params: expect.objectContaining({ due: 'OVER_CAPACITY' }) }),
     );
   });
 

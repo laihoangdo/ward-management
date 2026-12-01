@@ -40,6 +40,7 @@ const PAGES = [
   ['residents', '/dashboard?tab=residents'],
   ['subjects', '/dashboard?tab=subjects'],
   ['facilities', '/dashboard?tab=facilities'],
+  ['boarding-houses', '/dashboard?tab=boarding-houses'],
   ['guidance', '/dashboard?tab=guidance'],
   ['documents', '/dashboard?tab=documents'],
   ['areas', '/dashboard?tab=areas'],

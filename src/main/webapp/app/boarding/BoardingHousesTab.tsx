@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BedDouble } from 'lucide-react';
 import '../roster/roster.css';
 import '../subjects/subjects.css';
 import './boarding.css';
@@ -8,6 +7,8 @@ import { displayDay, errorText } from '../subjects/subjectModel';
 import { LicenseBadges } from '../facilities/FacilityDetail';
 import { ListExportActions } from '../roster/ListExport';
 import { useHamletScope } from '../roster/HamletScopePicker';
+import { usePhoneFilters } from '../roster/usePhoneFilters';
+import { PageHeader, StatTiles } from '../shared/ui';
 import BoardingHouseDetail from './BoardingHouseDetail';
 import {
   DUE_FILTERS,
@@ -23,17 +24,17 @@ import {
  * "Quản lý nhà trọ": boarding houses (nhà trọ / cơ sở lưu trú) of the hamlet view picked above, their rooms and who stays in
  * them, with reminders for tenants not declared yet, stays ending soon and rooms over capacity.
  */
+/** Warnings shown as quick-figure tiles; the rest stay one tap away as chips. */
+const TILE_FILTERS = DUE_FILTERS.filter(f => f.code === 'UNDECLARED' || f.code === 'EXPIRING');
+const CHIP_FILTERS = DUE_FILTERS.filter(f => !TILE_FILTERS.includes(f));
+
 export default function BoardingHousesTab() {
   const scope = useHamletScope();
-  return (
-    <>
-      {scope.picker}
-      <BoardingHouseList key={scope.key} allHamlets={scope.all} />
-    </>
-  );
+  return <BoardingHouseList key={scope.key} allHamlets={scope.all} scopePicker={scope.picker} />;
 }
 
-function BoardingHouseList({ allHamlets }: { allHamlets: boolean }) {
+function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; scopePicker?: React.ReactNode }) {
+  const phoneFilters = usePhoneFilters();
   const { params: routeParams, updateQuery } = useRouteQuery();
   const [summary, setSummary] = useState<BoardingSummary | null>(null);
   const [due, setDue] = useState<DueFilter>('');
@@ -100,19 +101,7 @@ function BoardingHouseList({ allHamlets }: { allHamlets: boolean }) {
 
   return (
     <div className="roster-page roster-embedded boarding-page">
-      <div className="roster-heading">
-        <div className="roster-heading-icon" aria-hidden="true">
-          <BedDouble size={22} />
-        </div>
-        <div className="roster-heading-main">
-          <h2 className="roster-title">Quản lý nhà trọ</h2>
-          <p>
-            Phòng, số người tối đa và người đang ở của từng nhà trọ, cơ sở lưu trú. Nhắc người chưa khai báo và người hết hạn ở trước{' '}
-            {summary?.warningDays ?? 30} ngày. Thêm nhà trọ mới ở Danh sách hộ dân, chọn loại hình “Nhà trọ / cơ sở lưu trú”.
-          </p>
-        </div>
-      </div>
-
+      <PageHeader title="Nhà trọ" count={summary ? `${summary.total.toLocaleString('vi-VN')} nhà trọ` : undefined} scope={scopePicker} />
       {error && (
         <div role="alert" className="roster-error roster-error--retry">
           <span>{error}</span>
@@ -128,19 +117,27 @@ function BoardingHouseList({ allHamlets }: { allHamlets: boolean }) {
         </div>
       )}
 
-      <div className="subject-summary" role="group" aria-label="Tổng quan nhà trọ">
-        <button
-          aria-pressed={due === ''}
-          onClick={() => {
-            setDue('');
-            setPage(0);
-          }}
-        >
-          <span className="subject-count">{summary?.total ?? '…'}</span> Nhà trọ · {summary?.tenants ?? '…'} người đang ở
-        </button>
-      </div>
+      <StatTiles
+        label="Số liệu nhanh nhà trọ"
+        items={[
+          { key: '', label: 'Tổng nhà trọ', value: summary?.total ?? null },
+          { key: 'TENANTS', label: 'Người đang thuê', value: summary?.tenants ?? null, selectable: false },
+          ...TILE_FILTERS.map(f => ({
+            key: f.code,
+            label: f.label,
+            value: summary ? Number(summary[f.count] ?? 0) : null,
+            tone: 'warning' as const,
+            hint: f.code === 'EXPIRING' ? `Nhắc trước ${summary?.warningDays ?? 30} ngày` : undefined,
+          })),
+        ]}
+        selected={due}
+        onSelect={key => {
+          setDue((key ?? '') as DueFilter);
+          setPage(0);
+        }}
+      />
       <div className="subject-summary subject-summary--due" role="group" aria-label="Lọc theo cảnh báo">
-        {DUE_FILTERS.map(f => {
+        {CHIP_FILTERS.map(f => {
           const count = Number(summary?.[f.count] ?? 0);
           return (
             <button
@@ -157,11 +154,12 @@ function BoardingHouseList({ allHamlets }: { allHamlets: boolean }) {
           );
         })}
       </div>
-
+      <p className="facility-hint">Thêm nhà trọ mới ở Danh sách hộ dân, chọn loại hình “Nhà trọ / cơ sở lưu trú”.</p>
       <div className={`roster-workspace ${selected ? 'has-selection' : ''}`}>
         <div className="roster-list-pane" aria-label="Danh sách nhà trọ">
           <section>
-            <div className="roster-actions roster-filter-bar">
+            <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+              {phoneFilters.toggle}
               <label className="roster-filter-search">
                 Tìm tên nhà trọ, địa chỉ, chủ trọ, người đang thuê hoặc số ĐDCN đầy đủ
                 <input
