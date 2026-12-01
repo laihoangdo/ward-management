@@ -36,9 +36,29 @@ describe('StatTiles', () => {
     const due = screen.getByRole('button', { name: /Cần đối soát chủ hộ/ });
     expect(due.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(due);
-    expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(onSelect).toHaveBeenLastCalledWith(null, 'due');
     fireEvent.click(screen.getByRole('button', { name: /Tổng hộ/ }));
-    expect(onSelect).toHaveBeenLastCalledWith('total');
+    expect(onSelect).toHaveBeenLastCalledWith('total', 'total');
+  });
+
+  it('accepts several selected keys and tells which tile was toggled', () => {
+    const onSelect = vi.fn();
+    render(
+      <StatTiles
+        label="Số liệu cơ sở"
+        items={[
+          { key: 'OTHER', label: 'Cơ sở khác', value: 2 },
+          { key: 'LICENSE', label: 'Giấy phép', value: 1, tone: 'warning' },
+        ]}
+        selected={['OTHER', 'LICENSE']}
+        onSelect={onSelect}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Cơ sở khác/ }).getAttribute('aria-pressed')).toBe('true');
+    const license = screen.getByRole('button', { name: /Giấy phép/ });
+    expect(license.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(license);
+    expect(onSelect).toHaveBeenLastCalledWith(null, 'LICENSE');
   });
 
   it('colours a warning tile only when its value is above zero', () => {

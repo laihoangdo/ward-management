@@ -14,10 +14,10 @@ export interface StatTileItem {
 
 export interface StatTilesProps {
   items: StatTileItem[];
-  /** Key of the tile whose filter is applied. */
-  selected?: string | null;
-  /** Called with the tile key, or null when the selected tile is clicked again. */
-  onSelect?: (key: string | null) => void;
+  /** Key of the tile whose filter is applied, or the keys of several independent filters. */
+  selected?: string | string[] | null;
+  /** Called with the tile key, or null when a selected tile is clicked again; `toggled` is always the clicked tile. */
+  onSelect?: (key: string | null, toggled: string) => void;
   /** Accessible name of the group. */
   label: string;
 }
@@ -46,9 +46,15 @@ export const StatTiles = ({ items, selected = null, onSelect, label }: StatTiles
             {body}
           </div>
         );
-      const pressed = selected === item.key;
+      const pressed = Array.isArray(selected) ? selected.includes(item.key) : selected === item.key;
       return (
-        <button key={item.key} type="button" {...common} aria-pressed={pressed} onClick={() => onSelect(pressed ? null : item.key)}>
+        <button
+          key={item.key}
+          type="button"
+          {...common}
+          aria-pressed={pressed}
+          onClick={() => onSelect(pressed ? null : item.key, item.key)}
+        >
           {body}
         </button>
       );

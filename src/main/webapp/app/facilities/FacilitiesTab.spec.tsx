@@ -93,6 +93,29 @@ describe('Facilities tab', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('shows the page heading and the group and licence figures as one row of tiles', async () => {
+    renderTab();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cơ sở kinh doanh' })).toBeTruthy();
+    const tiles = screen.getByRole('group', { name: 'Nhóm cơ sở' });
+    expect(
+      within(tiles)
+        .getByRole('button', { name: /CSKD có điều kiện/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(within(tiles).getByRole('button', { name: /Giấy phép hết \/ sắp hết hạn/ })).toBeTruthy();
+  });
+
+  it('colours the licence tile only when a licence is due', async () => {
+    vi.mocked(axios.get).mockImplementation(url =>
+      Promise.resolve({
+        data: String(url).endsWith('/summary') ? { ...summary, license_due: 0 } : { items: [], total: 0, page: 0, pageSize: 30 },
+      }),
+    );
+    renderTab();
+    const license = await screen.findByRole('button', { name: /Giấy phép hết \/ sắp hết hạn\s*0/ });
+    expect(license.getAttribute('data-warning')).toBeNull();
+  });
+
   it('switches to other establishments and the licence due filter', async () => {
     renderTab();
     await screen.findByText('Nhà trọ Bình An');

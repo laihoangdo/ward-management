@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Store } from 'lucide-react';
 import '../roster/roster.css';
 import '../subjects/subjects.css';
 import { useRouteQuery, RECORD_QUERY_KEYS } from '../gis/utils/useRouteQuery';
@@ -17,6 +16,8 @@ import {
   type Row,
 } from './facilityModel';
 import { useHamletScope } from '../roster/HamletScopePicker';
+import { usePhoneFilters } from '../roster/usePhoneFilters';
+import { PageHeader, StatTiles } from '../shared/ui';
 
 /**
  * "Cơ sở kinh doanh & DN": conditional business lines (CSKD có điều kiện về ANTT) and the other businesses and enterprises of
@@ -25,15 +26,11 @@ import { useHamletScope } from '../roster/HamletScopePicker';
 /** Facilities of the hamlet view picked above (one hamlet, the commune or all hamlets). */
 export default function FacilitiesTab() {
   const scope = useHamletScope();
-  return (
-    <>
-      {scope.picker}
-      <FacilitiesList key={scope.key} allHamlets={scope.all} />
-    </>
-  );
+  return <FacilitiesList key={scope.key} allHamlets={scope.all} scopePicker={scope.picker} />;
 }
 
-function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
+function FacilitiesList({ allHamlets, scopePicker }: { allHamlets: boolean; scopePicker?: React.ReactNode }) {
+  const phoneFilters = usePhoneFilters();
   const { params: routeParams, updateQuery } = useRouteQuery();
   const [summary, setSummary] = useState<FacilitySummary | null>(null);
   const [group, setGroup] = useState<'' | 'CONDITIONAL' | 'OTHER'>('CONDITIONAL');
@@ -109,19 +106,11 @@ function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
 
   return (
     <div className="roster-page roster-embedded facilities-page">
-      <div className="roster-heading">
-        <div className="roster-heading-icon" aria-hidden="true">
-          <Store size={22} />
-        </div>
-        <div className="roster-heading-main">
-          <h2 className="roster-title">Cơ sở kinh doanh &amp; doanh nghiệp</h2>
-          <p>
-            Cơ sở kinh doanh có điều kiện về ANTT và các cơ sở, doanh nghiệp trên địa bàn. Cảnh báo giấy phép hết hạn trước{' '}
-            {summary?.licenseWarningDays ?? 30} ngày. Thêm cơ sở mới ở Danh sách hộ dân, chọn loại hình cơ sở.
-          </p>
-        </div>
-      </div>
-
+      <PageHeader
+        title="Cơ sở kinh doanh"
+        count={summary ? `${((summary.conditional ?? 0) + (summary.other ?? 0)).toLocaleString('vi-VN')} cơ sở` : undefined}
+        scope={scopePicker}
+      />
       {error && (
         <div role="alert" className="roster-error roster-error--retry">
           <span>{error}</span>
@@ -137,37 +126,31 @@ function FacilitiesList({ allHamlets }: { allHamlets: boolean }) {
         </div>
       )}
 
-      <div className="subject-summary" role="group" aria-label="Nhóm cơ sở">
-        {GROUPS.map(g => (
-          <button
-            key={g.code || 'all'}
-            aria-pressed={group === g.code}
-            onClick={() => {
-              setGroup(g.code);
-              setPage(0);
-            }}
-          >
-            <span className="subject-count">{count(g.code) ?? '…'}</span> {g.label}
-          </button>
-        ))}
-      </div>
-      <div className="subject-summary subject-summary--due" role="group" aria-label="Lọc theo hạn giấy phép">
-        <button
-          aria-pressed={due}
-          data-has-due={(summary?.license_due ?? 0) > 0 ? 'true' : undefined}
-          onClick={() => {
-            setDue(!due);
-            setPage(0);
-          }}
-        >
-          <span className="subject-count">{summary?.license_due ?? 0}</span> Giấy phép hết / sắp hết hạn
-        </button>
-      </div>
-
+      <StatTiles
+        label="Nhóm cơ sở"
+        items={[
+          ...GROUPS.map(g => ({ key: g.code || 'ALL', label: g.label, value: count(g.code) ?? null })),
+          {
+            key: 'LICENSE',
+            label: 'Giấy phép hết / sắp hết hạn',
+            value: summary?.license_due ?? null,
+            tone: 'warning' as const,
+            hint: `Cảnh báo trước ${summary?.licenseWarningDays ?? 30} ngày`,
+          },
+        ]}
+        selected={[group || 'ALL', ...(due ? ['LICENSE'] : [])]}
+        onSelect={(_key, toggled) => {
+          if (toggled === 'LICENSE') setDue(!due);
+          else setGroup(toggled === 'ALL' ? '' : (toggled as 'CONDITIONAL' | 'OTHER'));
+          setPage(0);
+        }}
+      />
+      <p className="facility-hint">Thêm cơ sở mới ở Danh sách hộ dân, chọn loại hình cơ sở.</p>
       <div className={`roster-workspace ${selected ? 'has-selection' : ''}`}>
         <div className="roster-list-pane" aria-label="Danh sách cơ sở">
           <section>
-            <div className="roster-actions roster-filter-bar">
+            <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+              {phoneFilters.toggle}
               <label className="roster-filter-search">
                 Tìm tên cơ sở, địa chỉ, chủ cơ sở, số giấy phép
                 <input

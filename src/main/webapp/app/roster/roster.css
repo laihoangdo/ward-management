@@ -1542,3 +1542,8 @@ html.dark .jh-card:has(.roster-page) {
     display: none;
   }
 }
+.facility-hint {
+  margin: -2px 0 10px;
+  font-size: 13px;
+  color: var(--roster-muted);
+}
