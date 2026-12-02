@@ -18,8 +18,9 @@ import { AreaMapTab } from './components/AreaMapTab';
 import { TerritoryScopeBar } from './components/TerritoryScopeBar';
 import { showsGuideBanner, showsTerritoryBar } from './navigation/recordShellTabs';
 import { unvisitedHandoff } from './navigation/unvisitedHandoff';
-import { BaDiem3DMapEditor } from './components/BaDiem3DMapEditor';
 const FieldHouseMap = React.lazy(() => import('./components/FieldHouseMap'));
+// Super-admin only and built on Three.js: lazy, so every other login skips the ~600 KB renderer.
+const BaDiem3DMapEditor = React.lazy(() => import('./components/BaDiem3DMapEditor'));
 const MapLibreAreaMap = React.lazy(() => import('./components/MapLibreAreaMap'));
 const UnifiedRoster = React.lazy(() => import('../roster/RosterPage'));
 const SubjectsTab = React.lazy(() => import('../subjects/SubjectsTab'));
@@ -1231,15 +1232,17 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                 </Suspense>
               )}
               {activeTab === 'bando-3d' && currentUser?.role === 'superadmin' && (
-                <BaDiem3DMapEditor
-                  isFullscreen={isMapFullscreen}
-                  onToggleFullscreen={handleToggleMapFullscreen}
-                  onNavigateTab={tab => {
-                    if (isMapFullscreen) setIsMapFullscreen(false);
-                    setActiveTab(tab);
-                  }}
-                  onShowToast={showToast}
-                />
+                <Suspense fallback={<p role="status">Đang tải trình soạn bản đồ 3D…</p>}>
+                  <BaDiem3DMapEditor
+                    isFullscreen={isMapFullscreen}
+                    onToggleFullscreen={handleToggleMapFullscreen}
+                    onNavigateTab={tab => {
+                      if (isMapFullscreen) setIsMapFullscreen(false);
+                      setActiveTab(tab);
+                    }}
+                    onShowToast={showToast}
+                  />
+                </Suspense>
               )}
 
               {(activeTab === 'households' || activeTab === 'residents') && (

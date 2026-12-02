@@ -227,7 +227,9 @@ Vị trí dòng dữ liệu đầu tiên (`firstDataY`, px), trước → sau:
 | JS để vào dashboard | 814 KB                      | **741 KB** (đã gồm khối Biến động) |
 
 Nguyên nhân: `entities/routes.tsx` import tĩnh RosterPage (kéo theo bản đồ roster và MapLibre) và nhóm `vendor` gom mọi thư viện vào chunk khởi động. GeoJSON công trình (47,9 MB, 8,2 MB khi nén) giữ nguyên; prod đã cache `/content/**`. Kiểm trên bản build production do backend :8080 phục vụ (Chrome headless, phần mềm WebGL), đăng nhập admin:
-- Tổng quan không tải chunk MapLibre; vẫn tải `vendor-three` do `App.tsx` import tĩnh `BaDiem3DMapEditor` (có từ trước, là việc tối ưu tiếp theo).
+
+- Tổng quan không tải chunk MapLibre hay Three.js. Trước đó `App.tsx` import tĩnh `BaDiem3DMapEditor` (chỉ dành cho Super Admin) nên mọi lần đăng nhập đều tải `vendor-three`; nay trình soạn tải lười. JS để vào dashboard: 742 → **548 KB** gzip (`node tools/perf/route-size.mjs target/classes/static App --forbid vendor-three,vendor-maplibre` thoát 0).
+- Tab `bando-3d` không có trong cấu hình menu hiện tại nên không mở được bằng giao diện (cả trước khi sửa); đã nạp trực tiếp chunk `BaDiem3DMapEditor-*.js` trong trình duyệt: trả về component, tự kéo `vendor-three`.
 - Bản đồ 3D: có canvas MapLibre, worker `maplibre-gl-worker` 200, `badiem-houses.geojson` 200, không lỗi console.
 - Bản đồ trong Hộ dân (chọn Ấp Trung Chánh 2, "Hiện bản đồ vị trí"): có canvas, `/api/roster/map` 200, worker 200, không lỗi.
 - "Bản đồ số hóa khu vực" là sơ đồ dạng thẻ, không dùng MapLibre; `advanced-map` (MapLibreAreaMap) là menu ẩn, người dùng không mở được.

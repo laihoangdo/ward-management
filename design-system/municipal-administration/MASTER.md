@@ -138,7 +138,7 @@ Thiết kế: `docs/superpowers/specs/2026-12-02-bien-dong-dia-ban-design.md`.
 
 ## Tải trang (12/2026)
 
-- Không để renderer bản đồ (MapLibre/Three) hay thư viện chỉ màn lười dùng nằm trong phần tải lúc khởi động: không có nhóm `vendor` gom-tất-cả trong `vite.config.ts`; route roster trong `entities/routes.tsx` tải lười. Kiểm tra bằng `node tools/perf/startup-size.mjs <build>` (thoát lỗi nếu chunk bản đồ bị tải trước) và `node tools/perf/route-size.mjs <build> App`.
+- Không để renderer bản đồ (MapLibre/Three) hay thư viện chỉ màn lười dùng nằm trong phần tải lúc khởi động: không có nhóm `vendor` gom-tất-cả trong `vite.config.ts`; route roster trong `entities/routes.tsx` tải lười. Kiểm tra bằng `node tools/perf/startup-size.mjs <build>` (thoát lỗi nếu chunk bản đồ bị tải trước) và `node tools/perf/route-size.mjs <build> App --forbid vendor-three,vendor-maplibre` (dashboard không được kéo renderer bản đồ; mọi màn bản đồ và trình soạn 3D phải là `React.lazy`).
 - `/content/**` (gồm `badiem-houses.geojson`) đã được cache 1461 ngày ở prod; file GeoJSON không đổi trong đợt này.
 
 ## Kiểm tra hồi quy
