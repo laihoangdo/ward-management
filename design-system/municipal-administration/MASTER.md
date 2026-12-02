@@ -127,6 +127,20 @@ Thiết kế: `docs/superpowers/specs/2026-12-02-chuan-hoa-khung-giao-dien-desig
 - **Dải phạm vi địa bàn** của CAV/cán bộ ấp không hiện trên các màn dùng khung chung (`showsTerritoryBar`); tên ấp nằm ở tiêu đề, vai trò ở thẻ cán bộ sidebar. Tab con của roster và nút bản đồ chung một hàng (`.roster-toolbar`).
 - **Kiểm tra:** `tools/e2e/ui-audit.cjs` có thêm `AUDIT_PAGES`, `AUDIT_THEME=dark`, `AUDIT_OUT`, trang Nhà trọ, và tự qua bước đổi mật khẩu lần đầu của tài khoản thử.
 
+## Biến động địa bàn (12/2026)
+
+Thiết kế: `docs/superpowers/specs/2026-12-02-bien-dong-dia-ban-design.md`.
+
+- Khối "Biến động địa bàn" trên Tổng quan, ngay sau "Cần chú ý" (4 KPI vẫn đứng đầu). Chip **Ngày / Tuần / Tháng** (1 / 7 / 30 ngày, so với kỳ liền trước), dải 8 cột số thật (cột kỳ hiện tại đậm), mức chênh ▲/▼ màu trung tính — biến động không phải cảnh báo.
+- Chỉ số đếm **người khác nhau**, nên số trên dòng luôn bằng số dòng danh sách nó mở. Nhân khẩu chuyển đến/đi theo **ngày ghi nhận** (`change_event`: `MEMBER_ADDED`; `RESIDENCE_ENDED`), không tính chuyển hộ/tách hộ/nhập ban đầu; tạm trú mới theo ngày đăng ký; thuê trọ theo ngày đến/đi trên hồ sơ thuê. Chú thích của khối luôn nói rõ cơ sở thời gian.
+- Phạm vi theo bộ chọn ấp (như các màn hồ sơ). Cán bộ giao theo tuyến/hẻm thấy một dòng trung tính thay vì lỗi.
+- API: `GET /api/roster/movement?period=DAY|WEEK|MONTH`, `GET /api/roster/movement/items?metric=&from=&to=&page=` (`RosterMovementService`, điều kiện SQL là chuỗi cố định). "Hộ chưa thăm" mở Hộ dân qua `?due=UNVISITED` (khóa `due` nằm trong `RECORD_QUERY_KEYS`).
+
+## Tải trang (12/2026)
+
+- Không để renderer bản đồ (MapLibre/Three) hay thư viện chỉ màn lười dùng nằm trong phần tải lúc khởi động: không có nhóm `vendor` gom-tất-cả trong `vite.config.ts`; route roster trong `entities/routes.tsx` tải lười. Kiểm tra bằng `node tools/perf/startup-size.mjs <build>` (thoát lỗi nếu chunk bản đồ bị tải trước) và `node tools/perf/route-size.mjs <build> App`.
+- `/content/**` (gồm `badiem-houses.geojson`) đã được cache 1461 ngày ở prod; file GeoJSON không đổi trong đợt này.
+
 ## Kiểm tra hồi quy
 
 - Kiểm tra light/dark ở 375, 768, 1024 và 1440 px, nội dung đơn vị/label dài, không overflow toàn trang.

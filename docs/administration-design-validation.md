@@ -214,3 +214,22 @@ Vị trí dòng dữ liệu đầu tiên (`firstDataY`, px), trước → sau:
 - Chưa kiểm tra screen reader, bàn phím toàn trình và thiết bị cảm ứng thật; chưa đo hiệu năng tải (việc 3).
 - Ô "Chưa thăm 30 ngày" hiện bằng tổng số hộ vì nhật ký thăm hộ mới có từ 11/2026; ô để màu trung tính.
 - Bên trong các màn quản trị vẫn dùng thẻ Tailwind riêng; chỉ phần đầu trang được chuẩn hoá.
+
+## Biến động địa bàn và tải trang — 02/12/2026
+
+### Tải trang (việc 3)
+
+Đo trên bản build production (`tools/perf/startup-size.mjs`, `tools/perf/route-size.mjs`), gzip:
+
+|                     | Trước                       | Sau                                |
+| ------------------- | --------------------------- | ---------------------------------- |
+| JS tải lúc mở app   | 825 KB (có MapLibre 284 KB) | **303 KB** (không có chunk bản đồ) |
+| JS để vào dashboard | 814 KB                      | **741 KB** (đã gồm khối Biến động) |
+
+Nguyên nhân: `entities/routes.tsx` import tĩnh RosterPage (kéo theo bản đồ roster và MapLibre) và nhóm `vendor` gom mọi thư viện vào chunk khởi động. GeoJSON công trình (47,9 MB, 8,2 MB khi nén) giữ nguyên; prod đã cache `/content/**`. Chưa thử bản đồ trên trình duyệt sau khi đổi cách chia chunk vì server local đang tắt — cần mở Bản đồ 3D, Sơ đồ địa bàn và bản đồ trong Hộ dân để xác nhận worker MapLibre vẫn tải đúng.
+
+### Biến động địa bàn (việc 2)
+
+- Backend: `RosterMovementTest` 4/4; `RosterMovementPostgisTest` 3/3 trên DB local (số mỗi kỳ = tổng danh sách của kỳ đó với WEEK và MONTH, ở kỳ đầu và kỳ cuối; một người thêm hai lần trong ngày chỉ đếm một; sự kiện thiếu `resident_id` bị bỏ qua). Roster backend: 366 test, 0 lỗi.
+- Frontend: Vitest toàn bộ 640/640; `tsc` sạch; ESLint file đổi 0 lỗi; `vite build` đạt.
+- Chưa chạy `ui-audit.cjs` cho Tổng quan có khối mới (server local tắt). Việc còn lại khi server chạy: audit `AUDIT_PAGES=overview` với admin và một CAV thử, sáng/tối, 1440/820/390.
