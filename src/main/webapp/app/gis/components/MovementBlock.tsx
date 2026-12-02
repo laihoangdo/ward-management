@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Section } from '../../shared/ui';
+import { useHamletScope } from '../../roster/HamletScopePicker';
 import { fetchMovement, fetchMovementItems, Movement, MovementItem, MovementMetricKey, MovementPeriod } from '../services/movementApi';
 import './MovementBlock.css';
 
@@ -36,6 +37,8 @@ const Change = ({ now, before }: { now: number; before: number }) => {
  * the list of people behind the current figure.
  */
 export function MovementBlock({ onOpenUnvisited }: { onOpenUnvisited: () => void }) {
+  // Same hamlet view as the record screens (picked there); named in the note so it is not mistaken for the KPIs above.
+  const scope = useHamletScope();
   const [period, setPeriod] = useState<MovementPeriod>('WEEK');
   const [data, setData] = useState<Movement | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'restricted' | 'error'>('loading');
@@ -59,7 +62,7 @@ export function MovementBlock({ onOpenUnvisited }: { onOpenUnvisited: () => void
         setState(status(e) === 403 ? 'restricted' : 'error');
       });
     return () => controller.abort();
-  }, [period, retry]);
+  }, [period, retry, scope.key]);
 
   const current = data?.buckets[data.buckets.length - 1];
   useEffect(() => {
@@ -105,7 +108,8 @@ export function MovementBlock({ onOpenUnvisited }: { onOpenUnvisited: () => void
       }
     >
       <p className="movement-note">
-        So sánh {periodInfo.current} với kỳ trước. Chuyển đến/đi theo ngày ghi nhận trên hệ thống; tạm trú và thuê trọ theo ngày trên hồ sơ.
+        {scope.label ? `Phạm vi: ${scope.label}. ` : ''}So sánh {periodInfo.current} với kỳ trước. Chuyển đến/đi theo ngày ghi nhận trên hệ
+        thống; tạm trú và thuê trọ theo ngày trên hồ sơ.
       </p>
       {state === 'restricted' && <p className="movement-note">Biến động địa bàn tính cho cán bộ được giao toàn ấp.</p>}
       {state === 'error' && (

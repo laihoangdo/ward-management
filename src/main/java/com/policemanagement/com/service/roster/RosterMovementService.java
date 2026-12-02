@@ -26,6 +26,8 @@ public class RosterMovementService {
     static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     static final int BUCKETS = 8;
     static final int PAGE_SIZE = 30;
+    /** Newest first; the person id last makes the order total, so consecutive pages never repeat or skip anyone. */
+    static final String ITEMS_ORDER = "e.d desc, full_name, e.p";
 
     /**
      * One figure: its source rows ({@code from}, alias {@code x}), the day each row counts on, the person it is about, the
@@ -225,7 +227,9 @@ public class RosterMovementService {
                 " full_name, h.id household_id, h.code household_code, coalesce(h.business_name, h.raw_address) address" +
                 " from (" +
                 rows +
-                ") e left join tc2_roster.household h on h.id=e.hh order by e.d desc, full_name limit ? offset ?",
+                ") e left join tc2_roster.household h on h.id=e.hh order by " +
+                ITEMS_ORDER +
+                " limit ? offset ?",
             hamlets,
             start,
             end,

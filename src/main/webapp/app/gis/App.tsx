@@ -17,6 +17,7 @@ import { fetchOverviewSummary, OverviewScope } from './services/overviewApi';
 import { AreaMapTab } from './components/AreaMapTab';
 import { TerritoryScopeBar } from './components/TerritoryScopeBar';
 import { showsGuideBanner, showsTerritoryBar } from './navigation/recordShellTabs';
+import { unvisitedHandoff } from './navigation/unvisitedHandoff';
 import { BaDiem3DMapEditor } from './components/BaDiem3DMapEditor';
 const FieldHouseMap = React.lazy(() => import('./components/FieldHouseMap'));
 const MapLibreAreaMap = React.lazy(() => import('./components/MapLibreAreaMap'));
@@ -1152,9 +1153,11 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                     setActiveTab(tab);
                   }}
                   onSelectHousehold={openHousehold}
-                  onOpenUnvisited={() =>
-                    updateQuery({ tab: 'households', ...RECORD_QUERY_KEYS, page: null, section: null, rosterTab: null, due: 'UNVISITED' })
-                  }
+                  onOpenUnvisited={unvisitedHandoff({
+                    canOpenHouseholds: canOpenMenu('households'),
+                    clearSearch: () => setSearchQuery(''),
+                    updateQuery,
+                  })}
                 />
               )}
 

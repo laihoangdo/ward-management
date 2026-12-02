@@ -35,6 +35,11 @@ class RosterMovementTest {
     }
 
     @Test
+    void listOrderEndsWithThePersonSoPagesNeverOverlap() {
+        assertEquals("e.d desc, full_name, e.p", RosterMovementService.ITEMS_ORDER);
+    }
+
+    @Test
     void unknownMetricIsBadRequest() {
         var e = assertThrows(ResponseStatusException.class, () -> RosterMovementService.metric("DROP TABLE"));
         assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());

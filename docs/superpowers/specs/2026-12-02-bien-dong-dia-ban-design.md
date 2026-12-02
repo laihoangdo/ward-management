@@ -85,3 +85,10 @@ Chuyển hộ (`MEMBER_TRANSFER`) và tách hộ (`HOUSEHOLD_SPLIT`) trong cùng
 ## 6. Để builder tự quyết
 
 Tên component/file, cách truyền bộ lọc sang tab Nhân khẩu (query `?tab=residents&...` hay state), cách vẽ dải cột, bố cục trên máy tính bảng, cột cụ thể của bảng danh sách miễn đủ thông tin ở §5.2.
+
+## 7. Ghi nhận khi triển khai (02/12/2026)
+
+- Thuê trọ đếm **lượt thuê** (`boarding_tenancy.id`), không gộp theo người: người thuê không có hồ sơ nhân khẩu nên không có khoá người chung; một người đổi phòng trong kỳ tính hai lượt. Số vẫn bằng danh sách.
+- Danh sách chuyển đến/đi không hiện "cán bộ ghi" (không trả `actor` thô theo §5.3); hiện lý do ghi nhận.
+- Điện thoại ẩn mức chênh và dải cột, chỉ giữ số kỳ này và "kỳ trước" để dòng không tràn.
+- Chú thích của khối nêu phạm vi ("Phạm vi: Ấp …") theo bộ chọn ấp dùng chung; `?due=` của Hộ dân được giữ đồng bộ với ô đang chọn; nút "Hộ chưa thăm" xoá ô tìm kiếm dùng chung và chỉ hiện khi người dùng mở được Hộ dân.

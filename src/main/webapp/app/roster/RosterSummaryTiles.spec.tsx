@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import axios from 'axios';
 import RosterPage from './RosterPage';
 import { ALL_HAMLETS, setActiveHamlet } from './hamletScope';
@@ -28,6 +28,8 @@ const serve = (overrides: Handler = () => undefined) =>
     if (url.endsWith('/residents')) return { data: { items: [], total: 0 } };
     return { data: [] };
   });
+
+const RouteProbe = () => <output data-testid="route">{useLocation().search}</output>;
 
 const listParams = (path: string) =>
   vi
@@ -136,5 +138,18 @@ describe('Roster quick figures', () => {
     const unvisited = await screen.findByRole('button', { name: /Chưa thăm 30 ngày/ });
     expect(unvisited.getAttribute('aria-pressed')).toBe('true');
     await waitFor(() => expect(listParams('/households').at(-1)).toMatchObject({ due: 'UNVISITED' }));
+  });
+
+  it('keeps the due filter in the address in step with the tiles', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard?tab=households&due=UNVISITED']}>
+        <RosterPage initialTab="households" currentUser={{ role: 'sub-admin', subAdminPermissions: {} as never }} />
+        <RouteProbe />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Chưa thăm 30 ngày/ }));
+    await waitFor(() => expect(screen.getByTestId('route').textContent).not.toContain('due='));
+    fireEvent.click(screen.getByRole('button', { name: /Cần đối soát chủ hộ/ }));
+    await waitFor(() => expect(screen.getByTestId('route').textContent).toContain('due=HEAD_CONFLICT'));
   });
 });

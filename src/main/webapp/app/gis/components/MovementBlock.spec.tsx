@@ -117,9 +117,29 @@ it('shows a neutral line for officers assigned to streets instead of an error', 
 });
 
 it('offers a retry when the figures fail to load', async () => {
-  getMock().mockRejectedValueOnce({ response: { status: 500 } });
+  const base = getMock().getMockImplementation()!;
+  let failed = false;
+  getMock().mockImplementation(async (url: string, config?: { params?: Record<string, unknown> }) => {
+    if (url === '/api/roster/movement' && !failed) {
+      failed = true;
+      throw Object.assign(new Error('500'), { response: { status: 500 } });
+    }
+    return base(url, config);
+  });
   render(<MovementBlock onOpenUnvisited={vi.fn()} />);
   const alert = await screen.findByRole('alert');
   fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
   expect(await screen.findByText('Nhân khẩu chuyển đến')).toBeTruthy();
+});
+
+it('names the hamlet view the figures cover', async () => {
+  const base = getMock().getMockImplementation()!;
+  getMock().mockImplementation(async (url: string, config?: { params?: Record<string, unknown> }) => {
+    if (url === '/api/roster/hamlets')
+      return { data: [{ id: 28, name: 'Trung Chánh 2', full_name: 'Ấp Trung Chánh 2', is_default: true }] };
+    if (url === '/api/roster/scope') return { data: { all: false } };
+    return base(url, config);
+  });
+  render(<MovementBlock onOpenUnvisited={vi.fn()} />);
+  expect(await screen.findByText(/Phạm vi: Ấp Trung Chánh 2/)).toBeTruthy();
 });

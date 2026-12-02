@@ -1660,7 +1660,10 @@ function RosterWorkspace({
                 items={householdTiles(householdSummary)}
                 selected={due || null}
                 onSelect={key => {
-                  setDue(key && key !== 'total' ? key : '');
+                  const next = key && key !== 'total' ? key : '';
+                  setDue(next);
+                  // Kept in the address so a reload (or a link from the overview) shows the same filter.
+                  updateQuery({ due: next || null }, true);
                   setPage(0);
                 }}
               />
@@ -1936,6 +1939,7 @@ function RosterWorkspace({
                           setCategory('');
                           setOrigin('');
                           setDue('');
+                          updateQuery({ due: null }, true);
                           setPage(0);
                         }}
                       >
