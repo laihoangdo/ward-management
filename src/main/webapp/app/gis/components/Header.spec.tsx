@@ -104,12 +104,16 @@ it('links home with an icon button named "Về trang chủ" instead of a text bu
   expect(home.textContent?.trim()).toBe('');
 });
 
-it('shows no clock in the header', () => {
+it('shows the clock with weekday and full date', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 2, 9, 5, 7));
   render(
     <MemoryRouter>
       <Header {...minimalProps()} title="Danh sách hộ dân" />
     </MemoryRouter>,
   );
-  expect(screen.queryByRole('timer')).toBeNull();
-  expect(screen.queryByText(/\d{2}:\d{2}:\d{2}/)).toBeNull();
+  const clock = screen.getByRole('timer');
+  expect(clock.textContent).toContain('09:05:07');
+  expect(clock.textContent).toContain('Thứ tư, 2 tháng 12, 2026');
+  vi.useRealTimers();
 });

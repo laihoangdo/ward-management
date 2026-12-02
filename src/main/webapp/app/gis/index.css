@@ -254,6 +254,23 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
   padding-block: 6px;
   gap: 10px;
 }
+.gis-header .gis-clock {
+  display: none;
+}
+/* Clock (user choice, kept 11/2026 and restored 12/2026): time from 1024px, weekday + date from 1280px. */
+@media (min-width: 1024px) {
+  .gis-header .gis-clock {
+    display: flex;
+  }
+}
+.gis-header .gis-clock-date {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .gis-header .gis-clock-date {
+    display: block;
+  }
+}
 .gis-records > div {
   border-radius: 6px;
 }
