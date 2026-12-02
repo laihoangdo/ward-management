@@ -1,0 +1,155 @@
+/* "Biến động địa bàn" on the overview (12/2026). Uses the --gis-* tokens; neutral colours throughout (a change is not an alert). */
+.movement-block .ui-section-body {
+  padding: 4px 16px 12px;
+}
+.movement-periods {
+  display: flex;
+  gap: 6px;
+}
+.movement-note {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--gis-muted, #526170);
+}
+.movement-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.movement-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.movement-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.6fr) 64px minmax(90px, 1fr) 64px 72px auto;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 48px;
+  padding: 6px 0;
+  border-top: 1px solid var(--gis-border, #cbd2d9);
+}
+.movement-row:first-child {
+  border-top: 0;
+}
+.movement-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gis-text, #172c35);
+}
+.movement-value {
+  font-size: 20px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--gis-text, #172c35);
+}
+.movement-previous,
+.movement-change {
+  font-size: 13px;
+  color: var(--gis-muted, #526170);
+  font-variant-numeric: tabular-nums;
+}
+.movement-bars {
+  width: 64px;
+  height: 20px;
+}
+.movement-bars rect {
+  fill: var(--gis-border, #cbd2d9);
+}
+.movement-bars rect[data-current='true'] {
+  fill: var(--gis-primary, #1c4e3a);
+}
+html.dark .movement-bars rect[data-current='true'] {
+  fill: var(--gis-accent-text, #a7dfbd);
+}
+.movement-open {
+  justify-self: end;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 6px;
+  background: var(--gis-surface, #fff);
+  color: var(--gis-accent-text, #1c4e3a);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.movement-open[aria-expanded='true'] {
+  background: var(--gis-selected, #e8f1ec);
+  border-color: var(--gis-primary, #1c4e3a);
+}
+.movement-detail {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gis-border, #cbd2d9);
+}
+.movement-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.movement-detail .movement-table {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 14px;
+  border-collapse: collapse;
+}
+.movement-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gis-muted, #526170);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--gis-border, #cbd2d9);
+}
+.movement-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--gis-border, #cbd2d9);
+  color: var(--gis-text, #172c35);
+}
+.movement-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+@media (max-width: 639.98px) {
+  /* Phone: label and button on the first line, figures on the second. */
+  .movement-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'label open' 'value meta';
+    row-gap: 2px;
+  }
+  .movement-label {
+    grid-area: label;
+  }
+  .movement-open {
+    grid-area: open;
+  }
+  .movement-value {
+    grid-area: value;
+    text-align: left;
+  }
+  .movement-previous {
+    grid-area: meta;
+    justify-self: end;
+  }
+  .movement-change,
+  .movement-bars {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .movement-open {
+    min-height: 44px;
+  }
+}

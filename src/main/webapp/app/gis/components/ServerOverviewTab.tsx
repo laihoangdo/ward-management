@@ -3,6 +3,7 @@ import { OverviewTab } from './OverviewTab';
 import { fetchOverviewSummary, OverviewScope, OverviewSummary } from '../services/overviewApi';
 import { loadHouseholdDetail } from '../services/householdBrowse';
 import { HouseholdFacility, NavigationTab } from '../types';
+import { MovementBlock } from './MovementBlock';
 
 interface Props {
   search: string;
@@ -12,9 +13,11 @@ interface Props {
   canNavigate: (tab: NavigationTab) => boolean;
   onOpenExpiringDocuments: () => void;
   onSelectHousehold: (household: HouseholdFacility) => void;
+  /** Opens the household list on unvisited households; the movement block shows only when given. */
+  onOpenUnvisited?: () => void;
 }
 
-export function ServerOverviewTab({ search, refreshKey, onScopeLoaded, ...props }: Props) {
+export function ServerOverviewTab({ search, refreshKey, onScopeLoaded, onOpenUnvisited, ...props }: Props) {
   const [summary, setSummary] = useState<OverviewSummary>();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
@@ -85,6 +88,7 @@ export function ServerOverviewTab({ search, refreshKey, onScopeLoaded, ...props 
         <OverviewTab
           {...props}
           onSelectHousehold={select}
+          movement={onOpenUnvisited ? <MovementBlock key={refreshKey} onOpenUnvisited={onOpenUnvisited} /> : undefined}
           households={summary.previewItems}
           summary={summary}
           warningPagination={{ page, size, onPageChange: setPage, onPageSizeChange: setSize }}

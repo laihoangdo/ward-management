@@ -1152,6 +1152,9 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                     setActiveTab(tab);
                   }}
                   onSelectHousehold={openHousehold}
+                  onOpenUnvisited={() =>
+                    updateQuery({ tab: 'households', ...RECORD_QUERY_KEYS, page: null, section: null, rosterTab: null, due: 'UNVISITED' })
+                  }
                 />
               )}
 

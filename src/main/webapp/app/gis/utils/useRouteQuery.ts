@@ -46,4 +46,6 @@ export const RECORD_QUERY_KEYS = {
   edit: null,
   collection: null,
   newHousehold: null,
+  /** Quick-figure filter handed to the household list (e.g. from the overview); cleared when leaving it. */
+  due: null,
 };

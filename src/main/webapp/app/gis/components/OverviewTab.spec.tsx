@@ -47,3 +47,15 @@ describe('Overview attention block placement', () => {
     cleanup();
   });
 });
+
+describe('OverviewTab movement slot', () => {
+  it('places the movement block right after the attention section', () => {
+    render(
+      <OverviewTab households={[]} onNavigateTab={vi.fn()} onSelectHousehold={vi.fn()} movement={<section aria-label="Biến động thử" />} />,
+    );
+    const attention = screen.getByRole('heading', { name: 'Cần chú ý' }).closest('section') as HTMLElement;
+    const movement = screen.getByRole('region', { name: 'Biến động thử' });
+    expect(attention.nextElementSibling).toBe(movement);
+    cleanup();
+  });
+});

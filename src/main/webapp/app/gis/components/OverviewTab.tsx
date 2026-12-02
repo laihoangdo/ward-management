@@ -13,6 +13,8 @@ interface OverviewTabProps {
   onSelectHousehold: (household: HouseholdFacility) => void;
   summary?: OverviewSummary;
   warningPagination?: { page: number; size: number; onPageChange: (page: number) => void; onPageSizeChange: (size: number) => void };
+  /** "Biến động địa bàn", shown right after "Cần chú ý". */
+  movement?: React.ReactNode;
 }
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({
@@ -23,6 +25,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   onOpenExpiringDocuments,
   summary,
   warningPagination,
+  movement,
 }) => {
   const totalCount = summary?.total ?? households.length;
   const businessCount = summary?.business ?? households.filter(h => h.type === 'business').length;
@@ -341,6 +344,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       </div>
 
       {attention}
+      {movement}
 
       {/* Warning Box Banner */}
       {warningCount > 0 && (

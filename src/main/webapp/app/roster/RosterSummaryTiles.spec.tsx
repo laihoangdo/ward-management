@@ -126,4 +126,15 @@ describe('Roster quick figures', () => {
     fireEvent.change(screen.getByLabelText('Phân nhóm hộ'), { target: { value: 'HSCT' } });
     expect(screen.getByRole('button', { name: 'Bộ lọc (1)' })).toBeTruthy();
   });
+
+  it('opens with the due filter given in the address (from the overview)', async () => {
+    render(
+      <MemoryRouter initialEntries={['/dashboard?tab=households&due=UNVISITED']}>
+        <RosterPage initialTab="households" currentUser={{ role: 'sub-admin', subAdminPermissions: {} as never }} />
+      </MemoryRouter>,
+    );
+    const unvisited = await screen.findByRole('button', { name: /Chưa thăm 30 ngày/ });
+    expect(unvisited.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(listParams('/households').at(-1)).toMatchObject({ due: 'UNVISITED' }));
+  });
 });

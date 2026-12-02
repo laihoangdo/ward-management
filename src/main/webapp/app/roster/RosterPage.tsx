@@ -431,7 +431,10 @@ function RosterWorkspace({
     tab === 'residents' ? [kind, origin, campaign].filter(Boolean).length : [category, origin].filter(Boolean).length,
   );
   /** Quick-figure filters: `due` of the household list, the tile key of the resident list. */
-  const [due, setDue] = useState('');
+  const [due, setDue] = useState(() => {
+    const requested = urlParams.get('due') ?? '';
+    return ['HEAD_CONFLICT', 'UNVISITED', 'TEMPORARY_EXPIRING'].includes(requested) ? requested : '';
+  });
   const [residentTile, setResidentTile] = useState<string | null>(null);
   const [householdSummary, setHouseholdSummary] = useState<HouseholdSummary | null>(null);
   const [residentSummary, setResidentSummary] = useState<ResidentSummary | null>(null);
