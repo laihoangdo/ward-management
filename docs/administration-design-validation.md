@@ -226,10 +226,15 @@ Vị trí dòng dữ liệu đầu tiên (`firstDataY`, px), trước → sau:
 | JS tải lúc mở app   | 825 KB (có MapLibre 284 KB) | **303 KB** (không có chunk bản đồ) |
 | JS để vào dashboard | 814 KB                      | **741 KB** (đã gồm khối Biến động) |
 
-Nguyên nhân: `entities/routes.tsx` import tĩnh RosterPage (kéo theo bản đồ roster và MapLibre) và nhóm `vendor` gom mọi thư viện vào chunk khởi động. GeoJSON công trình (47,9 MB, 8,2 MB khi nén) giữ nguyên; prod đã cache `/content/**`. Chưa thử bản đồ trên trình duyệt sau khi đổi cách chia chunk vì server local đang tắt — cần mở Bản đồ 3D, Sơ đồ địa bàn và bản đồ trong Hộ dân để xác nhận worker MapLibre vẫn tải đúng.
+Nguyên nhân: `entities/routes.tsx` import tĩnh RosterPage (kéo theo bản đồ roster và MapLibre) và nhóm `vendor` gom mọi thư viện vào chunk khởi động. GeoJSON công trình (47,9 MB, 8,2 MB khi nén) giữ nguyên; prod đã cache `/content/**`. Kiểm trên bản build production do backend :8080 phục vụ (Chrome headless, phần mềm WebGL), đăng nhập admin:
+- Tổng quan không tải chunk MapLibre; vẫn tải `vendor-three` do `App.tsx` import tĩnh `BaDiem3DMapEditor` (có từ trước, là việc tối ưu tiếp theo).
+- Bản đồ 3D: có canvas MapLibre, worker `maplibre-gl-worker` 200, `badiem-houses.geojson` 200, không lỗi console.
+- Bản đồ trong Hộ dân (chọn Ấp Trung Chánh 2, "Hiện bản đồ vị trí"): có canvas, `/api/roster/map` 200, worker 200, không lỗi.
+- "Bản đồ số hóa khu vực" là sơ đồ dạng thẻ, không dùng MapLibre; `advanced-map` (MapLibreAreaMap) là menu ẩn, người dùng không mở được.
 
 ### Biến động địa bàn (việc 2)
 
 - Backend: `RosterMovementTest` 4/4; `RosterMovementPostgisTest` 3/3 trên DB local (số mỗi kỳ = tổng danh sách của kỳ đó với WEEK và MONTH, ở kỳ đầu và kỳ cuối; một người thêm hai lần trong ngày chỉ đếm một; sự kiện thiếu `resident_id` bị bỏ qua). Roster backend: 366 test, 0 lỗi.
 - Frontend: Vitest toàn bộ 640/640; `tsc` sạch; ESLint file đổi 0 lỗi; `vite build` đạt.
-- Chưa chạy `ui-audit.cjs` cho Tổng quan có khối mới (server local tắt). Việc còn lại khi server chạy: audit `AUDIT_PAGES=overview` với admin và một CAV thử, sáng/tối, 1440/820/390.
+- `ui-audit.cjs` `AUDIT_PAGES=overview,households` với `admin` và `uitest_cav` (CAV thử, Ấp Trung Chánh 2; đã xoá, còn 0 tài khoản `uitest_`), sáng và tối, 1440/820/390: 24 lượt, 0 tràn ngang, 0 lỗi JS/API. Ảnh riêng của khối (CAV, máy tính sáng và điện thoại tối) xác nhận chú thích "Phạm vi: Ấp Trung Chánh 2", danh sách mở được và báo trống đúng.
+- Màn Hộ dân trên điện thoại đếm 1 đoạn chữ cỡ 0px: là nhãn ô tìm kiếm ẩn khỏi mắt (vẫn đọc được bằng trình đọc màn hình) từ đợt khung trang, không phải lỗi mới.
