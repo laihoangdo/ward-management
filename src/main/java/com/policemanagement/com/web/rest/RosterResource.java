@@ -1,6 +1,7 @@
 package com.policemanagement.com.web.rest;
 
 import com.policemanagement.com.service.roster.ResidentFilter;
+import com.policemanagement.com.service.roster.RosterMovementService;
 import com.policemanagement.com.service.roster.RosterService;
 import java.io.IOException;
 import java.util.*;
@@ -13,9 +14,28 @@ import org.springframework.web.multipart.MultipartFile;
 public class RosterResource {
 
     private final RosterService service;
+    private final RosterMovementService movement;
 
-    public RosterResource(RosterService service) {
+    public RosterResource(RosterService service, RosterMovementService movement) {
         this.service = service;
+        this.movement = movement;
+    }
+
+    @GetMapping("/movement")
+    public ResponseEntity<Map<String, Object>> movement(@RequestParam(defaultValue = "WEEK") String period) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(movement.movement(period));
+    }
+
+    @GetMapping("/movement/items")
+    public ResponseEntity<Map<String, Object>> movementItems(
+        @RequestParam String metric,
+        @RequestParam String from,
+        @RequestParam String to,
+        @RequestParam(defaultValue = "0") int page
+    ) {
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(movement.items(metric, from, to, page));
     }
 
     @GetMapping("/hamlets")
