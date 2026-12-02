@@ -61,6 +61,22 @@ describe('StatTiles', () => {
     expect(onSelect).toHaveBeenLastCalledWith(null, 'LICENSE');
   });
 
+  it('lays tiles out in one row of all items, or two columns when its container is narrow', () => {
+    render(
+      <StatTiles
+        label="Số liệu"
+        items={[
+          { key: 'a', label: 'A', value: 1 },
+          { key: 'b', label: 'B', value: 2 },
+          { key: 'c', label: 'C', value: 3 },
+        ]}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Số liệu' });
+    expect(group.style.getPropertyValue('--ui-stat-count')).toBe('3');
+    expect(group.parentElement?.className).toBe('ui-stats-frame');
+  });
+
   it('colours a warning tile only when its value is above zero', () => {
     render(
       <StatTiles

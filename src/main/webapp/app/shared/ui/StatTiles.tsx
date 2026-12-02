@@ -26,38 +26,42 @@ const numberFormat = new Intl.NumberFormat('vi-VN');
 
 /** Quick figures of a record screen; each selectable tile applies the matching list filter. */
 export const StatTiles = ({ items, selected = null, onSelect, label }: StatTilesProps) => (
-  <div className="ui-stats" role="group" aria-label={label}>
-    {items.map(item => {
-      const warning = item.tone === 'warning' && (item.value ?? 0) > 0;
-      const body = (
-        <>
-          <span className="ui-stat-label">{item.label}</span>
-          <span className="ui-stat-value">{item.value === null ? '…' : numberFormat.format(item.value)}</span>
-        </>
-      );
-      const common = {
-        className: 'ui-stat',
-        'data-warning': warning ? 'true' : undefined,
-        title: item.hint,
-      };
-      if (!onSelect || item.selectable === false)
-        return (
-          <div key={item.key} {...common}>
-            {body}
-          </div>
+  // The frame is the size container: tiles sit in one row of all items, or two columns when the frame is narrow
+  // (e.g. the list pane beside the map), never a lopsided 3 + 1.
+  <div className="ui-stats-frame">
+    <div className="ui-stats" role="group" aria-label={label} style={{ '--ui-stat-count': String(items.length) } as React.CSSProperties}>
+      {items.map(item => {
+        const warning = item.tone === 'warning' && (item.value ?? 0) > 0;
+        const body = (
+          <>
+            <span className="ui-stat-label">{item.label}</span>
+            <span className="ui-stat-value">{item.value === null ? '…' : numberFormat.format(item.value)}</span>
+          </>
         );
-      const pressed = Array.isArray(selected) ? selected.includes(item.key) : selected === item.key;
-      return (
-        <button
-          key={item.key}
-          type="button"
-          {...common}
-          aria-pressed={pressed}
-          onClick={() => onSelect(pressed ? null : item.key, item.key)}
-        >
-          {body}
-        </button>
-      );
-    })}
+        const common = {
+          className: 'ui-stat',
+          'data-warning': warning ? 'true' : undefined,
+          title: item.hint,
+        };
+        if (!onSelect || item.selectable === false)
+          return (
+            <div key={item.key} {...common}>
+              {body}
+            </div>
+          );
+        const pressed = Array.isArray(selected) ? selected.includes(item.key) : selected === item.key;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            {...common}
+            aria-pressed={pressed}
+            onClick={() => onSelect(pressed ? null : item.key, item.key)}
+          >
+            {body}
+          </button>
+        );
+      })}
+    </div>
   </div>
 );

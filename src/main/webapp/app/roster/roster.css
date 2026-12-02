@@ -217,9 +217,12 @@ html.dark .jh-card:has(.roster-page) {
     border-color 150ms;
   font-weight: 600;
 }
-.roster-page button:hover:not(:disabled):not([aria-pressed='true']):not(.roster-primary):not(.roster-row-link) {
-  background: var(--roster-soft);
-  border-color: var(--roster-primary);
+/* Touch screens keep :hover on the last tapped spot; only pointers that really hover get the hover border. */
+@media (hover: hover) {
+  .roster-page button:hover:not(:disabled):not([aria-pressed='true']):not(.roster-primary):not(.roster-row-link) {
+    background: var(--roster-soft);
+    border-color: var(--roster-primary);
+  }
 }
 .roster-page button.roster-primary {
   background: var(--roster-primary);
@@ -1419,7 +1422,7 @@ html.dark .jh-card:has(.roster-page) {
   font-size: 13px;
   color: var(--roster-muted);
 }
-.roster-list-pane > .ui-stats {
+.roster-list-pane > .ui-stats-frame {
   margin-bottom: 10px;
 }
 /* The list pane is already the card: the filter row sits flat inside it instead of a second boxed card. */
@@ -1493,8 +1496,37 @@ html.dark .jh-card:has(.roster-page) {
 .roster-toolbar > .roster-view-toggle {
   margin: 0 0 0 auto;
 }
+/* Map toggle: "Ẩn bản đồ" is an action (neutral), "Danh sách | Bản đồ" a segmented choice in the shared selected style. */
+.roster-page .roster-view-toggle > button[aria-pressed='true'] {
+  background: var(--roster-surface);
+  border-color: var(--roster-border);
+  color: var(--roster-text);
+}
+.roster-page .roster-pane-switch {
+  gap: 0;
+}
+.roster-page .roster-pane-switch button {
+  border-radius: 0;
+}
+.roster-page .roster-pane-switch button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.roster-page .roster-pane-switch button:last-child {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+}
+.roster-page .roster-pane-switch button[aria-pressed='true'] {
+  position: relative;
+  background: var(--roster-selected);
+  border-color: var(--roster-primary);
+  color: var(--gis-on-selected, #153c2c);
+}
+html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
+  color: var(--roster-text);
+  border-color: var(--roster-accent);
+}
 @media (max-width: 639.98px) {
-  /* Phone: sub-tabs scroll inside their row so the map toggle keeps its place at the end of it. */
+  /* Phone: sub-tabs scroll inside their own row; with the map off the single toggle shares that row. */
   .roster-toolbar {
     flex-wrap: nowrap;
   }
@@ -1510,5 +1542,68 @@ html.dark .jh-card:has(.roster-page) {
   }
   .roster-toolbar > .roster-view-toggle {
     flex: none;
+    margin: 0;
   }
+  /* Map on: three buttons do not fit beside the tabs. Tabs keep a full row; the toggle row splits its width evenly. */
+  .roster-toolbar:has(.roster-pane-switch) {
+    flex-wrap: wrap;
+  }
+  .roster-toolbar:has(.roster-pane-switch) > .roster-tabs {
+    flex-basis: 100%;
+  }
+  .roster-toolbar > .roster-view-toggle:has(.roster-pane-switch) {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .roster-view-toggle:has(.roster-pane-switch) > button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .roster-view-toggle > .roster-pane-switch {
+    flex: 1.6 1 0;
+    min-width: 0;
+  }
+  .roster-view-toggle button {
+    white-space: nowrap;
+  }
+  .roster-view-toggle > .roster-pane-switch button {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  /* Heading: title and count on top; the hamlet picker and the main action share the next row. */
+  .roster-page > .ui-page-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'title count count' 'scope scope actions';
+    align-items: center;
+    gap: 6px 10px;
+  }
+  .roster-page > .ui-page-header > .ui-page-header-main {
+    display: contents;
+  }
+  .roster-page > .ui-page-header .ui-page-title {
+    grid-area: title;
+  }
+  .roster-page > .ui-page-header .ui-page-count {
+    grid-area: count;
+    min-width: 0;
+  }
+  .roster-page > .ui-page-header .ui-page-scope {
+    grid-area: scope;
+    min-width: 0;
+  }
+  .roster-page > .ui-page-header .ui-page-scope .roster-hamlet-picker {
+    width: 100%;
+  }
+  .roster-page > .ui-page-header .ui-page-scope select {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
+  .roster-page > .ui-page-header .ui-page-actions {
+    grid-area: actions;
+  }
+  /* Without a picker or an action the second row simply stays empty. */
 }

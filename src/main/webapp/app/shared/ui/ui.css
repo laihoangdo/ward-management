@@ -43,12 +43,20 @@
 }
 
 /* Quick figures */
-.ui-stats {
-  /* Never squeezed by a flex column parent: its own overflow-x would otherwise let it collapse to zero height. */
+.ui-stats-frame {
+  /* Never squeezed by a flex column parent: the row's own overflow-x would otherwise let it collapse to zero height. */
   flex-shrink: 0;
+  container-type: inline-size;
+}
+.ui-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(var(--ui-stat-count, 4), minmax(0, 1fr));
   gap: 8px;
+}
+@container (max-width: 640px) {
+  .ui-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .ui-stats > .ui-stat {
   display: flex;
