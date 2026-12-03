@@ -1,7 +1,7 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EmptyState, FilterBar, PageHeader, Section, StatTiles, StatusPill } from './index';
+import { ActionMenu, DetailDrawer, EmptyState, FilterBar, PageHeader, ResponsiveDialog, Section, StatTiles, StatusPill } from './index';
 
 afterEach(cleanup);
 
@@ -170,5 +170,223 @@ describe('StatusPill and EmptyState', () => {
   it('EmptyState uses role status with its title', () => {
     render(<EmptyState title="Chưa có hộ nào khớp bộ lọc">Bỏ bớt bộ lọc để xem thêm.</EmptyState>);
     expect(screen.getByRole('status').textContent).toContain('Chưa có hộ nào khớp bộ lọc');
+  });
+});
+
+describe('ResponsiveDialog', () => {
+  it('renders modal dialog with sticky header, footer and closes on Escape or scrim click', () => {
+    const onClose = vi.fn();
+    const opener = document.createElement('button');
+    opener.textContent = 'Mở hộp thoại';
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const { rerender } = render(
+      <ResponsiveDialog
+        open={true}
+        onClose={onClose}
+        title="Cập nhật hồ sơ"
+        subtitle="Hộ TC2-001"
+        headerExtra={<span>Bước 1</span>}
+        footer={<button type="button">Lưu</button>}
+        size="lg"
+      >
+        <p>Nội dung hộp thoại</p>
+      </ResponsiveDialog>,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const labelledBy = dialog.getAttribute('aria-labelledby');
+    expect(labelledBy).toBeTruthy();
+    expect(document.getElementById(labelledBy!)?.textContent).toContain('Cập nhật hồ sơ');
+    expect(dialog.className).toContain('ui-dialog--lg');
+    expect(dialog.querySelector('.ui-dialog-head')?.textContent).toContain('Hộ TC2-001');
+    expect(dialog.querySelector('.ui-dialog-head')?.textContent).toContain('Bước 1');
+    expect(dialog.querySelector('.ui-dialog-body')?.textContent).toContain('Nội dung hộp thoại');
+    expect(dialog.querySelector('.ui-dialog-foot')?.textContent).toContain('Lưu');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.click(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const scrim = dialog.parentElement as HTMLElement;
+    expect(scrim.className).toContain('ui-dialog-scrim');
+    fireEvent.click(scrim);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(onClose).toHaveBeenCalledTimes(3);
+
+    rerender(
+      <ResponsiveDialog open={true} onClose={onClose} title="Đang lưu" preventClose={true} closeLabel="Đóng biểu mẫu">
+        <p>Đang xử lý</p>
+      </ResponsiveDialog>,
+    );
+    expect(screen.getByRole('button', { name: 'Đóng biểu mẫu' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(3);
+
+    rerender(
+      <ResponsiveDialog open={false} onClose={onClose} title="Đang lưu">
+        <p>Đang xử lý</p>
+      </ResponsiveDialog>,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+});
+
+describe('Overlay stacking', () => {
+  it('Escape closes only the topmost overlay when ResponsiveDialog opens above DetailDrawer', () => {
+    const drawerOnClose = vi.fn();
+    const dialogOnClose = vi.fn();
+
+    const { rerender } = render(
+      <>
+        <DetailDrawer open={true} onClose={drawerOnClose} title="Chi tiết hộ">
+          <p>Thông tin hộ</p>
+        </DetailDrawer>
+        <ResponsiveDialog open={true} onClose={dialogOnClose} title="Xác nhận">
+          <p>Bạn có chắc chắn?</p>
+        </ResponsiveDialog>
+      </>,
+    );
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(dialogOnClose).toHaveBeenCalledTimes(1);
+    expect(drawerOnClose).not.toHaveBeenCalled();
+
+    rerender(
+      <>
+        <DetailDrawer open={true} onClose={drawerOnClose} title="Chi tiết hộ">
+          <p>Thông tin hộ</p>
+        </DetailDrawer>
+        <ResponsiveDialog open={false} onClose={dialogOnClose} title="Xác nhận">
+          <p>Bạn có chắc chắn?</p>
+        </ResponsiveDialog>
+      </>,
+    );
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(drawerOnClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('DetailDrawer', () => {
+  it('DetailDrawer non-modal mode sets aria-modal false, supports collapse toggle and portals into custom fullscreen container', () => {
+    const onClose = vi.fn();
+    const onToggleCollapse = vi.fn();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    const { rerender } = render(
+      <DetailDrawer
+        open={true}
+        onClose={onClose}
+        title="Hồ sơ hộ dân"
+        subtitle="Ấp Trung Chánh 2"
+        badge={<StatusPill tone="ok">Đã xác minh</StatusPill>}
+        headerActions={<button type="button">In</button>}
+        footer={<button type="button">Mở hồ sơ đầy đủ</button>}
+        mode="non-modal"
+        collapsible={true}
+        collapsed={false}
+        onToggleCollapse={onToggleCollapse}
+        portalContainer={container}
+      >
+        <p>Danh sách nhân khẩu</p>
+      </DetailDrawer>,
+    );
+
+    const drawer = screen.getByRole('dialog');
+    expect(container.contains(drawer)).toBe(true);
+    expect(drawer.getAttribute('aria-modal')).toBe('false');
+    const scrim = drawer.parentElement as HTMLElement;
+    expect(scrim.className).toContain('ui-drawer-scrim--passthrough');
+    expect(screen.getByText('Đã xác minh')).toBeTruthy();
+    expect(screen.getByText('Danh sách nhân khẩu')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mở hồ sơ đầy đủ' })).toBeTruthy();
+
+    fireEvent.click(scrim);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const collapseBtn = screen.getByRole('button', { name: /Thu gọn/ });
+    expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(collapseBtn);
+    expect(onToggleCollapse).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DetailDrawer
+        open={true}
+        onClose={onClose}
+        title="Hồ sơ hộ dân"
+        footer={<button type="button">Mở hồ sơ đầy đủ</button>}
+        mode="non-modal"
+        collapsible={true}
+        collapsed={true}
+        onToggleCollapse={onToggleCollapse}
+        portalContainer={container}
+      >
+        <p>Danh sách nhân khẩu</p>
+      </DetailDrawer>,
+    );
+
+    const expandBtn = screen.getByRole('button', { name: /Mở rộng/ });
+    expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Danh sách nhân khẩu')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mở hồ sơ đầy đủ' })).toBeNull();
+
+    container.remove();
+  });
+});
+
+describe('ActionMenu', () => {
+  it('ActionMenu opens popover, invokes selected item, closes on Escape and skips disabled items', () => {
+    const onCapture = vi.fn();
+    const onExport = vi.fn();
+
+    render(
+      <ActionMenu
+        label="Công cụ"
+        align="right"
+        items={[
+          { key: 'capture', label: 'Chụp ảnh PNG', onSelect: onCapture },
+          { key: 'export', label: 'Xuất dữ liệu', disabled: true, onSelect: onExport },
+        ]}
+      />,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Công cụ' });
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const menu = screen.getByRole('menu');
+    expect(menu.className).toContain('ui-menu-popover--right');
+
+    const disabledItem = screen.getByRole('menuitem', { name: 'Xuất dữ liệu' });
+    expect((disabledItem as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(disabledItem);
+    expect(onExport).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Chụp ảnh PNG' }));
+    expect(onCapture).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
 });
