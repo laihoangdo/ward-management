@@ -178,3 +178,6 @@ __pycache__/
 
 # Brainstorm mockups (superpowers visual companion)
 /.superpowers/
+
+# Git worktrees
+/.worktrees/
