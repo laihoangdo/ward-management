@@ -907,33 +907,44 @@ html.dark .gis-hh-panel {
   --gis-selected: #e8f1ec;
   --gis-surface: #ffffff;
   --gis-surface-soft: #f1f5f3;
-  --gis-background: #f8f9fa;
-  --gis-border: #cbd2d9;
+  --gis-background: #f4f7f6;
+  --gis-border: #dce3e6;
   --gis-control-border: #84939c;
   --gis-text: #172c35;
   --gis-muted: #526170;
   --gis-accent-text: #1c4e3a;
-  --gis-sidebar-background: #122e35;
-  --gis-sidebar-surface: #1b3940;
-  --gis-sidebar-border: #365157;
-  --gis-sidebar-text: #f1f7f5;
-  --gis-sidebar-muted: #b9cdc9;
+  --gis-sidebar-background: #ffffff;
+  --gis-sidebar-surface: #f1f5f3;
+  --gis-sidebar-border: #dce3e6;
+  --gis-sidebar-text: #172c35;
+  --gis-sidebar-muted: #526170;
   --gis-sidebar-active: #e8f1ec;
+  --gis-sidebar-active-text: #153c2c;
   --gis-on-selected: #153c2c;
   --gis-shadow: 0 1px 3px rgb(15 35 30 / 7%);
   font-size: 14px;
   line-height: 1.5;
 }
 html.dark :is(#__page-root, .gis-login) {
+  --gis-background: #0b1520;
   --gis-surface: #111f2c;
   --gis-surface-soft: #1b2c3a;
-  --gis-background: #0b1520;
-  --gis-border: #3b4e5b;
-  --gis-control-border: #718693;
+  --gis-border: #2c4050;
+  --gis-control-border: #607787;
   --gis-text: #edf3f7;
-  --gis-muted: #b0c0cb;
-  --gis-selected: #1c3c33;
+  --gis-muted: #a8bac8;
+  --gis-primary: #1c4e3a;
+  --gis-primary-hover: #25634a;
+  --gis-selected: #17362b;
+  --gis-on-selected: #a7dfbd;
   --gis-accent-text: #a7dfbd;
+  --gis-sidebar-background: #111f2c;
+  --gis-sidebar-surface: #1b2c3a;
+  --gis-sidebar-text: #edf3f7;
+  --gis-sidebar-muted: #a8bac8;
+  --gis-sidebar-active: #17362b;
+  --gis-sidebar-active-text: #a7dfbd;
+  --gis-sidebar-border: #2c4050;
   --gis-focus: #93c5fd;
 }
 .gis-workspace {

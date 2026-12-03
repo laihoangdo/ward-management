@@ -2,7 +2,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import './app.scss';
 import 'app/config/dayjs';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect } from 'react';
 import { Card } from 'react-bootstrap';
 import { BrowserRouter, useLocation } from 'react-router';
 
@@ -18,9 +18,22 @@ import Header from 'app/shared/layout/header/header';
 import { getProfile } from 'app/shared/reducers/application-profile';
 import { getSession } from 'app/shared/reducers/authentication';
 
-const baseHref = document.querySelector('base')!.getAttribute('href')!.replace(/\/$/, '');
+const baseHref = document.querySelector('base')?.getAttribute('href')?.replace(/\/$/, '') ?? '';
 
-const AppContent = () => {
+const isGisDashboardPath = (pathname: string): boolean =>
+  pathname === '/dashboard' ||
+  pathname.startsWith('/dashboard/') ||
+  pathname === '/gis-dashboard' ||
+  pathname.startsWith('/gis-dashboard/');
+
+export function syncShellClass(pathname: string, root?: HTMLElement): boolean {
+  const isGisDashboard = isGisDashboardPath(pathname);
+  const target = root ?? (typeof document !== 'undefined' ? document.body : null);
+  target?.classList.toggle('jhipster-shell', !isGisDashboard);
+  return isGisDashboard;
+}
+
+export const AppContent = () => {
   const location = useLocation();
   const isAuthenticated = useAppSelector(state => state.authentication.isAuthenticated);
   const isAdmin = useAppSelector(state => hasAnyAuthority(state.authentication.account.authorities, [Authority.ADMIN]));
@@ -29,15 +42,18 @@ const AppContent = () => {
   const isOpenAPIEnabled = useAppSelector(state => state.applicationProfile.isOpenAPIEnabled);
 
   // Check if current route is GIS dashboard
-  const isGisDashboard =
-    location.pathname === '/dashboard' ||
-    location.pathname.startsWith('/dashboard/') ||
-    location.pathname === '/gis-dashboard' ||
-    location.pathname.startsWith('/gis-dashboard/');
+  const isGisDashboard = isGisDashboardPath(location.pathname);
+
+  useLayoutEffect(() => {
+    syncShellClass(location.pathname);
+    return () => {
+      document.body.classList.remove('jhipster-shell');
+    };
+  }, [location.pathname]);
 
   if (isGisDashboard) {
     return (
-      <div className="gis-viewport-wrapper w-full h-screen h-[100dvh] overflow-hidden m-0 p-0 bg-[var(--gis-background,#f8f9fa)] dark:bg-[#0b1520]">
+      <div className="gis-viewport-wrapper w-full h-screen h-[100dvh] overflow-hidden m-0 p-0 bg-[var(--gis-background,#f4f7f6)] dark:bg-[#0b1520]">
         <ToastContainer position="top-left" className="toastify-container" toastClassName="toastify-toast" />
         <ErrorBoundary>
           <AppRoutes />

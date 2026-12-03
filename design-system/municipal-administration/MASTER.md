@@ -141,6 +141,18 @@ Thiết kế: `docs/superpowers/specs/2026-12-02-bien-dong-dia-ban-design.md`.
 - Không để renderer bản đồ (MapLibre/Three) hay thư viện chỉ màn lười dùng nằm trong phần tải lúc khởi động: không có nhóm `vendor` gom-tất-cả trong `vite.config.ts`; route roster trong `entities/routes.tsx` tải lười. Kiểm tra bằng `node tools/perf/startup-size.mjs <build>` (thoát lỗi nếu chunk bản đồ bị tải trước) và `node tools/perf/route-size.mjs <build> App --forbid vendor-three,vendor-maplibre` (dashboard không được kéo renderer bản đồ; mọi màn bản đồ và trình soạn 3D phải là `React.lazy`).
 - `/content/**` (gồm `badiem-houses.geojson`) đã được cache 1461 ngày ở prod; file GeoJSON không đổi trong đợt này.
 
+## Chuẩn hoá VNPT iCivic Sáng + Xanh Hành chính (03/12/2026)
+
+Áp dụng cho toàn bộ ứng dụng GIS dashboard (`#__page-root`, `.gis-login`), thay thế cấu hình sidebar xanh trầm (`#122e35`) và nền `#f8f9fa` / viền `#cbd2d9` ở các mục trên:
+
+- **Cách ly Bootstrap (`body.jhipster-shell`):** Các rule của Bootstrap 5.3.8, Bootswatch Flatly và class legacy trong `app.scss` được scope trong `body.jhipster-shell` (chỉ `:root` custom properties giữ ở top level; base body styling đặt trên `body.jhipster-shell`). `syncShellClass` + `useLayoutEffect` trong `app.tsx` gỡ `jhipster-shell` trên `/dashboard*` và `/gis-dashboard*`, giữ nguyên trên `/`, `/admin/*`, `/entities/*`, `/roster`.
+- **Nền canvas & bảng màu sáng/xanh hành chính:**
+  - Light: nền canvas `--gis-background: #f4f7f6`, bề mặt `--gis-surface: #ffffff`, bề mặt phụ `--gis-surface-soft: #f1f5f3`, viền `--gis-border: #dce3e6`, viền control `--gis-control-border: #84939c`, chữ `--gis-text: #172c35`, chữ phụ `--gis-muted: #526170`, primary `--gis-primary: #1c4e3a` (hover `#153c2c`), selected `--gis-selected: #e8f1ec` / `--gis-on-selected: #153c2c`.
+  - Sidebar sáng: nền `--gis-sidebar-background: #ffffff`, surface phụ `--gis-sidebar-surface: #f1f5f3`, viền `--gis-sidebar-border: #dce3e6`, chữ `--gis-sidebar-text: #172c35`, chữ phụ `--gis-sidebar-muted: #526170`, mục đang chọn `--gis-sidebar-active: #e8f1ec` / `--gis-sidebar-active-text: #153c2c`.
+  - Dark (`html.dark #__page-root`): nền `#0b1520`, surface `#111f2c`, surface phụ `#1b2c3a`, viền `#2c4050`, viền control `#607787`, chữ `#edf3f7`, chữ phụ `#a8bac8`, primary `#1c4e3a` (hover `#25634a`), selected & sidebar active `#17362b` / `#a7dfbd`, sidebar đồng bộ nền tối `#111f2c` / `#1b2c3a` / `#2c4050`.
+- **Header & Sidebar:** Giữ **đồng hồ kèm thứ/ngày/tháng/năm** trên header và **sidebar thu gọn được** (desktop toggle, tablet rail, mobile drawer).
+- **Dialog & Drawer thống nhất:** Chuẩn hoá lớp vỏ hộp thoại và bảng chi tiết theo `ResponsiveDialog` và `DetailDrawer` dùng chung (không `backdrop-filter: blur()`, không shadow card nghỉ, cỡ chữ tối thiểu `12px`, không `transition-all`, font hệ thống và icon Lucide).
+
 ## Kiểm tra hồi quy
 
 - Kiểm tra light/dark ở 375, 768, 1024 và 1440 px, nội dung đơn vị/label dài, không overflow toàn trang.
