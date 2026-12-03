@@ -1618,7 +1618,7 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
   --roster-primary: var(--gis-primary, #1c4e3a);
   --roster-primary-hover: var(--gis-primary-hover, #153c2c);
 }
-.ui-dialog.roster-entry-dialog label {
+:where(.ui-dialog.roster-entry-dialog) label {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1626,7 +1626,7 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
   font-size: 13px;
   font-weight: 600;
 }
-.ui-dialog.roster-entry-dialog :is(input, select, textarea) {
+:where(.ui-dialog.roster-entry-dialog) :is(input, select, textarea) {
   width: 100%;
   padding: 8px 12px;
   min-height: 40px;
@@ -1651,7 +1651,7 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
   margin: 0;
   justify-content: flex-end;
 }
-.roster-entry-dialog .ui-dialog-foot button {
+:where(.ui-dialog.roster-entry-dialog) .ui-dialog-foot button {
   padding: 8px 14px;
   min-height: 40px;
   border: 1px solid var(--roster-border);
@@ -1673,6 +1673,15 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
 .roster-entry-dialog .ui-dialog-foot button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+@media (pointer: coarse) {
+  .ui-dialog.roster-entry-dialog
+    :is(button, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select) {
+    min-height: 44px;
+  }
+  .ui-dialog.roster-entry-dialog :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+    font-size: max(16px, 1em);
+  }
 }
 html.dark .roster-entry-dialog .roster-error {
   background: #3b1720;

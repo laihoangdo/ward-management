@@ -364,7 +364,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                     setTranscript('');
                     setInterimText('');
                   }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] p-1.5 cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center cursor-pointer"
                   title="Xóa nhanh"
                 >
                   <X aria-hidden="true" className="w-4 h-4" />
@@ -391,7 +391,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenInNewTab}
-                  className="px-2.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-md text-[12px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-md text-[12px] font-bold flex items-center gap-1 min-h-[40px] cursor-pointer transition-colors"
                 >
                   <ExternalLink aria-hidden="true" className="w-3 h-3" />
                   <span>Mở app ở Tab mới để cấp quyền Micro</span>
@@ -399,7 +399,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                 <button
                   type="button"
                   onClick={startListening}
-                  className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-200 rounded-md text-[12px] font-bold cursor-pointer transition-colors"
+                  className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-200 rounded-md text-[12px] font-bold min-h-[40px] cursor-pointer transition-colors"
                 >
                   Thử lại
                 </button>
@@ -428,7 +428,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                     setTranscript(item.label);
                     handleApply(item.label);
                   }}
-                  className="px-2.5 py-1.5 bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] hover:text-[var(--gis-on-selected,#153c2c)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-xs font-semibold text-[var(--gis-text,#172c35)] transition-colors flex items-center gap-1.5 cursor-pointer min-h-[36px]"
+                  className="px-2.5 py-1.5 bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] hover:text-[var(--gis-on-selected,#153c2c)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-xs font-semibold text-[var(--gis-text,#172c35)] transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px]"
                 >
                   <IconComponent aria-hidden="true" className="w-3 h-3 text-[var(--gis-muted,#526170)]" />
                   <span>{item.label}</span>

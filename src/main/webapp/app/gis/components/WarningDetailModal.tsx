@@ -345,7 +345,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                           type="button"
                           onClick={() => handleQuickBlacklist(alert)}
                           disabled={blockingIp === alert.sourceIp}
-                          className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-500/40 rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px] sm:min-h-[38px]"
+                          className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-rose-300 border border-rose-500/40 rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]"
                         >
                           <Ban aria-hidden="true" className="w-3.5 h-3.5 text-rose-400" />
                           <span>{blockingIp === alert.sourceIp ? 'Đang chặn...' : `Thêm IP ${alert.sourceIp} vào Blacklist`}</span>
@@ -355,7 +355,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                           type="button"
                           onClick={() => handleConfirmResolve(alert)}
                           disabled={resolvingId === alert.id}
-                          className="px-3.5 py-1.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px] sm:min-h-[38px]"
+                          className="px-3.5 py-1.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]"
                         >
                           <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                           <span>{resolvingId === alert.id ? 'Đang ghi nhận...' : 'Đã xác minh & Xử lý xong'}</span>
@@ -439,7 +439,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                             onClose();
                             onSelectHousehold(h);
                           }}
-                          className="text-blue-700 dark:text-blue-300 hover:underline font-bold text-xs cursor-pointer min-h-[44px] sm:min-h-[38px]"
+                          className="text-blue-700 dark:text-blue-300 hover:underline font-bold text-xs cursor-pointer min-h-[40px]"
                         >
                           Chi tiết hồ sơ &rarr;
                         </button>
@@ -454,7 +454,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleRemind(h.id)}
-                              className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold text-[12px] transition-colors flex items-center gap-1 min-h-[44px] sm:min-h-[38px] cursor-pointer"
+                              className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold text-[12px] transition-colors flex items-center gap-1 min-h-[40px] cursor-pointer"
                             >
                               <Send aria-hidden="true" className="w-3 h-3" />
                               <span>Gửi nhắc hẹn</span>

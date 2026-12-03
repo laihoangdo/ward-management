@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -515,5 +517,20 @@ describe('ActionMenu', () => {
     expect(screen.getByRole('menu')).toBeTruthy();
     fireEvent.keyDown(trigger, { key: 'Tab' });
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+});
+
+describe('Responsive overlay CSS contracts', () => {
+  it('enforces >=44px touch targets across dialog/drawer body controls and prevents 14px tie with 16px coarse/mobile inputs', () => {
+    const uiCss = fs.readFileSync(path.resolve(__dirname, 'ui.css'), 'utf8');
+    const gisCss = fs.readFileSync(path.resolve(__dirname, '../../gis/index.css'), 'utf8');
+    const rosterCss = fs.readFileSync(path.resolve(__dirname, '../../roster/roster.css'), 'utf8');
+
+    expect(uiCss).toMatch(/\.ui-dialog-scrim\s+\.ui-dialog[\s\S]*?\[role='combobox'\][\s\S]*?min-height:\s*44px/);
+    expect(gisCss).toContain(
+      ":where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer)",
+    );
+    expect(rosterCss).toContain(':where(.ui-dialog.roster-entry-dialog)');
+    expect(rosterCss).toMatch(/@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-entry-dialog[\s\S]*?min-height:\s*44px/);
   });
 });

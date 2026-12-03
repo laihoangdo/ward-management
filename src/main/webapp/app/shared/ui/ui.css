@@ -774,12 +774,24 @@ html.dark .ui-menu-popover .ui-menu-item.ui-menu-item--danger:hover:not(:disable
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
   }
-  .ui-drawer .ui-drawer-icon-btn,
-  .ui-drawer .ui-drawer-foot button {
+  .ui-drawer-scrim .ui-drawer .ui-drawer-icon-btn {
     min-width: 44px;
     min-height: 44px;
   }
-  .ui-drawer :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  .ui-drawer-scrim
+    .ui-drawer
+    :is(
+      button,
+      a[role='button'],
+      [role='combobox'],
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select
+    ) {
+    min-height: 44px;
+  }
+  .ui-drawer-scrim
+    .ui-drawer
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
     font-size: 16px;
   }
 }
@@ -833,14 +845,26 @@ html.dark .ui-menu-popover .ui-menu-item.ui-menu-item--danger:hover:not(:disable
     border-width: 1px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
-  .ui-dialog .ui-dialog-close,
-  .ui-dialog .ui-dialog-foot button,
+  .ui-dialog-scrim .ui-dialog .ui-dialog-close,
   .ui-menu .ui-menu-trigger,
   .ui-menu-popover .ui-menu-item {
     min-width: 44px;
     min-height: 44px;
   }
-  .ui-dialog :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  .ui-dialog-scrim
+    .ui-dialog
+    :is(
+      button,
+      a[role='button'],
+      [role='combobox'],
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select
+    ) {
+    min-height: 44px;
+  }
+  .ui-dialog-scrim
+    .ui-dialog
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
     font-size: 16px;
   }
 }
@@ -855,17 +879,39 @@ html.dark .ui-menu-popover .ui-menu-item.ui-menu-item--danger:hover:not(:disable
   .ui-stats > .ui-stat {
     min-height: 44px;
   }
-  .ui-dialog .ui-dialog-close,
-  .ui-dialog .ui-dialog-foot button,
-  .ui-drawer .ui-drawer-icon-btn,
-  .ui-drawer .ui-drawer-foot button,
+  .ui-dialog-scrim .ui-dialog .ui-dialog-close,
+  .ui-drawer-scrim .ui-drawer .ui-drawer-icon-btn,
   .ui-menu .ui-menu-trigger,
   .ui-menu-popover .ui-menu-item {
     min-width: 44px;
     min-height: 44px;
   }
-  .ui-dialog :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  .ui-drawer :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  .ui-dialog-scrim
+    .ui-dialog
+    :is(
+      button,
+      a[role='button'],
+      [role='combobox'],
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select
+    ),
+  .ui-drawer-scrim
+    .ui-drawer
+    :is(
+      button,
+      a[role='button'],
+      [role='combobox'],
+      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select
+    ) {
+    min-height: 44px;
+  }
+  .ui-dialog-scrim
+    .ui-dialog
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea),
+  .ui-drawer-scrim
+    .ui-drawer
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
     font-size: 16px;
   }
 }

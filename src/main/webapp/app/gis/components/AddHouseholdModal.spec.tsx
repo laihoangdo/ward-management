@@ -60,4 +60,24 @@ describe('New household input', () => {
     fireEvent.keyDown(document.activeElement ?? discardDialog, { key: 'Escape' });
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  it('uses --gis-* theme tokens instead of bare light slate classes on form fields and labels', async () => {
+    await act(async () => {
+      render(<AddHouseholdModal isOpen onClose={vi.fn()} onAddHousehold={vi.fn()} />);
+      await Promise.resolve();
+    });
+    const dialog = screen.getByRole('dialog');
+    const controls = Array.from(dialog.querySelectorAll('input:not([type="checkbox"]):not(.sr-only), select, textarea'));
+    expect(controls.length).toBeGreaterThan(5);
+    for (const control of controls) {
+      expect(control.className).not.toMatch(/\bbg-(white|slate-50)\b/);
+      expect(control.className).toMatch(/--gis-(surface|surface-soft)/);
+    }
+    const labels = Array.from(dialog.querySelectorAll('label'));
+    expect(labels.length).toBeGreaterThan(5);
+    for (const label of labels) {
+      expect(label.className).not.toMatch(/\btext-slate-(600|700)\b/);
+      expect(label.className).toMatch(/--gis-(text|muted)/);
+    }
+  });
 });

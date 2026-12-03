@@ -312,10 +312,10 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
   }
 }
 
-:is(.gis-household-dialog, .gis-hh-panel) :is(input, select, textarea) {
+:where(.gis-household-dialog, .gis-hh-panel) :is(input, select, textarea) {
   font-size: 14px;
 }
-:is(.gis-household-dialog, .gis-hh-panel) button {
+:where(.gis-household-dialog, .gis-hh-panel) button {
   min-height: 40px;
 }
 .gis-record-sections {
@@ -866,8 +866,9 @@ html.dark .gis-hh-panel {
   outline: 3px solid #2563eb; /* taste-skill-ignore: focus ring chức năng */
   outline-offset: 2px;
 }
-@media (max-width: 767px) {
-  [role='dialog'] :is(input, select, textarea) {
+@media (max-width: 767px), (pointer: coarse) {
+  [role='dialog']
+    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
     font-size: 16px;
   }
   [role='dialog'] button,
@@ -974,7 +975,7 @@ html.dark :is(#__page-root, .gis-login) {
 #__page-root .gis-sidebar nav > button {
   font-size: 14px;
 }
-:is(
+:where(
     #__page-root .gis-records,
     #__page-root [role='dialog'],
     .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog),
@@ -994,11 +995,11 @@ html.dark :is(#__page-root, .gis-login) {
   padding-top: 10px;
   padding-bottom: 10px;
 }
-:is(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer) label {
+:where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer) label {
   font-size: 14px;
   line-height: 1.5;
 }
-:is(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer)
+:where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer)
   :is(input, select, textarea) {
   font-size: 14px;
   min-height: 40px;
@@ -1974,5 +1975,18 @@ html.dark .gis-hh-panel .gis-hh-action.is-active {
   }
   .gis-hh-panel .gis-hh-facts {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  .gis-hh-panel .gis-hh-btn,
+  .gis-hh-panel .gis-hh-icon-btn,
+  .gis-hh-panel .gis-hh-link-btn,
+  .gis-hh-panel .gis-hh-tab,
+  .gis-hh-panel .gis-hh-field :is(input, select) {
+    min-height: 44px;
+  }
+  .gis-hh-panel .gis-hh-icon-btn,
+  .gis-hh-panel .gis-hh-link-btn {
+    min-width: 44px;
   }
 }

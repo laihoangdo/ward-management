@@ -25,4 +25,23 @@ describe('Searchable selection keyboard access', () => {
     expect(parent).not.toHaveBeenCalled();
     expect(screen.queryByRole('listbox')).toBeNull();
   });
+
+  it('uses --gis-* theme tokens on label, trigger and dropdown options for dark-mode contrast', () => {
+    render(<SearchableSelect label="Ấp" value="Bắc Lân" onChange={vi.fn()} options={['Bắc Lân', 'Đông Lân']} />);
+    const label = screen.getByText('Ấp').closest('label');
+    const trigger = screen.getByRole('combobox', { name: 'Ấp' });
+    expect(label?.className).not.toMatch(/\btext-slate-700\b/);
+    expect(label?.className).toMatch(/--gis-text/);
+    expect(trigger.className).not.toMatch(/\bbg-slate-50\b/);
+    expect(trigger.className).toMatch(/--gis-surface-soft/);
+
+    fireEvent.click(trigger);
+    const search = screen.getByRole('combobox', { name: 'Nhập tìm kiếm...' });
+    const listbox = screen.getByRole('listbox');
+    const option = screen.getByRole('option', { name: 'Đông Lân' });
+    expect(search.className).not.toMatch(/\bbg-white\b/);
+    expect(search.className).toMatch(/--gis-surface/);
+    expect(option.className).not.toMatch(/\btext-slate-700\b/);
+    expect(listbox.parentElement?.className).not.toMatch(/\bbg-white\b/);
+  });
 });
