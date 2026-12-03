@@ -24,4 +24,15 @@ describe('Operational data loading', () => {
     expect(results.map(result => result.status)).toEqual(['fulfilled', 'rejected', 'fulfilled', 'fulfilled']);
     expect(results[0]).toEqual({ status: 'fulfilled', value: [] });
   });
+
+  it('skips fetching security alerts when includeSecurityAlerts is false', async () => {
+    vi.clearAllMocks();
+    vi.mocked(fetchCompleteHouseholdsFromBackend).mockResolvedValue([]);
+    vi.mocked(fetchAllDocumentRecords).mockResolvedValue([]);
+    vi.mocked(fetchPatrolLogsFromBackend).mockResolvedValue([]);
+    vi.mocked(fetchSecurityAlertsFromBackend).mockResolvedValue([]);
+    const results = await loadOperationalData({ includeSecurityAlerts: false });
+    expect(fetchSecurityAlertsFromBackend).not.toHaveBeenCalled();
+    expect(results[3]).toEqual({ status: 'fulfilled', value: [] });
+  });
 });

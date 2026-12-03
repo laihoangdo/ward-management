@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useDialogFocus } from '../utils/useDialogFocus';
+import { ResponsiveDialog } from '../../shared/ui';
 import './MapLibreAreaMap.css';
 import './MapCapturePreview.css';
 
@@ -8,7 +7,6 @@ export function MapCapturePreview({ blob, onClose }: { blob: Blob; onClose: () =
   const [url, setUrl] = useState('');
   const [feedback, setFeedback] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
-  const ref = useDialogFocus(true, onClose);
   useEffect(() => {
     const value = URL.createObjectURL(blob);
     setUrl(value);
@@ -63,45 +61,18 @@ export function MapCapturePreview({ blob, onClose }: { blob: Blob; onClose: () =
     image.src = url;
     target.document.body.appendChild(image);
   };
-  return createPortal(
-    <div
-      className="tc2-capture-backdrop field-capture-backdrop"
-      onMouseDown={event => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={ref}
-        tabIndex={-1}
-        className="tc2-capture-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Ảnh chụp trích xuất bản đồ an ninh địa bàn"
-      >
-        <header className="tc2-capture-header">
-          <div>
-            <h3>Ảnh chụp trích xuất bản đồ an ninh địa bàn</h3>
-            <p>Khung thông tin cán bộ khu vực, quân hàm, họ tên và thời điểm trích xuất</p>
-          </div>
-          <button type="button" className="tc2-capture-share" onClick={() => void share()}>
-            Chia sẻ
-          </button>
-          <button type="button" className="tc2-capture-close" aria-label="Đóng ảnh chụp" onClick={onClose}>
-            ×
-          </button>
-        </header>
-        <div className="tc2-capture-preview">{url && <img src={url} alt="Ảnh bản đồ 3D kèm thông tin cán bộ khu vực" />}</div>
-        {shareOpen && (
-          <div className="tc2-capture-share-menu">
-            <button type="button" onClick={() => void copy()}>
-              Sao chép ảnh để chia sẻ
-            </button>
-            <button type="button" onClick={download}>
-              Tải ảnh để gửi qua ứng dụng khác
-            </button>
-          </div>
-        )}
-        <footer className="tc2-capture-footer">
+  return (
+    <ResponsiveDialog
+      open={true}
+      onClose={onClose}
+      size="xl"
+      title="Ảnh chụp trích xuất bản đồ an ninh địa bàn"
+      subtitle="Khung thông tin cán bộ khu vực, quân hàm, họ tên và thời điểm trích xuất"
+      closeLabel="Đóng ảnh chụp"
+      portalContainer={document.fullscreenElement || document.body}
+      className="field-capture-modal"
+      footer={
+        <footer className="tc2-capture-footer field-capture-footer">
           <span role="status">{feedback || 'Định dạng PNG · Có thông tin cán bộ và trích xuất'}</span>
           <div>
             <button type="button" className="tc2-capture-share" onClick={() => void share()}>
@@ -118,8 +89,19 @@ export function MapCapturePreview({ blob, onClose }: { blob: Blob; onClose: () =
             </button>
           </div>
         </footer>
-      </div>
-    </div>,
-    document.fullscreenElement || document.body,
+      }
+    >
+      <div className="tc2-capture-preview">{url && <img src={url} alt="Ảnh bản đồ 3D kèm thông tin cán bộ khu vực" />}</div>
+      {shareOpen && (
+        <div className="tc2-capture-share-menu">
+          <button type="button" onClick={() => void copy()}>
+            Sao chép ảnh để chia sẻ
+          </button>
+          <button type="button" onClick={download}>
+            Tải ảnh để gửi qua ứng dụng khác
+          </button>
+        </div>
+      )}
+    </ResponsiveDialog>
   );
 }

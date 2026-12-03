@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import ResidentPhotos from '../roster/ResidentPhotos';
 import SubjectForm from './SubjectForm';
+import { ResponsiveDialog } from '../shared/ui';
 import {
   RECORD_KINDS,
   SUBJECT_API,
@@ -47,6 +48,7 @@ export function EntryDialog({
     if (error) errorRef.current?.focus();
   }, [error]);
   const [busy, setBusy] = useState(false);
+  const formId = useId();
   const save = async () => {
     const missing = fields.filter(f => f.required && !String(data[f.key] ?? '').trim());
     setMissingKeys(missing.map(f => f.key));
@@ -66,70 +68,78 @@ export function EntryDialog({
     }
   };
   return (
-    <div className="roster-overlay" onKeyDown={e => e.key === 'Escape' && !busy && onClose()}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="roster-dialog">
-        <h2>{title}</h2>
-        {error && (
-          <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
-            {error}
-          </div>
-        )}
-        <form
-          noValidate
-          onSubmit={e => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <div className="roster-fields">
-            {fields.map((f, index) => (
-              <div key={f.key} className={`roster-field ${f.type === 'textarea' ? 'subject-field-wide' : ''}`}>
-                <label>
-                  {f.label}
-                  {f.required && ' *'}
-                  {f.type === 'select' ? (
-                    <select autoFocus={index === 0} value={data[f.key]} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
-                      {f.options?.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  ) : f.type === 'textarea' ? (
-                    <textarea
-                      autoFocus={index === 0}
-                      aria-invalid={missingKeys.includes(f.key) || undefined}
-                      rows={3}
-                      maxLength={f.max ?? 2000}
-                      value={data[f.key] ?? ''}
-                      onChange={e => setData({ ...data, [f.key]: e.target.value })}
-                    />
-                  ) : (
-                    <input
-                      autoFocus={index === 0}
-                      aria-invalid={missingKeys.includes(f.key) || undefined}
-                      type={f.type ?? 'text'}
-                      max={f.type === 'date' ? todayIso() : undefined}
-                      maxLength={f.max ?? 1000}
-                      value={data[f.key] ?? ''}
-                      onChange={e => setData({ ...data, [f.key]: e.target.value })}
-                    />
-                  )}
-                </label>
-              </div>
-            ))}
-          </div>
-          <div className="roster-actions">
-            <button type="button" disabled={busy} onClick={onClose}>
-              Hủy
-            </button>
-            <button className="roster-primary" type="submit" disabled={busy}>
-              {busy ? 'Đang lưu…' : 'Lưu'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+    <ResponsiveDialog
+      open={true}
+      onClose={onClose}
+      title={title}
+      size="lg"
+      preventClose={busy}
+      closeDisabled={busy}
+      className="roster-entry-dialog"
+      footer={
+        <div className="roster-actions roster-entry-actions">
+          <button type="button" disabled={busy} onClick={onClose}>
+            Hủy
+          </button>
+          <button className="roster-primary" type="submit" form={formId} disabled={busy}>
+            {busy ? 'Đang lưu…' : 'Lưu'}
+          </button>
+        </div>
+      }
+    >
+      {error && (
+        <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
+          {error}
+        </div>
+      )}
+      <form
+        id={formId}
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="roster-fields">
+          {fields.map((f, index) => (
+            <div key={f.key} className={`roster-field ${f.type === 'textarea' ? 'subject-field-wide' : ''}`}>
+              <label>
+                {f.label}
+                {f.required && ' *'}
+                {f.type === 'select' ? (
+                  <select autoFocus={index === 0} value={data[f.key]} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
+                    {f.options?.map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                ) : f.type === 'textarea' ? (
+                  <textarea
+                    autoFocus={index === 0}
+                    aria-invalid={missingKeys.includes(f.key) || undefined}
+                    rows={3}
+                    maxLength={f.max ?? 2000}
+                    value={data[f.key] ?? ''}
+                    onChange={e => setData({ ...data, [f.key]: e.target.value })}
+                  />
+                ) : (
+                  <input
+                    autoFocus={index === 0}
+                    aria-invalid={missingKeys.includes(f.key) || undefined}
+                    type={f.type ?? 'text'}
+                    max={f.type === 'date' ? todayIso() : undefined}
+                    maxLength={f.max ?? 1000}
+                    value={data[f.key] ?? ''}
+                    onChange={e => setData({ ...data, [f.key]: e.target.value })}
+                  />
+                )}
+              </label>
+            </div>
+          ))}
+        </div>
+      </form>
+    </ResponsiveDialog>
   );
 }
 

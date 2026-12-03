@@ -1,37 +1,46 @@
-.field-capture-backdrop .tc2-capture-modal {
-  max-height: calc(100dvh - 24px);
-  color: #0f172a;
+.field-capture-modal .ui-dialog-body {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
-.field-capture-backdrop .tc2-capture-preview {
+.field-capture-modal .tc2-capture-preview {
   flex: 1;
   min-height: 0;
   overscroll-behavior: contain;
 }
-.field-capture-backdrop :is(.tc2-capture-header, .tc2-capture-footer) {
-  flex-shrink: 0;
+.field-capture-modal .field-capture-footer {
+  width: 100%;
+  padding: 0;
+  border-top: 0;
+}
+.field-capture-modal :is(.tc2-capture-share-menu, .field-capture-footer) button {
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 6px;
+  background: var(--gis-surface-soft, #f1f5f3);
+  color: var(--gis-text, #172c35);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.field-capture-modal .field-capture-footer .tc2-capture-share {
+  border-color: #059669;
+  background: #059669;
+  color: #ffffff;
+}
+.field-capture-modal .field-capture-footer .tc2-capture-download {
+  border-color: var(--gis-primary, #1c4e3a);
+  background: var(--gis-primary, #1c4e3a);
+  color: #ffffff;
 }
 @media (max-width: 760px), (max-height: 600px) {
-  .field-capture-backdrop {
-    padding: max(8px, env(safe-area-inset-bottom)) 8px;
-  }
-  .field-capture-backdrop .tc2-capture-modal {
-    overflow-y: auto;
-  }
-  .field-capture-backdrop :is(.tc2-capture-header, .tc2-capture-footer) {
-    padding: 10px;
-    gap: 8px;
-  }
-  .field-capture-backdrop .tc2-capture-header h3 {
-    font-size: 15px;
-  }
-  .field-capture-backdrop .tc2-capture-preview {
+  .field-capture-modal .tc2-capture-preview {
     padding: 8px;
-    flex-shrink: 0;
   }
-  .field-capture-backdrop .tc2-capture-preview img {
+  .field-capture-modal .tc2-capture-preview img {
     max-height: 45dvh;
   }
-  .field-capture-backdrop button {
+  .field-capture-modal :is(.tc2-capture-share-menu, .field-capture-footer) button {
     min-height: 44px;
   }
 }

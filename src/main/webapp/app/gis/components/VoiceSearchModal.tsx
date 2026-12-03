@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Edit3,
 } from 'lucide-react';
+import { ResponsiveDialog } from '../../shared/ui';
 
 interface VoiceSearchModalProps {
   isOpen: boolean;
@@ -236,214 +237,52 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
+  const handleClose = () => {
+    stopListening();
+    onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center gis-modal-scrim p-3 sm:p-4 animate-in fade-in duration-150">
-      <div className="gis-voice-dialog bg-white dark:bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
-                isListening ? 'bg-rose-600 text-white' : 'bg-[var(--gis-primary,#1c4e3a)] text-white'
-              }`}
-            >
-              <Mic className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[12px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 px-1.5 py-0.5 rounded flex items-center gap-1">
-                  <Radio className={`w-2.5 h-2.5 ${isListening ? 'animate-spin' : ''}`} />
-                  {isListening ? 'Đang lắng nghe (Tiếng Việt)' : 'Tìm kiếm giọng nói'}
-                </span>
-              </div>
-              <h3 className="gis-dialog-title text-sm font-bold text-white mt-0.5">Trợ lý giọng nói An ninh Địa bàn</h3>
-            </div>
-          </div>
-
+    <ResponsiveDialog
+      open={isOpen}
+      onClose={handleClose}
+      size="sm"
+      closeLabel="Đóng cửa sổ"
+      className="gis-voice-dialog"
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Mic
+            aria-hidden="true"
+            className={`w-4 h-4 shrink-0 ${isListening ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--gis-accent-text,#1c4e3a)]'}`}
+          />
+          <span>Trợ lý giọng nói An ninh Địa bàn</span>
+        </span>
+      }
+      subtitle={
+        <span className="inline-flex items-center gap-1.5">
+          <Radio
+            aria-hidden="true"
+            className={`w-3 h-3 ${isListening ? 'animate-spin text-rose-600 dark:text-rose-400' : 'text-[var(--gis-accent-text,#1c4e3a)]'}`}
+          />
+          <span>{isListening ? 'Đang lắng nghe (Tiếng Việt)' : 'Tìm kiếm giọng nói'}</span>
+        </span>
+      }
+      footer={
+        <div className="gis-voice-footer w-full flex items-center justify-between gap-2 flex-nowrap">
           <button
-            onClick={() => {
-              stopListening();
-              onClose();
-            }}
-            className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
-            title="Đóng cửa sổ"
+            type="button"
+            onClick={startListening}
+            className="px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] font-semibold rounded-lg text-xs whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px]"
           >
-            <X className="w-5 h-5" />
+            <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Nói lại</span>
           </button>
-        </div>
 
-        {/* Modal Body */}
-        <div className="gis-voice-body p-4 sm:p-6 space-y-4">
-          {/* Main Visualizer & Mic Button */}
-          <div className="flex flex-col items-center justify-center py-2 text-center">
-            <div className="relative mb-3">
-              <button
-                type="button"
-                id="btn-voice-toggle-listening"
-                onClick={isListening ? stopListening : startListening}
-                className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                  isListening
-                    ? 'bg-rose-600 text-white ring-4 ring-rose-300 dark:ring-rose-900'
-                    : 'bg-emerald-800 hover:bg-emerald-900 text-white'
-                }`}
-                title={isListening ? 'Nhấn để dừng nhận diện' : 'Nhấn vào để bắt đầu nói'}
-              >
-                {isListening ? <Mic className="w-9 h-9" /> : <MicOff className="w-9 h-9" />}
-              </button>
-            </div>
-
-            {/* Voice Status Text */}
-            <div className="space-y-1">
-              <h4 className="gis-voice-status text-sm font-semibold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5">
-                <Volume2 className={`w-3.5 h-3.5 ${isListening ? 'text-rose-500' : 'text-slate-400'}`} />
-                <span>
-                  {isListening
-                    ? 'Đang lắng nghe... Nói tên chủ hộ, số nhà, hoặc cơ sở'
-                    : transcript
-                      ? 'Đã ghi nhận nội dung tìm kiếm'
-                      : 'Bấm vào Micro tròn ở trên để bắt đầu nói'}
-                </span>
-              </h4>
-            </div>
-
-            {/* Editable Query Box with Realtime Voice Feedback */}
-            <div className="w-full mt-3">
-              <div className="relative">
-                <input
-                  type="text"
-                  value={transcript || interimText}
-                  onChange={e => {
-                    setTranscript(e.target.value);
-                    setInterimText('');
-                  }}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleApply(transcript || interimText);
-                    }
-                  }}
-                  placeholder="Nói vào micro hoặc gõ từ khóa tìm kiếm..."
-                  className="w-full pl-9 pr-10 py-2.5 text-sm sm:text-base font-semibold bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-700 focus:bg-white text-slate-900 dark:text-white placeholder-slate-400 text-center transition-colors"
-                />
-                <Edit3 className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                {(transcript || interimText) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTranscript('');
-                      setInterimText('');
-                    }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
-                    title="Xóa nhanh"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              {interimText && !transcript && (
-                <div className="text-[12px] text-emerald-700 dark:text-emerald-400 font-medium mt-1">
-                  Đang nhận dạng thời gian thực: "{interimText}"
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Error Message & Permission guidance */}
-          {errorMessage && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-xl text-amber-800 dark:text-amber-200 text-xs space-y-2">
-              <div className="flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
-                <div className="flex-1 leading-relaxed">{errorMessage}</div>
-              </div>
-              {isPermissionDenied && (
-                <div className="pt-1 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleOpenInNewTab}
-                    className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-md text-[12px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>Mở app ở Tab mới để cấp quyền Micro</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={startListening}
-                    className="px-2.5 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-200 rounded-md text-[12px] font-bold cursor-pointer transition-colors"
-                  >
-                    Thử lại
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Quick Tactical Keywords for 1-Tap on the Field */}
-          <div className="space-y-2 pt-1 border-t border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between text-[12px] font-bold text-slate-600 dark:text-slate-400">
-              <span className="flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                Từ khóa thực địa mẫu (nhấn để áp dụng ngay):
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_TACTICAL_KEYWORDS.map(item => {
-                const IconComponent = item.icon;
-                return (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => {
-                      setTranscript(item.label);
-                      handleApply(item.label);
-                    }}
-                    className="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-800 dark:hover:text-emerald-300 hover:border-emerald-300 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <IconComponent className="w-3 h-3 text-slate-400" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Actions */}
-        <div className="gis-voice-footer p-3 sm:p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={startListening}
-              className="px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer min-h-[38px]"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Nói lại</span>
-            </button>
-
-            {transcript && (
-              <button
-                type="button"
-                onClick={() => {
-                  setTranscript('');
-                  setInterimText('');
-                }}
-                className="px-2.5 py-2 text-slate-500 hover:text-rose-600 text-xs font-medium cursor-pointer"
-              >
-                Xóa chữ
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                stopListening();
-                onClose();
-              }}
-              className="px-3.5 py-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs font-bold cursor-pointer"
+              onClick={handleClose}
+              className="px-3 py-2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] text-xs font-semibold whitespace-nowrap cursor-pointer min-h-[40px]"
             >
               Đóng
             </button>
@@ -453,14 +292,152 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
               type="button"
               onClick={() => handleApply(transcript || interimText)}
               disabled={!transcript && !interimText}
-              className="px-5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-semibold rounded-xl text-sm transition-colors flex items-center gap-1.5 cursor-pointer min-h-[38px] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3.5 py-2 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold rounded-lg text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Check className="w-4 h-4" />
+              <Check aria-hidden="true" className="w-4 h-4" />
               <span>Áp dụng tìm kiếm</span>
             </button>
           </div>
         </div>
+      }
+    >
+      <div className="gis-voice-body space-y-4">
+        {/* Main Visualizer & Mic Button */}
+        <div className="flex flex-col items-center justify-center py-2 text-center">
+          <div className="relative mb-3">
+            <button
+              type="button"
+              id="btn-voice-toggle-listening"
+              onClick={isListening ? stopListening : startListening}
+              className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                isListening
+                  ? 'bg-rose-600 text-white ring-4 ring-rose-300 dark:ring-rose-900'
+                  : 'bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white'
+              }`}
+              title={isListening ? 'Nhấn để dừng nhận diện' : 'Nhấn vào để bắt đầu nói'}
+              aria-label={isListening ? 'Nhấn để dừng nhận diện' : 'Nhấn vào để bắt đầu nói'}
+            >
+              {isListening ? <Mic aria-hidden="true" className="w-9 h-9" /> : <MicOff aria-hidden="true" className="w-9 h-9" />}
+            </button>
+          </div>
+
+          {/* Voice Status Text */}
+          <div className="space-y-1">
+            <h4 className="gis-voice-status text-sm font-semibold text-[var(--gis-muted,#526170)] flex items-center justify-center gap-1.5">
+              <Volume2 aria-hidden="true" className={`w-3.5 h-3.5 ${isListening ? 'text-rose-500' : 'text-[var(--gis-muted,#526170)]'}`} />
+              <span>
+                {isListening
+                  ? 'Đang lắng nghe... Nói tên chủ hộ, số nhà, hoặc cơ sở'
+                  : transcript
+                    ? 'Đã ghi nhận nội dung tìm kiếm'
+                    : 'Bấm vào Micro tròn ở trên để bắt đầu nói'}
+              </span>
+            </h4>
+          </div>
+
+          {/* Editable Query Box with Realtime Voice Feedback */}
+          <div className="w-full mt-3">
+            <div className="relative">
+              <input
+                type="text"
+                aria-label="Từ khóa tìm kiếm bằng giọng nói"
+                value={transcript || interimText}
+                onChange={e => {
+                  setTranscript(e.target.value);
+                  setInterimText('');
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleApply(transcript || interimText);
+                  }
+                }}
+                placeholder="Nói vào micro hoặc gõ từ khóa tìm kiếm..."
+                className="w-full pl-9 pr-10 py-2.5 text-sm sm:text-base font-semibold bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] focus:bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] text-center transition-colors"
+              />
+              <Edit3 aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+              {(transcript || interimText) && (
+                <button
+                  type="button"
+                  aria-label="Xóa nhanh"
+                  onClick={() => {
+                    setTranscript('');
+                    setInterimText('');
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] p-1.5 cursor-pointer"
+                  title="Xóa nhanh"
+                >
+                  <X aria-hidden="true" className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            {interimText && !transcript && (
+              <div className="text-[12px] text-[var(--gis-accent-text,#1c4e3a)] font-medium mt-1">
+                Đang nhận dạng thời gian thực: "{interimText}"
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Error Message & Permission guidance */}
+        {errorMessage && (
+          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-lg text-amber-800 dark:text-amber-200 text-xs space-y-2">
+            <div className="flex items-start gap-2">
+              <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
+              <div className="flex-1 leading-relaxed">{errorMessage}</div>
+            </div>
+            {isPermissionDenied && (
+              <div className="pt-1 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleOpenInNewTab}
+                  className="px-2.5 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-md text-[12px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <ExternalLink aria-hidden="true" className="w-3 h-3" />
+                  <span>Mở app ở Tab mới để cấp quyền Micro</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={startListening}
+                  className="px-2.5 py-1.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-200 rounded-md text-[12px] font-bold cursor-pointer transition-colors"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Quick Tactical Keywords for 1-Tap on the Field */}
+        <div className="space-y-2 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
+          <div className="flex items-center justify-between text-[12px] font-bold text-[var(--gis-muted,#526170)]">
+            <span className="flex items-center gap-1">
+              <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-amber-500" />
+              Từ khóa thực địa mẫu (nhấn để áp dụng ngay):
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_TACTICAL_KEYWORDS.map(item => {
+              const IconComponent = item.icon;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setTranscript(item.label);
+                    handleApply(item.label);
+                  }}
+                  className="px-2.5 py-1.5 bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] hover:text-[var(--gis-on-selected,#153c2c)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-xs font-semibold text-[var(--gis-text,#172c35)] transition-colors flex items-center gap-1.5 cursor-pointer min-h-[36px]"
+                >
+                  <IconComponent aria-hidden="true" className="w-3 h-3 text-[var(--gis-muted,#526170)]" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 };

@@ -417,9 +417,13 @@ body.jhipster-shell kbd.ui-kbd {
   transition-property: background-color, border-color, color;
   transition-duration: 120ms;
 }
-.ui-dialog .ui-dialog-close:hover {
+.ui-dialog .ui-dialog-close:hover:not(:disabled) {
   background: var(--gis-surface-soft, #f1f5f3);
   color: var(--gis-text, #172c35);
+}
+.ui-dialog .ui-dialog-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .ui-dialog .ui-dialog-body {
   flex: 1 1 auto;
@@ -563,9 +567,13 @@ body.jhipster-shell kbd.ui-kbd {
   transition-property: background-color, border-color, color;
   transition-duration: 120ms;
 }
-.ui-drawer .ui-drawer-icon-btn:hover {
+.ui-drawer .ui-drawer-icon-btn:hover:not(:disabled) {
   background: var(--gis-surface-soft, #f1f5f3);
   color: var(--gis-text, #172c35);
+}
+.ui-drawer .ui-drawer-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .ui-drawer .ui-drawer-body {
   flex: 1 1 auto;

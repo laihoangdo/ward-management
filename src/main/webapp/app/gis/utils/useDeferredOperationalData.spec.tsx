@@ -71,3 +71,11 @@ it('does not apply a previous account/unmounted consumer response', async () => 
   expect(apply).not.toHaveBeenCalled();
   expect(loading).toHaveBeenCalledTimes(1);
 });
+
+it('forwards includeSecurityAlerts option to loadOperationalData', async () => {
+  vi.mocked(loadOperationalData).mockResolvedValue(results);
+  const apply = vi.fn();
+  const { result } = renderHook(() => useDeferredOperationalData(true, apply, vi.fn(), { includeSecurityAlerts: false }));
+  await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+  expect(loadOperationalData).toHaveBeenCalledWith({ includeSecurityAlerts: false });
+});

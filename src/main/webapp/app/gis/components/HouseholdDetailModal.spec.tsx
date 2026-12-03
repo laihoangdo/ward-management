@@ -50,8 +50,9 @@ describe('Household save feedback', () => {
     );
     expect(screen.queryByText('Chủ hộ', { exact: true })).toBeNull();
     expect(screen.getAllByText('Chưa xác minh').length).toBeGreaterThan(0);
-    expect(view.container.textContent).toContain('Chưa có tổ dân phố');
-    expect(view.container.textContent).not.toContain('Tổ 1');
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.textContent).toContain('Chưa có tổ dân phố');
+    expect(dialog.textContent).not.toContain('Tổ 1');
     view.unmount();
   });
   it('opens the exact GIS household in the roster menu from the full-record link', () => {
@@ -243,5 +244,33 @@ describe('Household save feedback', () => {
     expect((input as HTMLTextAreaElement).value).toBe('Unsaved inspection notes');
     expect(save).toHaveBeenCalledWith('1', 'Unsaved inspection notes');
     expect(screen.queryByText('Đã lưu ghi chú kiểm tra.')).toBeNull();
+  });
+
+  it('uses DetailDrawer in non-modal mode when presentation="drawer" and guards unsaved changes with DiscardChangesDialog', () => {
+    const close = vi.fn();
+    render(
+      <HouseholdDetailModal
+        presentation="drawer"
+        household={household}
+        currentUser={{ role: 'officer', subAdminPermissions: { canUpdateInspection: true } } as AppUser}
+        onClose={close}
+        onUpdateNotes={vi.fn()}
+      />,
+    );
+
+    const drawer = screen.getByRole('dialog');
+    expect(drawer.getAttribute('data-ui-overlay')).toBe('true');
+    expect(drawer.getAttribute('aria-modal')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa ghi chú' }));
+    fireEvent.change(screen.getByLabelText('Ghi chú kiểm tra thực địa'), { target: { value: 'Edited drawer notes' } });
+    expect(drawer.getAttribute('aria-modal')).toBe('true');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByRole('alertdialog')).toBeDefined();
+    expect(close).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
+    expect(close).toHaveBeenCalledOnce();
   });
 });

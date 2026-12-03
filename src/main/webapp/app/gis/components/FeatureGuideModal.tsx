@@ -18,6 +18,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { AppUser, DynamicMenuItemConfig, NavigationTab } from '../types';
+import { ResponsiveDialog } from '../../shared/ui';
 
 export interface MenuGuideEntry {
   id: NavigationTab;
@@ -458,8 +459,9 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    // Fallback for synthetic `window` keydown events; DOM Escape is handled by ResponsiveDialog via overlayStack.
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (!e.defaultPrevented && e.eventPhase === Event.AT_TARGET && e.key === 'Escape') {
         e.stopPropagation();
         onClose();
       }
@@ -468,190 +470,155 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const currentGuide = availableGuides.find(g => g.id === selectedId) ?? availableGuides[0];
   const CurrentIcon = GUIDE_ICON_MAP[currentGuide.id] || BookOpen;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="feature-guide-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center gis-modal-scrim p-2.5 sm:p-4 md:p-6"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100"
-        style={{ boxShadow: '0 12px 32px rgb(15 23 42 / 24%)' }} /* taste-skill-ignore: modal dialog thật */
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[var(--gis-primary,#1c4e3a)] text-white flex items-center justify-center shrink-0">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 id="feature-guide-modal-title" className="text-sm sm:text-base font-bold text-slate-900 dark:text-white m-0 truncate">
-                Cẩm nang hướng dẫn sử dụng các menu chức năng
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 m-0 truncate">
-                Chọn từng mục menu bên dưới để xem quy trình thao tác chuẩn dành cho Cán bộ quản lý địa bàn ({availableGuides.length} phân
-                hệ hiện có)
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng hướng dẫn sử dụng"
-            className="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Modal Body: Left menu list + Right detailed instructions */}
-        <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
-          {/* Left / Top Navigation List of all available menus */}
-          <aside
-            aria-label="Danh sách các menu hướng dẫn"
-            className="w-full md:w-72 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-2 sm:p-3 overflow-x-auto md:overflow-y-auto shrink-0 flex md:flex-col gap-1.5"
-          >
-            {availableGuides.map(guide => {
-              const Icon = GUIDE_ICON_MAP[guide.id] || HelpCircle;
-              const isSelected = guide.id === currentGuide.id;
-              const isCurrentScreen = guide.id === normalizedActiveTab;
-              return (
-                <button
-                  key={guide.id}
-                  type="button"
-                  onClick={() => setSelectedId(guide.id)}
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-left text-xs font-semibold shrink-0 md:w-full cursor-pointer border ${
-                    isSelected
-                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-white border-[var(--gis-primary,#1c4e3a)]'
-                      : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:bg-emerald-50/60 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-400'}`}
-                    />
-                    <span className="truncate">{guide.title}</span>
-                  </div>
-                  {isCurrentScreen && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[12px] font-bold shrink-0 ${
-                        isSelected
-                          ? 'bg-white/20 text-white'
-                          : 'bg-emerald-100 dark:bg-emerald-950 text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300'
-                      }`}
-                    >
-                      Đang mở
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </aside>
-
-          {/* Right Content Area */}
-          <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 space-y-5">
-            {/* Guide Banner */}
-            <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[12px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--gis-primary,#1c4e3a)] text-white">
-                    {currentGuide.group}
-                  </span>
-                  {currentGuide.id === normalizedActiveTab && (
-                    <span className="text-[12px] font-semibold text-emerald-800 dark:text-emerald-300">• Phân hệ bạn đang làm việc</span>
-                  )}
-                </div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
-                  <CurrentIcon className="w-5 h-5 text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-400 shrink-0" />
-                  <span>{currentGuide.title}</span>
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 m-0 leading-relaxed">{currentGuide.summary}</p>
-              </div>
-              {onNavigateTab && currentGuide.id !== normalizedActiveTab && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onNavigateTab(currentGuide.id);
-                    onClose();
-                  }}
-                  className="px-3.5 py-2 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center"
-                >
-                  <span>Mở phân hệ này</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Purpose */}
-            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-              <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">Mục đích nghiệp vụ</div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 m-0 leading-relaxed">{currentGuide.purpose}</p>
-            </div>
-
-            {/* Step-by-step instructions */}
-            <div className="space-y-2.5">
-              <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white m-0">Các bước thao tác & tính năng chính</h4>
-              <div className="grid grid-cols-1 gap-2.5">
-                {currentGuide.steps.map(step => (
-                  <div
-                    key={step.heading}
-                    className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40"
-                  >
-                    <div className="text-xs sm:text-sm font-bold text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 mb-1">
-                      {step.heading}
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 m-0 leading-relaxed">{step.detail}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Practical Tips */}
-            {currentGuide.tips.length > 0 && (
-              <div className="p-3.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
-                <div className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
-                  <span>Mẹo thao tác nhanh cho cán bộ</span>
-                </div>
-                <ul className="m-0 pl-5 space-y-1 text-xs text-amber-950 dark:text-amber-200">
-                  {currentGuide.tips.map(tip => (
-                    <li key={tip} className="leading-relaxed">
-                      {tip}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Modal Footer */}
-        <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-3 shrink-0">
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Nhấn phím{' '}
-            <kbd className="px-1.5 py-0.5 text-[12px] rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800">
-              Esc
-            </kbd>{' '}
-            hoặc bấm nút Đóng để quay lại màn hình làm việc
+    <ResponsiveDialog
+      open={isOpen}
+      onClose={onClose}
+      size="xl"
+      closeLabel="Đóng hướng dẫn sử dụng"
+      className="gis-guide-dialog"
+      title={
+        <span className="inline-flex items-center gap-2">
+          <BookOpen aria-hidden="true" className="w-5 h-5 shrink-0 text-[var(--gis-accent-text,#1c4e3a)]" />
+          <span>Cẩm nang hướng dẫn sử dụng các menu chức năng</span>
+        </span>
+      }
+      subtitle={`Chọn từng mục menu bên dưới để xem quy trình thao tác chuẩn dành cho Cán bộ quản lý địa bàn (${availableGuides.length} phân hệ hiện có)`}
+      footer={
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-[var(--gis-muted,#526170)]">
+            Nhấn phím <kbd className="ui-kbd">Esc</kbd> hoặc bấm nút Đóng để quay lại màn hình làm việc
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold cursor-pointer min-h-[40px]"
           >
             Đã hiểu, đóng hướng dẫn
           </button>
         </div>
+      }
+    >
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+        {/* Left / Top Navigation List of all available menus */}
+        <aside
+          aria-label="Danh sách các menu hướng dẫn"
+          className="w-full md:w-72 border-b md:border-b-0 md:border-r border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] p-2.5 md:p-3 overflow-x-auto md:overflow-y-auto shrink-0 flex flex-row md:flex-col flex-nowrap gap-1.5"
+        >
+          {availableGuides.map(guide => {
+            const Icon = GUIDE_ICON_MAP[guide.id] || HelpCircle;
+            const isSelected = guide.id === currentGuide.id;
+            const isCurrentScreen = guide.id === normalizedActiveTab;
+            return (
+              <button
+                key={guide.id}
+                type="button"
+                onClick={() => setSelectedId(guide.id)}
+                className={`inline-flex md:flex items-center justify-between gap-2 px-3 py-2 rounded-full md:rounded-lg text-left text-xs font-semibold whitespace-nowrap shrink-0 md:w-full min-h-[44px] md:min-h-[40px] cursor-pointer border ${
+                  isSelected
+                    ? 'bg-[var(--gis-primary,#1c4e3a)] text-white border-[var(--gis-primary,#1c4e3a)]'
+                    : 'bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Icon
+                    aria-hidden="true"
+                    className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-[var(--gis-accent-text,#1c4e3a)]'}`}
+                  />
+                  <span className="whitespace-nowrap md:truncate">{guide.title}</span>
+                </span>
+                {isCurrentScreen && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[12px] font-bold shrink-0 ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-on-selected,#153c2c)]'
+                    }`}
+                  >
+                    Đang mở
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </aside>
+
+        {/* Right Content Area */}
+        <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 space-y-5">
+          {/* Guide Banner */}
+          <div className="p-4 rounded-xl bg-[var(--gis-selected,#e8f1ec)] border border-[var(--gis-border,#dce3e6)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[12px] font-semibold px-2 py-0.5 rounded bg-[var(--gis-primary,#1c4e3a)] text-white">
+                  {currentGuide.group}
+                </span>
+                {currentGuide.id === normalizedActiveTab && (
+                  <span className="text-[12px] font-semibold text-[var(--gis-on-selected,#153c2c)]">• Phân hệ bạn đang làm việc</span>
+                )}
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-[var(--gis-text,#172c35)] m-0 flex items-center gap-2">
+                <CurrentIcon aria-hidden="true" className="w-5 h-5 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+                <span>{currentGuide.title}</span>
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--gis-text,#172c35)] m-0 leading-relaxed">{currentGuide.summary}</p>
+            </div>
+            {onNavigateTab && currentGuide.id !== normalizedActiveTab && (
+              <button
+                type="button"
+                onClick={() => {
+                  onNavigateTab(currentGuide.id);
+                  onClose();
+                }}
+                className="px-3.5 py-2 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center min-h-[40px]"
+              >
+                <span>Mở phân hệ này</span>
+                <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Purpose */}
+          <div className="p-3.5 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)]">
+            <div className="text-xs font-bold text-[var(--gis-text,#172c35)] mb-1">Mục đích nghiệp vụ</div>
+            <p className="text-xs sm:text-sm text-[var(--gis-muted,#526170)] m-0 leading-relaxed">{currentGuide.purpose}</p>
+          </div>
+
+          {/* Step-by-step instructions */}
+          <div className="space-y-2.5">
+            <h4 className="text-xs sm:text-sm font-bold text-[var(--gis-text,#172c35)] m-0">Các bước thao tác & tính năng chính</h4>
+            <div className="grid grid-cols-1 gap-2.5">
+              {currentGuide.steps.map(step => (
+                <div
+                  key={step.heading}
+                  className="p-3.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)]"
+                >
+                  <div className="text-xs sm:text-sm font-bold text-[var(--gis-accent-text,#1c4e3a)] mb-1">{step.heading}</div>
+                  <p className="text-xs sm:text-sm text-[var(--gis-muted,#526170)] m-0 leading-relaxed">{step.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Practical Tips */}
+          {currentGuide.tips.length > 0 && (
+            <div className="p-3.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
+              <div className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+                <CheckCircle2 aria-hidden="true" className="w-4 h-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <span>Mẹo thao tác nhanh cho cán bộ</span>
+              </div>
+              <ul className="m-0 pl-5 space-y-1 text-xs text-amber-950 dark:text-amber-200">
+                {currentGuide.tips.map(tip => (
+                  <li key={tip} className="leading-relaxed">
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 };
 

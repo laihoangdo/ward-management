@@ -14,8 +14,10 @@ export interface DetailDrawerProps {
   mode?: 'modal' | 'non-modal';
   collapsible?: boolean;
   collapsed?: boolean;
+  collapseDisabled?: boolean;
   onToggleCollapse?: () => void;
   preventClose?: boolean;
+  closeDisabled?: boolean;
   closeLabel?: string;
   portalContainer?: Element | null;
   className?: string;
@@ -34,8 +36,10 @@ export function DetailDrawer({
   mode = 'modal',
   collapsible = false,
   collapsed,
+  collapseDisabled = false,
   onToggleCollapse,
   preventClose = false,
+  closeDisabled = false,
   closeLabel,
   portalContainer,
   className,
@@ -106,6 +110,7 @@ export function DetailDrawer({
               <button
                 type="button"
                 className="ui-drawer-icon-btn"
+                disabled={collapseDisabled}
                 aria-expanded={!isCollapsed}
                 aria-controls={bodyId}
                 aria-label={isCollapsed ? 'Mở rộng' : 'Thu gọn'}
@@ -114,7 +119,13 @@ export function DetailDrawer({
                 {isCollapsed ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
               </button>
             )}
-            <button type="button" className="ui-drawer-icon-btn" aria-label={closeLabel || 'Đóng'} onClick={onClose}>
+            <button
+              type="button"
+              className="ui-drawer-icon-btn"
+              disabled={closeDisabled}
+              aria-label={closeLabel || 'Đóng'}
+              onClick={onClose}
+            >
               <X aria-hidden="true" size={20} />
             </button>
           </div>

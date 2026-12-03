@@ -41,6 +41,18 @@ describe('feature guide', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('renders Esc keycap with ui-kbd class inside a dialog', () => {
+    const onClose = vi.fn();
+    render(<FeatureGuideModal isOpen onClose={onClose} activeTab="overview" visibleMenus={DEFAULT_MENUS} />);
+    const dialog = screen.getByRole('dialog');
+    const kbd = dialog.querySelector('kbd');
+    expect(kbd).not.toBeNull();
+    expect(kbd?.textContent?.trim()).toBe('Esc');
+    expect(kbd?.classList.contains('ui-kbd')).toBe(true);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('shows a collapsible banner for the active menu', () => {
     const onOpen = vi.fn();
     render(<ActiveMenuGuideBanner activeTab="documents" onOpenFullGuide={onOpen} />);

@@ -1,12 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { DocumentRecord } from '../types';
 import { browseHouseholds } from '../services/householdBrowse';
 import { DocumentCommand, hcmToday } from '../services/documentLifecycle';
-import { useDialogFocus } from '../utils/useDialogFocus';
 import { DiscardChangesDialog } from './DiscardChangesDialog';
 import { useUnsavedPageGuard } from '../utils/useUnsavedPageGuard';
 import { FormCheckSummary, useFormCheck } from './useFormCheck';
+import { ResponsiveDialog } from '../../shared/ui';
 
 export function RenewDocumentDialog({
   document,
@@ -43,7 +43,7 @@ export function RenewDocumentDialog({
     if (dirty) setShowDiscard(true);
     else onClose();
   };
-  const ref = useDialogFocus(true, requestClose, saving);
+  const formId = useId();
   useEffect(() => {
     if (source.householdId) return;
     const controller = new AbortController();
@@ -101,38 +101,58 @@ export function RenewDocumentDialog({
       setSaving(false);
     }
   };
+  const dialogTitle = !document ? 'Đăng ký hồ sơ' : document.expiryOn ? 'Gia hạn hồ sơ' : 'Đối chiếu hồ sơ nguồn';
+
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="renew-document-title"
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center gis-modal-scrim p-4"
+    <ResponsiveDialog
+      open={true}
+      onClose={requestClose}
+      size="md"
+      title={dialogTitle}
+      preventClose={saving || showDiscard}
+      closeDisabled={saving}
+      footer={
+        <>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={requestClose}
+            className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] px-4 py-2 text-sm font-semibold min-h-[40px] cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            disabled={saving || !householdId || !reason.trim()}
+            className="rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] px-4 py-2 text-sm font-semibold text-white min-h-[40px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {action}
+          </button>
+        </>
+      }
     >
       <DiscardChangesDialog open={showDiscard} onContinue={() => setShowDiscard(false)} onDiscard={onClose} />
       <form
+        id={formId}
         noValidate
         onSubmit={renewCheck.guard(submit)}
         onChange={renewCheck.onFieldChange}
         aria-busy={saving}
-        className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white dark:bg-slate-900 p-5 shadow-xl space-y-4"
+        className="space-y-4"
       >
-        <h2 id="renew-document-title" className="text-lg font-bold">
-          {!document ? 'Đăng ký hồ sơ' : document.expiryOn ? 'Gia hạn hồ sơ' : 'Đối chiếu hồ sơ nguồn'}
-        </h2>
         <FormCheckSummary id="renew-document-form-errors" problems={renewCheck.problems} summaryRef={renewCheck.summaryRef} />
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-[var(--gis-muted,#526170)] m-0">
           Chỉ dùng cho hồ sơ có ngày hết hạn xác định. Không nhập ngày giả cho giấy tờ không thời hạn hoặc chưa biết hạn.
         </p>
         {document && (
-          <div className="rounded-lg border border-slate-200 p-3 text-sm">
+          <div className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] p-3 text-sm">
             <strong>{document.title}</strong>
             <p className="mb-1">
               {document.docCode} · {document.targetName}
             </p>
             <p className="mb-0">Hạn đã xác nhận: {document.expiryOn || 'Chưa đối chiếu'}</p>
-            {document.legacyExpiryDate && <p>Ngày nguyên văn nguồn: {document.legacyExpiryDate}</p>}
+            {document.legacyExpiryDate && <p className="mb-0">Ngày nguyên văn nguồn: {document.legacyExpiryDate}</p>}
           </div>
         )}
         <fieldset disabled={saving} className="space-y-3">
@@ -148,7 +168,7 @@ export function RenewDocumentDialog({
               </label>
             </>
           )}
-          <p className="text-sm">
+          <p className="text-sm m-0">
             Hộ đã chọn: <strong>{householdId ? `#${householdId}` : 'Chưa chọn'}</strong>. Không tự ghép theo tên nguồn.
           </p>
           {!source.householdId && (
@@ -166,7 +186,7 @@ export function RenewDocumentDialog({
                     type="button"
                     aria-pressed={householdId === h.id}
                     onClick={() => setHouseholdId(h.id)}
-                    className="block w-full rounded border p-2 text-left text-sm"
+                    className="block w-full rounded border border-[var(--gis-border,#dce3e6)] p-2 text-left text-sm cursor-pointer"
                   >
                     {householdId === h.id && <Check className="inline-block h-4 w-4 mr-1" aria-hidden="true" />}
                     {h.code} — {h.address}
@@ -211,33 +231,21 @@ export function RenewDocumentDialog({
           </label>
         </fieldset>
         {date && !source.expiryOn && date < hcmToday() && (
-          <p role="status" className="text-sm text-amber-700">
+          <p role="status" className="text-sm text-amber-700 dark:text-amber-300 m-0">
             Đang xác nhận một hồ sơ đã hết hạn, không phải gia hạn. Trạng thái sẽ được tính theo ngày này.
           </p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300 m-0">
             {error}
           </p>
         )}
         {saving && (
-          <p role="status" className="text-sm">
+          <p role="status" className="text-sm m-0">
             Đang xác nhận gia hạn…
           </p>
         )}
-        <div className="flex justify-end gap-2">
-          <button type="button" disabled={saving} onClick={requestClose} className="rounded-lg border px-4 py-2 text-sm">
-            Hủy
-          </button>
-          <button
-            type="submit"
-            disabled={saving || !householdId || !reason.trim()}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
-          >
-            {action}
-          </button>
-        </div>
       </form>
-    </div>
+    </ResponsiveDialog>
   );
 }

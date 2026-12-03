@@ -12,6 +12,7 @@ export interface ResponsiveDialogProps {
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   preventClose?: boolean;
+  closeDisabled?: boolean;
   closeLabel?: string;
   portalContainer?: Element | null;
   className?: string;
@@ -28,6 +29,7 @@ export function ResponsiveDialog({
   footer,
   size = 'md',
   preventClose = false,
+  closeDisabled = false,
   closeLabel,
   portalContainer,
   className,
@@ -80,7 +82,7 @@ export function ResponsiveDialog({
             {headerExtra !== undefined && headerExtra !== null && headerExtra !== false && (
               <div className="ui-dialog-header-extra">{headerExtra}</div>
             )}
-            <button type="button" className="ui-dialog-close" aria-label={closeLabel || 'Đóng'} onClick={onClose}>
+            <button type="button" className="ui-dialog-close" disabled={closeDisabled} aria-label={closeLabel || 'Đóng'} onClick={onClose}>
               <X aria-hidden="true" size={20} />
             </button>
           </div>

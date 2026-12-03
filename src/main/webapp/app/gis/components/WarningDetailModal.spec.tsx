@@ -1,7 +1,7 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AppUser, SecurityAlert } from '../types';
+import type { AppUser, HouseholdFacility, SecurityAlert } from '../types';
 import { addIpToBlacklist, resolveSecurityAlert } from '../services/authService';
 import { WarningDetailModal } from './WarningDetailModal';
 
@@ -17,16 +17,32 @@ const alert: SecurityAlert = {
   title: 'Synthetic test alert',
   details: 'Synthetic only',
   sourceIp: '192.0.2.1',
-  targetResource: 'test',
+  targetResource: 'test-db-resource',
   emailNotified: false,
   adminEmailTarget: 'test@example.invalid',
   resolved: false,
 };
-const user: AppUser = {
-  id: 'synthetic-officer',
-  username: 'test-officer',
-  fullName: 'Synthetic Officer',
-  role: 'officer',
+
+const warningHousehold = {
+  id: 'hh-warn-1',
+  code: 'HK-WARN-1',
+  ownerName: 'Chủ cơ sở thử nghiệm',
+  ownerPhone: '0909000001',
+  houseNumber: '12',
+  street: 'Phan Văn Hớn',
+  hamlet: 'Ấp Bắc Lân',
+  type: 'business',
+  businessName: 'Nhà trọ thử nghiệm',
+  status: 'warning',
+  licenseExpiry: '2026-12-30',
+  coordinates: [10.85, 106.6],
+} as unknown as HouseholdFacility;
+
+const makeUser = (role: AppUser['role']): AppUser => ({
+  id: `synthetic-${role}`,
+  username: `test-${role}`,
+  fullName: `Synthetic ${role}`,
+  role,
   rank: '',
   position: '',
   unit: '',
@@ -37,14 +53,17 @@ const user: AppUser = {
   assignedStreets: [],
   status: 'active',
   createdAt: '2026-10-11',
-};
+});
 
-function openModal(currentUser?: AppUser) {
+const superAdminUser = makeUser('superadmin');
+const officerUser = makeUser('officer');
+
+function openModal(currentUser?: AppUser, households: HouseholdFacility[] = [warningHousehold]) {
   return render(
     <WarningDetailModal
       isOpen
       onClose={vi.fn()}
-      households={[]}
+      households={households}
       onSelectHousehold={vi.fn()}
       securityAlerts={[alert]}
       currentUser={currentUser}
@@ -52,27 +71,38 @@ function openModal(currentUser?: AppUser) {
   );
 }
 
-describe('warning actions require actual user identity', () => {
+describe('WarningDetailModal role gating and security actions (Decision 3A)', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
-  it.each(['resolve', 'blacklist'])('does not send %s requests without a user', action => {
-    openModal();
-    fireEvent.click(screen.getByRole('button', { name: action === 'resolve' ? 'Đã xác minh & Xử lý xong' : /Thêm IP.*Blacklist/ }));
-    expect(resolveSecurityAlert).not.toHaveBeenCalled();
-    expect(addIpToBlacklist).not.toHaveBeenCalled();
-    expect(screen.getByText('Không xác định được người dùng. Vui lòng đăng nhập lại.')).toBeTruthy();
-  });
-
-  it('passes the supplied identity unchanged when resolving an alert', async () => {
+  it('keeps the Security & Database tab and full resolve/blacklist actions for superadmin', async () => {
     vi.mocked(resolveSecurityAlert).mockResolvedValue(undefined);
-    openModal(user);
+    vi.mocked(addIpToBlacklist).mockResolvedValue({
+      id: 'bl-1',
+      ipAddress: alert.sourceIp,
+      reason: 'test',
+      blockedAt: '2026-10-11',
+      blockedBy: 'superadmin',
+      status: 'blocked',
+      hitCount: 0,
+    });
+    openModal(superAdminUser);
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Cảnh báo an ninh & Database/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Cảnh báo giấy phép cơ sở/ })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Thêm IP.*Blacklist/ }));
+    await waitFor(() =>
+      expect(addIpToBlacklist).toHaveBeenCalledWith(alert.sourceIp, expect.any(String), superAdminUser, alert.id, expect.any(String)),
+    );
+
     fireEvent.click(screen.getByRole('button', { name: 'Đã xác minh & Xử lý xong' }));
-    await waitFor(() => expect(resolveSecurityAlert).toHaveBeenCalledWith(alert.id, user, expect.any(String)));
+    await waitFor(() => expect(resolveSecurityAlert).toHaveBeenCalledWith(alert.id, superAdminUser, expect.any(String)));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Đã xác minh & Xử lý xong' })).toBeNull());
   });
 
-  it('keeps an alert unresolved when the backend rejects the action', async () => {
+  it('keeps an alert unresolved for superadmin when the backend rejects the action', async () => {
     vi.mocked(resolveSecurityAlert).mockRejectedValue(new Error('Forbidden'));
     const onAlertResolved = vi.fn();
     render(
@@ -82,7 +112,7 @@ describe('warning actions require actual user identity', () => {
         households={[]}
         onSelectHousehold={vi.fn()}
         securityAlerts={[alert]}
-        currentUser={user}
+        currentUser={superAdminUser}
         onAlertResolved={onAlertResolved}
       />,
     );
@@ -92,10 +122,28 @@ describe('warning actions require actual user identity', () => {
     expect(screen.getByRole('button', { name: 'Đã xác minh & Xử lý xong' })).toBeTruthy();
   });
 
+  it.each<[string, AppUser | undefined]>([
+    ['officer', makeUser('officer')],
+    ['sub-admin', makeUser('sub-admin')],
+    ['admin', makeUser('admin')],
+    ['undefined', undefined],
+  ])('hides Security & Database tab, IP/DB fields and actions for %s and opens directly on household warnings', (_label, currentUser) => {
+    openModal(currentUser);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Cảnh báo an ninh & Database/ })).toBeNull();
+    expect(screen.queryByText(alert.sourceIp)).toBeNull();
+    expect(screen.queryByText(alert.targetResource)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Đã xác minh & Xử lý xong' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Thêm IP.*Blacklist/ })).toBeNull();
+
+    expect(screen.getByText('Nhà trọ thử nghiệm')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gửi nhắc hẹn' })).toBeTruthy();
+  });
+
   it('keeps the same hook order when a mounted modal opens and closes', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      const props = { onClose: vi.fn(), households: [], onSelectHousehold: vi.fn(), securityAlerts: [alert], currentUser: user };
+      const props = { onClose: vi.fn(), households: [], onSelectHousehold: vi.fn(), securityAlerts: [alert], currentUser: officerUser };
       const view = render(<WarningDetailModal {...props} isOpen={false} />);
       for (let cycle = 0; cycle < 2; cycle++) {
         view.rerender(<WarningDetailModal {...props} isOpen />);

@@ -37,3 +37,9 @@ it('offers copy/download fallback if native file sharing is unavailable', async 
   fireEvent.click(screen.getAllByRole('button', { name: 'Chia sẻ' })[0]);
   expect(await screen.findByText('Tải ảnh để gửi qua ứng dụng khác')).toBeTruthy();
 });
+
+it('renders exactly one Share button inside the dialog', () => {
+  render(<MapCapturePreview blob={new Blob(['png'], { type: 'image/png' })} onClose={vi.fn()} />);
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'Chia sẻ' })).toHaveLength(1);
+});

@@ -222,11 +222,13 @@ describe('ResponsiveDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(3);
 
     rerender(
-      <ResponsiveDialog open={true} onClose={onClose} title="Đang lưu" preventClose={true} closeLabel="Đóng biểu mẫu">
+      <ResponsiveDialog open={true} onClose={onClose} title="Đang lưu" preventClose={true} closeDisabled={true} closeLabel="Đóng biểu mẫu">
         <p>Đang xử lý</p>
       </ResponsiveDialog>,
     );
-    expect(screen.getByRole('button', { name: 'Đóng biểu mẫu' })).toBeTruthy();
+    const customClose = screen.getByRole('button', { name: 'Đóng biểu mẫu' }) as HTMLButtonElement;
+    expect(customClose).toBeTruthy();
+    expect(customClose.disabled).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(3);
@@ -391,6 +393,23 @@ describe('DetailDrawer', () => {
     expect(expandBtn.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Danh sách nhân khẩu')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mở hồ sơ đầy đủ' })).toBeNull();
+
+    rerender(
+      <DetailDrawer
+        open={true}
+        onClose={onClose}
+        title="Hồ sơ hộ dân"
+        closeLabel="Đóng hồ sơ"
+        closeDisabled={true}
+        collapsible={true}
+        collapseDisabled={true}
+        portalContainer={container}
+      >
+        <p>Danh sách nhân khẩu</p>
+      </DetailDrawer>,
+    );
+    expect((screen.getByRole('button', { name: 'Đóng hồ sơ' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Thu gọn/ }) as HTMLButtonElement).disabled).toBe(true);
 
     container.remove();
   });

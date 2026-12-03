@@ -41,4 +41,23 @@ describe('New household input', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
     expect(close).toHaveBeenCalledOnce();
   });
+
+  it('mounts inside ResponsiveDialog and opens DiscardChangesDialog on Escape when dirty', async () => {
+    const close = vi.fn();
+    await act(async () => {
+      render(<AddHouseholdModal isOpen onClose={close} onAddHousehold={vi.fn()} />);
+      await Promise.resolve();
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('data-ui-overlay')).toBe('true');
+
+    fireEvent.change(screen.getByPlaceholderText('Họ và tên...'), { target: { value: 'Chủ hộ thử' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    const discardDialog = screen.getByRole('alertdialog');
+    expect(discardDialog).toBeDefined();
+    expect(close).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document.activeElement ?? discardDialog, { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
 });

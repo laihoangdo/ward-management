@@ -1607,3 +1607,75 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
   }
   /* Without a picker or an action the second row simply stays empty. */
 }
+
+/* EntryDialog mounted via ResponsiveDialog portal outside .roster-page: self-contained .roster-* form styling. */
+.roster-entry-dialog {
+  --roster-surface: var(--gis-surface, #ffffff);
+  --roster-soft: var(--gis-surface-soft, #f1f5f3);
+  --roster-text: var(--gis-text, #172c35);
+  --roster-muted: var(--gis-muted, #526170);
+  --roster-border: var(--gis-border, #dce3e6);
+  --roster-primary: var(--gis-primary, #1c4e3a);
+  --roster-primary-hover: var(--gis-primary-hover, #153c2c);
+}
+.ui-dialog.roster-entry-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--roster-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ui-dialog.roster-entry-dialog :is(input, select, textarea) {
+  width: 100%;
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid var(--gis-control-border, var(--roster-border));
+  border-radius: 6px;
+  background: var(--roster-soft);
+  color: var(--roster-text);
+  font: inherit;
+  max-width: 100%;
+}
+.roster-entry-dialog textarea {
+  resize: vertical;
+}
+.roster-entry-dialog :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: #be123c;
+}
+.roster-entry-dialog .roster-error {
+  margin-bottom: 12px;
+  border-radius: 6px;
+}
+.roster-entry-dialog .roster-entry-actions {
+  margin: 0;
+  justify-content: flex-end;
+}
+.roster-entry-dialog .ui-dialog-foot button {
+  padding: 8px 14px;
+  min-height: 40px;
+  border: 1px solid var(--roster-border);
+  border-radius: 6px;
+  background: var(--roster-surface);
+  color: var(--roster-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.roster-entry-dialog .ui-dialog-foot button.roster-primary {
+  background: var(--roster-primary);
+  border-color: var(--roster-primary);
+  color: #ffffff;
+}
+.roster-entry-dialog .ui-dialog-foot button.roster-primary:hover:not(:disabled) {
+  background: var(--roster-primary-hover);
+}
+.roster-entry-dialog .ui-dialog-foot button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+html.dark .roster-entry-dialog .roster-error {
+  background: #3b1720;
+  color: #fecdd3;
+  border-color: #9f3545;
+}

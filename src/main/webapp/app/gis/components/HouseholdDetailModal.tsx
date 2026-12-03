@@ -1,10 +1,8 @@
 import { Link } from 'react-router';
 import { DiscardChangesDialog } from './DiscardChangesDialog';
 import { useUnsavedPageGuard } from '../utils/useUnsavedPageGuard';
-import { useDialogFocus } from '../utils/useDialogFocus';
 import React, { useState, useMemo, useEffect } from 'react';
 import axios from 'axios';
-import { createPortal } from 'react-dom';
 import {
   X,
   Phone,
@@ -20,10 +18,9 @@ import {
   ScanLine,
   Eye,
   EyeOff,
-  ChevronDown,
-  ChevronUp,
   Navigation,
 } from 'lucide-react';
+import { DetailDrawer } from '../../shared/ui';
 import { HouseholdFacility, InspectionPhoto, AppUser } from '../types';
 import { getHouseholdResidenceType, RESIDENCE_TYPE_CONFIG } from '../utils/residenceUtils';
 import { getEffectiveResidentsList } from '../utils/residentRosterUtils';
@@ -401,14 +398,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
   // The open photo is loaded once from the permission-checked endpoint, for both the large view and the download.
   const viewerImage = useInspectionImageUrl(selectedPhotoForView?.url);
 
-  const dialogRef = useDialogFocus(true, () => requestDiscard('close'), isSaving);
   // On the map the record is a side panel (bottom sheet on phones) that leaves the map usable: clicking another building
   // swaps the record. While an edit is unsaved or a save runs, the panel becomes modal again so nothing is lost by a stray click.
   const drawer = presentation === 'drawer';
   const locked = infoDirty || notesDirty || isSaving;
   const modal = !drawer || locked;
   const [collapsed, setCollapsed] = useState(false);
-  const showBody = !(drawer && collapsed);
   const residenceType = getHouseholdResidenceType(household);
   const residenceConfig = RESIDENCE_TYPE_CONFIG[residenceType];
   const phone = household.ownerPhone?.trim();
@@ -448,675 +443,635 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
     setEditForm(originalForm);
     setIsEditingInfo(true);
   };
-  const content = (
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal={modal ? 'true' : 'false'}
-      aria-label={`Hồ sơ ${household.code}`}
-      tabIndex={-1}
-      className={
-        drawer
-          ? `gis-household-dialog gis-household-drawer fixed inset-0 z-50 flex${locked ? ' is-locked' : ''}${collapsed ? ' is-collapsed' : ''}`
-          : 'gis-household-dialog fixed inset-0 z-50 flex items-center justify-center gis-modal-scrim p-3 sm:p-4 overflow-y-auto'
+
+  return (
+    <DetailDrawer
+      open={true}
+      onClose={() => requestDiscard('close')}
+      title={title}
+      subtitle={
+        <span className="gis-hh-meta">
+          <span>{[household.hamlet || 'Chưa có địa bàn', household.neighborhoodGroup].filter(Boolean).join(' · ')}</span>
+          <span className="gis-hh-code" title={`Mã hồ sơ: ${household.code}`}>
+            {household.code}
+          </span>
+        </span>
+      }
+      badge={
+        <div className="gis-hh-badges">
+          <span
+            className={`text-[12px] px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1 ${residenceConfig.badgeBg} ${residenceConfig.badgeText} border ${residenceConfig.badgeBorder}`}
+          >
+            <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${residenceConfig.dotBg}`}></span>
+            {residenceType}
+          </span>
+          {household.alley && <span className={ALLEY_BADGE_CLASS}>{household.alley}</span>}
+          {household.status === 'warning' && <span className="gis-hh-chip is-warning">Cần kiểm tra</span>}
+          {household.type === 'special_monitoring' && <span className="gis-hh-chip is-danger">Diện theo dõi</span>}
+        </div>
+      }
+      mode={modal ? 'modal' : 'non-modal'}
+      collapsible={drawer}
+      collapsed={drawer && collapsed}
+      collapseDisabled={locked}
+      onToggleCollapse={() => setCollapsed(value => !value)}
+      preventClose={isSaving || showDiscard}
+      closeDisabled={isSaving}
+      closeLabel="Đóng hồ sơ"
+      portalContainer={document.fullscreenElement || document.body}
+      className={`gis-hh-panel${drawer ? ' gis-hh-panel--drawer' : ''}${locked ? ' is-locked' : ''}`}
+      footer={
+        !drawer ? (
+          <button type="button" className="gis-hh-btn" disabled={isSaving} onClick={() => requestDiscard('close')}>
+            Đóng cửa sổ
+          </button>
+        ) : undefined
       }
     >
-      <div
-        className={`gis-hh-panel${drawer ? '' : ' w-full max-w-2xl rounded-xl sm:rounded-2xl shadow-2xl my-auto max-h-[92vh] animate-in fade-in zoom-in-95 duration-150'}`}
-      >
-        <div className="gis-hh-head">
-          <div className="gis-hh-heading">
-            {/* Area first, only the parts on file; the long record code is shortened and shown in full on hover. */}
-            <p className="gis-hh-meta">
-              <span>{[household.hamlet || 'Chưa có địa bàn', household.neighborhoodGroup].filter(Boolean).join(' · ')}</span>
-              <span className="gis-hh-code" title={`Mã hồ sơ: ${household.code}`}>
-                {household.code}
-              </span>
-            </p>
-            <h2 className="gis-dialog-title gis-hh-title">{title}</h2>
-            <div className="gis-hh-badges">
-              <span
-                className={`text-[12px] px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1 ${residenceConfig.badgeBg} ${residenceConfig.badgeText} border ${residenceConfig.badgeBorder}`}
-              >
-                <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${residenceConfig.dotBg}`}></span>
-                {residenceType}
-              </span>
-              {household.alley && <span className={ALLEY_BADGE_CLASS}>{household.alley}</span>}
-              {household.status === 'warning' && <span className="gis-hh-chip is-warning">Cần kiểm tra</span>}
-              {household.type === 'special_monitoring' && <span className="gis-hh-chip is-danger">Diện theo dõi</span>}
-            </div>
-          </div>
-          <div className="gis-hh-head-actions">
-            {drawer && (
+      <DiscardChangesDialog open={showDiscard} onContinue={() => setShowDiscard(false)} onDiscard={confirmDiscard} />
+      <div id={bodyId} className="gis-hh-main">
+        <div className="gis-hh-toolbar">
+          {unified && (
+            <Link
+              className="gis-hh-btn is-primary gis-hh-primary"
+              title="Chỉnh sửa, nguồn dữ liệu và lịch sử thay đổi"
+              to={`/dashboard?tab=households&legacyHousehold=${encodeURIComponent(household.id)}`}
+              onClick={event => {
+                if (onOpenRoster && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                  event.preventDefault();
+                  onOpenRoster(household, false);
+                }
+              }}
+            >
+              <FileText aria-hidden="true" className="w-4 h-4" />
+              <span>Mở hồ sơ đầy đủ</span>
+            </Link>
+          )}
+          <div className="gis-hh-actions" role="group" aria-label="Thao tác với hộ">
+            <button
+              type="button"
+              className={`gis-hh-action${isEditingInfo ? ' is-active' : ''}`}
+              aria-label={isEditingInfo ? 'Hủy chỉnh sửa' : 'Chỉnh sửa thông tin hộ'}
+              disabled={isSaving || rosterLoading || !canInspect}
+              onClick={() => void toggleEditInfo()}
+            >
+              <Edit3 aria-hidden="true" className="w-4 h-4" />
+              <span>{isEditingInfo ? 'Hủy sửa' : 'Chỉnh sửa'}</span>
+            </button>
+            {onNavigate && (
               <button
                 type="button"
-                className="gis-hh-icon-btn"
-                disabled={locked}
-                aria-expanded={!collapsed}
-                aria-controls={bodyId}
-                aria-label={collapsed ? 'Mở rộng hồ sơ' : 'Thu gọn hồ sơ'}
-                title={collapsed ? 'Mở rộng hồ sơ' : 'Thu gọn để xem bản đồ'}
-                onClick={() => setCollapsed(value => !value)}
+                className="gis-hh-action"
+                disabled={isSaving || locked}
+                title="Chỉ đường từ vị trí của bạn tới hộ này trên bản đồ"
+                onClick={() => onNavigate(household)}
               >
-                {collapsed ? <ChevronUp aria-hidden="true" className="w-5 h-5" /> : <ChevronDown aria-hidden="true" className="w-5 h-5" />}
+                <Navigation aria-hidden="true" className="w-4 h-4" />
+                <span>Chỉ đường</span>
               </button>
             )}
             <button
               type="button"
-              className="gis-hh-icon-btn"
-              disabled={isSaving}
-              aria-label="Đóng hồ sơ"
-              title="Đóng hồ sơ"
-              onClick={() => requestDiscard('close')}
+              id="btn-trigger-inspection-camera"
+              className="gis-hh-action"
+              disabled={isSaving || !canInspect}
+              onClick={handleTriggerCamera}
+              title="Bật camera chụp ảnh hiện trạng"
             >
-              <X aria-hidden="true" className="w-5 h-5" />
+              <Camera aria-hidden="true" className="w-4 h-4" />
+              <span>Chụp ảnh</span>
             </button>
+            <button
+              type="button"
+              id="btn-open-ocr-header"
+              className="gis-hh-action"
+              disabled={isSaving || !canScan}
+              onClick={handleTriggerOcr}
+              title="Quét OCR căn cước công dân"
+            >
+              <ScanLine aria-hidden="true" className="w-4 h-4" />
+              <span>Quét OCR</span>
+            </button>
+            {/* No number on file: no empty "Gọi ()" link that dials nothing. */}
+            {phone && (
+              <a className="gis-hh-action" href={`tel:${phone}`}>
+                <Phone aria-hidden="true" className="w-4 h-4" />
+                <span>Gọi</span>
+              </a>
+            )}
+            {!unified && (
+              <button
+                type="button"
+                className="gis-hh-action is-danger"
+                title="Dữ liệu thật được giữ lịch sử; không xóa cứng"
+                disabled={isSaving}
+                onClick={() => {
+                  if (infoDirty || notesDirty) {
+                    setSaveError('Lưu hoặc bỏ nội dung đang chỉnh sửa trước khi xóa hồ sơ.');
+                    return;
+                  }
+                  handleDeleteHouseholdClick();
+                }}
+              >
+                <Trash2 aria-hidden="true" className="w-4 h-4" />
+                <span>Xóa hộ</span>
+              </button>
+            )}
           </div>
         </div>
+        {(unified || !canInspect || !canScan) && (
+          <p className="gis-hh-note">
+            {unified ? 'Vị trí tạm; thông tin hộ và nhân khẩu cần đối chiếu nguồn. ' : ''}
+            {!canInspect ? 'Bạn chưa được cấp quyền chỉnh sửa hoặc ghi nhận kiểm tra. ' : ''}
+            {!canScan ? 'Bạn chưa được cấp quyền quét OCR.' : ''}
+          </p>
+        )}
+        <nav aria-label="Mục hồ sơ hộ dân" className="gis-record-sections gis-hh-tabs">
+          {[
+            ['household-info', 'Thông tin', ''],
+            ['household-residents', 'Nhân khẩu', String(effectiveResidents.length)],
+            ['household-photos', 'Ảnh kiểm tra', household.inspectionPhotosError ? '' : String(photos.length)],
+            ['household-notes', 'Ghi chú', ''],
+          ].map(([id, label, count]) => (
+            <button type="button" key={id} className="gis-hh-tab" onClick={() => jumpTo(id)}>
+              {label}
+              {count && <span className="gis-hh-count">{count}</span>}
+            </button>
+          ))}
+        </nav>
 
-        <DiscardChangesDialog open={showDiscard} onContinue={() => setShowDiscard(false)} onDiscard={confirmDiscard} />
-        {showBody && (
-          <div id={bodyId} className="gis-hh-main">
-            <div className="gis-hh-toolbar">
-              {unified && (
-                <Link
-                  className="gis-hh-btn is-primary gis-hh-primary"
-                  title="Chỉnh sửa, nguồn dữ liệu và lịch sử thay đổi"
-                  to={`/dashboard?tab=households&legacyHousehold=${encodeURIComponent(household.id)}`}
-                  onClick={event => {
-                    if (onOpenRoster && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-                      event.preventDefault();
-                      onOpenRoster(household, false);
-                    }
+        <div className="gis-hh-body">
+          {saveError && (
+            <p role="alert" className="gis-hh-alert is-error">
+              {saveError}
+            </p>
+          )}
+          {isSaving && (
+            <p role="status" className="gis-hh-note">
+              Đang lưu hồ sơ…
+            </p>
+          )}
+          {savedAlert && (
+            <p role="status" className="gis-hh-alert is-success">
+              <CheckCircle2 aria-hidden="true" className="w-4 h-4 shrink-0" />
+              <span>{savedAlert}</span>
+            </p>
+          )}
+
+          <section id="household-info" tabIndex={-1} className="gis-hh-section">
+            <h3 id="household-info-title" className="gis-item-title gis-hh-section-title">
+              {isEditingInfo ? 'Chỉnh sửa thông tin hộ dân' : 'Thông tin hộ'}
+            </h3>
+            {isEditingInfo && unified ? (
+              roster && (
+                <RosterHouseholdInlineEdit
+                  household={roster}
+                  hamletId={household.hamletId}
+                  onDirtyChange={setRosterDirty}
+                  onCancel={() => requestDiscard('info')}
+                  onSaved={updated => {
+                    setRoster(updated);
+                    setRosterDirty(false);
+                    setIsEditingInfo(false);
+                    setSavedAlert('Đã cập nhật thông tin hộ.');
+                    setTimeout(() => setSavedAlert(null), 3000);
+                    void reloadHousehold();
                   }}
-                >
-                  <FileText aria-hidden="true" className="w-4 h-4" />
-                  <span>Mở hồ sơ đầy đủ</span>
-                </Link>
-              )}
-              <div className="gis-hh-actions" role="group" aria-label="Thao tác với hộ">
-                <button
-                  type="button"
-                  className={`gis-hh-action${isEditingInfo ? ' is-active' : ''}`}
-                  aria-label={isEditingInfo ? 'Hủy chỉnh sửa' : 'Chỉnh sửa thông tin hộ'}
-                  disabled={isSaving || rosterLoading || !canInspect}
-                  onClick={() => void toggleEditInfo()}
-                >
-                  <Edit3 aria-hidden="true" className="w-4 h-4" />
-                  <span>{isEditingInfo ? 'Hủy sửa' : 'Chỉnh sửa'}</span>
-                </button>
-                {onNavigate && (
+                />
+              )
+            ) : isEditingInfo ? (
+              <div className="gis-hh-form space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-1">
+                      Chủ hộ / Đại diện:
+                    </label>
+                    <input
+                      disabled={isSaving}
+                      id="household-edit-field-1"
+                      type="text"
+                      value={editForm.ownerName}
+                      onChange={e => setEditForm({ ...editForm, ownerName: e.target.value })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-2">
+                      Số điện thoại liên lạc:
+                    </label>
+                    <input
+                      disabled={isSaving}
+                      id="household-edit-field-2"
+                      type="text"
+                      value={editForm.ownerPhone}
+                      onChange={e => setEditForm({ ...editForm, ownerPhone: e.target.value })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-mono font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-3">
+                      Số nhà:
+                    </label>
+                    <input
+                      disabled={isSaving}
+                      id="household-edit-field-3"
+                      type="text"
+                      value={editForm.houseNumber}
+                      onChange={e => setEditForm({ ...editForm, houseNumber: e.target.value })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-4">
+                      Tuyến đường:
+                    </label>
+                    <select
+                      disabled={isSaving}
+                      id="household-edit-field-4"
+                      value={editForm.street}
+                      onChange={e => setEditForm({ ...editForm, street: e.target.value })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    >
+                      <option value="">Chưa xác định tuyến đường</option>
+                      {editForm.street && !BADIEM_STREETS.includes(editForm.street) && (
+                        <option value={editForm.street}>{editForm.street}</option>
+                      )}
+                      {BADIEM_STREETS.map(st => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-5">
+                      Ấp trực thuộc (51 ấp sau sáp nhập):
+                    </label>
+                    <select
+                      disabled={isSaving}
+                      id="household-edit-field-5"
+                      value={editForm.hamlet}
+                      onChange={e => {
+                        const selectedFullName = e.target.value;
+                        const matched = BADIEM_51_HAMLETS.find(h => h.fullName === selectedFullName);
+                        setEditForm({
+                          ...editForm,
+                          hamlet: selectedFullName,
+                          hamletId: matched?.id || editForm.hamletId,
+                        });
+                      }}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    >
+                      <option value="">Chưa xác định ấp</option>
+                      {editForm.hamlet && !BADIEM_51_HAMLETS.some(h => h.fullName === editForm.hamlet) && (
+                        <option value={editForm.hamlet}>{editForm.hamlet}</option>
+                      )}
+                      {BADIEM_51_HAMLETS.map(h => (
+                        <option key={h.id} value={h.fullName}>
+                          {h.fullName} ({h.group})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-6">
+                      Tổ dân phố / Tổ nhân dân:
+                    </label>
+                    <input
+                      disabled={isSaving}
+                      id="household-edit-field-6"
+                      type="text"
+                      value={editForm.neighborhoodGroup}
+                      onChange={e => setEditForm({ ...editForm, neighborhoodGroup: e.target.value })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-7">
+                      Loại hình cơ sở:
+                    </label>
+                    <select
+                      disabled={isSaving}
+                      id="household-edit-field-7"
+                      value={editForm.type}
+                      onChange={e => setEditForm({ ...editForm, type: e.target.value as any })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    >
+                      <option value="household">Hộ dân cư (Nhà ở gia đình)</option>
+                      <option value="business">Hộ kinh doanh / Cơ sở có ĐK</option>
+                      <option value="special_monitoring">Diện theo dõi trọng điểm ANTT</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-8">
+                      Tình trạng ANTT & PCCC:
+                    </label>
+                    <select
+                      disabled={isSaving}
+                      id="household-edit-field-8"
+                      value={editForm.status}
+                      onChange={e => setEditForm({ ...editForm, status: e.target.value as any })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    >
+                      <option value="normal">Bình thường (Hợp lệ)</option>
+                      <option value="warning">Cảnh báo (Hết hạn / Cần kiểm tra)</option>
+                      <option value="alert">Trọng điểm (Chú ý ANTT)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-9">
+                      Tổng nhân khẩu cư trú:
+                    </label>
+                    <input
+                      disabled={isSaving}
+                      id="household-edit-field-9"
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={editForm.residentsCount}
+                      onChange={e => setEditForm({ ...editForm, residentsCount: Number(e.target.value) })}
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-10">
+                      Cảnh báo / Nhắc nhở nghiệp vụ:
+                    </label>
+                    <input
+                      disabled={isSaving}
+                      id="household-edit-field-10"
+                      type="text"
+                      value={editForm.warningMessage}
+                      onChange={e => setEditForm({ ...editForm, warningMessage: e.target.value })}
+                      placeholder="VD: Cần gia hạn tạm trú..."
+                      className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
                   <button
-                    type="button"
-                    className="gis-hh-action"
-                    disabled={isSaving || locked}
-                    title="Chỉ đường từ vị trí của bạn tới hộ này trên bản đồ"
-                    onClick={() => onNavigate(household)}
-                  >
-                    <Navigation aria-hidden="true" className="w-4 h-4" />
-                    <span>Chỉ đường</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  id="btn-trigger-inspection-camera"
-                  className="gis-hh-action"
-                  disabled={isSaving || !canInspect}
-                  onClick={handleTriggerCamera}
-                  title="Bật camera chụp ảnh hiện trạng"
-                >
-                  <Camera aria-hidden="true" className="w-4 h-4" />
-                  <span>Chụp ảnh</span>
-                </button>
-                <button
-                  type="button"
-                  id="btn-open-ocr-header"
-                  className="gis-hh-action"
-                  disabled={isSaving || !canScan}
-                  onClick={handleTriggerOcr}
-                  title="Quét OCR căn cước công dân"
-                >
-                  <ScanLine aria-hidden="true" className="w-4 h-4" />
-                  <span>Quét OCR</span>
-                </button>
-                {/* No number on file: no empty "Gọi ()" link that dials nothing. */}
-                {phone && (
-                  <a className="gis-hh-action" href={`tel:${phone}`}>
-                    <Phone aria-hidden="true" className="w-4 h-4" />
-                    <span>Gọi</span>
-                  </a>
-                )}
-                {!unified && (
-                  <button
-                    type="button"
-                    className="gis-hh-action is-danger"
-                    title="Dữ liệu thật được giữ lịch sử; không xóa cứng"
                     disabled={isSaving}
-                    onClick={() => {
-                      if (infoDirty || notesDirty) {
-                        setSaveError('Lưu hoặc bỏ nội dung đang chỉnh sửa trước khi xóa hồ sơ.');
-                        return;
-                      }
-                      handleDeleteHouseholdClick();
-                    }}
+                    onClick={() => requestDiscard('info')}
+                    className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-bold transition-colors cursor-pointer"
                   >
-                    <Trash2 aria-hidden="true" className="w-4 h-4" />
-                    <span>Xóa hộ</span>
+                    Hủy
                   </button>
-                )}
+                  <button
+                    onClick={handleSaveInfo}
+                    disabled={isSaving}
+                    className="px-4 py-1.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Lưu thông tin</span>
+                  </button>
+                </div>
               </div>
+            ) : (
+              <dl className="gis-hh-facts">
+                <div>
+                  <dt>Chủ hộ / Quản lý</dt>
+                  <dd>{household.ownerName || 'Chưa cập nhật'}</dd>
+                </div>
+                {phone && (
+                  <div>
+                    <dt>Số điện thoại</dt>
+                    <dd className="tabular-nums">{phone}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Loại hình</dt>
+                  <dd>{typeLabel}</dd>
+                </div>
+                {household.businessCategory && (
+                  <div>
+                    <dt>Ngành nghề</dt>
+                    <dd>{household.businessCategory}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Tổ dân phố</dt>
+                  <dd>{household.neighborhoodGroup || 'Chưa có tổ dân phố'}</dd>
+                </div>
+                <div>
+                  <dt>Vị trí</dt>
+                  <dd className="tabular-nums">
+                    {household.coordinatesEstimated
+                      ? 'Vị trí tạm, chưa xác minh'
+                      : `${household.coordinates[0].toFixed(5)}, ${household.coordinates[1].toFixed(5)}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Mã nội bộ</dt>
+                  <dd className="tabular-nums">{household.id}</dd>
+                </div>
+              </dl>
+            )}
+
+            {household.status === 'warning' && (
+              <div className="gis-hh-alert is-warning">
+                <AlertTriangle aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  <strong>Cảnh báo giấy phép sắp hết hạn</strong>
+                  <div>
+                    {household.warningMessage || 'Cần kiểm tra định kỳ an toàn PCCC và tạm trú.'}{' '}
+                    {household.licenseExpiry && `· Hạn chót: ${household.licenseExpiry}`}
+                  </div>
+                </div>
+              </div>
+            )}
+            {household.type === 'special_monitoring' && (
+              <div className="gis-hh-alert is-danger">
+                <AlertOctagon aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
+                <div>
+                  <strong>Đối tượng trong diện quản lý nghiệp vụ ANTT</strong>
+                  <div>{household.warningMessage || 'Hồ sơ thuộc diện theo dõi chuyên sâu của CSKV.'}</div>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section id="household-residents" tabIndex={-1} className="gis-hh-section">
+            <div className="gis-hh-section-head">
+              <h3 id="household-residents-title" className="gis-item-title gis-hh-section-title">
+                Nhân khẩu cư trú
+              </h3>
+              <span className="gis-hh-subtle tabular-nums">
+                {effectiveResidents.length} người · {maleCount} nam, {femaleCount} nữ
+              </span>
             </div>
-            {(unified || !canInspect || !canScan) && (
-              <p className="gis-hh-note">
-                {unified ? 'Vị trí tạm; thông tin hộ và nhân khẩu cần đối chiếu nguồn. ' : ''}
-                {!canInspect ? 'Bạn chưa được cấp quyền chỉnh sửa hoặc ghi nhận kiểm tra. ' : ''}
-                {!canScan ? 'Bạn chưa được cấp quyền quét OCR.' : ''}
+            {effectiveResidents.length === 0 ? (
+              <p className="gis-hh-empty">Chưa có danh sách nhân khẩu từ cơ sở dữ liệu. Không tự tạo nhân khẩu từ số liệu tổng hợp.</p>
+            ) : (
+              <ul className="gis-hh-people">
+                {effectiveResidents.map((r, idx) => {
+                  const isDecrypted = showCccdMap[r.id];
+                  const displayedCccd = isDecrypted ? decryptedCccds[r.id] : r.idCardNumber || 'Chưa có dữ liệu';
+                  const head = r.relationship === 'Chủ hộ';
+                  return (
+                    <li key={r.id || idx}>
+                      <div className="gis-hh-person-name">
+                        <span>{r.fullName}</span>
+                        {head && <span className="gis-hh-chip">Chủ hộ</span>}
+                      </div>
+                      <div className="gis-hh-person-meta">
+                        {[
+                          head ? '' : r.relationship || 'Chưa xác minh',
+                          r.birthYear ? `Sinh ${r.birthYear}` : 'Chưa có năm sinh',
+                          r.gender,
+                          r.residenceType || 'Chưa xác minh',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                      <div className="gis-hh-person-id">
+                        <span>
+                          CCCD: <span className="tabular-nums">{displayedCccd}</span>
+                        </span>
+                        {canReveal && r.idCardNumber && (
+                          <button
+                            type="button"
+                            className="gis-hh-link-btn"
+                            onClick={() => revealCccd(r.id)}
+                            disabled={isDecryptingId === r.id}
+                            aria-label={isDecrypted ? `Ẩn số CCCD của ${r.fullName}` : `Xem số CCCD đầy đủ của ${r.fullName} (ghi nhật ký)`}
+                            title={isDecrypted ? 'Ẩn số CCCD' : 'Xem số CCCD đầy đủ (ghi nhật ký)'}
+                          >
+                            {isDecrypted ? (
+                              <EyeOff aria-hidden="true" className="w-4 h-4" />
+                            ) : (
+                              <Eye aria-hidden="true" className="w-4 h-4" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section id="household-photos" tabIndex={-1} className="gis-hh-section">
+            <div className="gis-hh-section-head">
+              <h3 id="household-photos-title" className="gis-item-title gis-hh-section-title">
+                Ảnh hiện trạng
+              </h3>
+              <span className="gis-hh-subtle">{household.inspectionPhotosError ? 'Chưa tải đầy đủ' : `${photos.length} ảnh`}</span>
+            </div>
+            {household.inspectionPhotosError && (
+              <p role="alert" className="gis-hh-alert is-warning">
+                {household.inspectionPhotosError}
               </p>
             )}
-            <nav aria-label="Mục hồ sơ hộ dân" className="gis-record-sections gis-hh-tabs">
-              {[
-                ['household-info', 'Thông tin', ''],
-                ['household-residents', 'Nhân khẩu', String(effectiveResidents.length)],
-                ['household-photos', 'Ảnh kiểm tra', household.inspectionPhotosError ? '' : String(photos.length)],
-                ['household-notes', 'Ghi chú', ''],
-              ].map(([id, label, count]) => (
-                <button type="button" key={id} className="gis-hh-tab" onClick={() => jumpTo(id)}>
-                  {label}
-                  {count && <span className="gis-hh-count">{count}</span>}
-                </button>
-              ))}
-            </nav>
+            {photos.length > 0 ? (
+              <div className="gis-hh-photos">
+                {photos.map(photo => (
+                  <div
+                    key={photo.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Xem ảnh lớn"
+                    onClick={() => setSelectedPhotoForView(photo)}
+                    onKeyDown={event => {
+                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        setSelectedPhotoForView(photo);
+                      }
+                    }}
+                    className="group relative rounded-lg overflow-hidden border border-slate-200 bg-white aspect-4/3 cursor-pointer"
+                  >
+                    <InspectionImage src={photo.url} alt={photo.caption || 'Ảnh hiện trạng'} className="w-full h-full object-cover" />
+                    <div className={PHOTO_SCRIM_CLASS}>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={e => handleDeletePhoto(photo.id, e)}
+                          disabled={isSaving || isDeletingPhotoId === photo.id}
+                          className="p-1.5 rounded-md bg-rose-600/90 text-white hover:bg-rose-600 transition-colors"
+                          title="Xóa ảnh này"
+                          aria-label="Xóa ảnh này"
+                        >
+                          <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div>
+                        <div className="text-[12px] font-semibold text-white truncate">{photo.caption}</div>
+                        <div className="text-[12px] text-slate-200 tabular-nums">{photo.timestamp}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="gis-hh-empty">
+                <ImageIcon aria-hidden="true" className="w-4 h-4 shrink-0" />
+                <span>
+                  {household.inspectionPhotosError
+                    ? 'Danh sách ảnh chưa tải được.'
+                    : 'Chưa có ảnh kiểm tra. Dùng “Chụp ảnh” để lưu minh chứng số nhà, bảng hiệu hoặc an toàn PCCC.'}
+                </span>
+              </p>
+            )}
+          </section>
 
-            <div className="gis-hh-body">
-              {saveError && (
-                <p role="alert" className="gis-hh-alert is-error">
-                  {saveError}
-                </p>
-              )}
-              {isSaving && (
-                <p role="status" className="gis-hh-note">
-                  Đang lưu hồ sơ…
-                </p>
-              )}
-              {savedAlert && (
-                <p role="status" className="gis-hh-alert is-success">
-                  <CheckCircle2 aria-hidden="true" className="w-4 h-4 shrink-0" />
-                  <span>{savedAlert}</span>
-                </p>
-              )}
-
-              <section id="household-info" tabIndex={-1} className="gis-hh-section">
-                <h3 id="household-info-title" className="gis-item-title gis-hh-section-title">
-                  {isEditingInfo ? 'Chỉnh sửa thông tin hộ dân' : 'Thông tin hộ'}
+          <section id="household-notes" tabIndex={-1} className="gis-hh-section">
+            <div className="gis-hh-section-head">
+              <div>
+                <h3 id="household-notes-title" className="gis-item-title gis-hh-section-title">
+                  Ghi chú kiểm tra thực địa
                 </h3>
-                {isEditingInfo && unified ? (
-                  roster && (
-                    <RosterHouseholdInlineEdit
-                      household={roster}
-                      hamletId={household.hamletId}
-                      onDirtyChange={setRosterDirty}
-                      onCancel={() => requestDiscard('info')}
-                      onSaved={updated => {
-                        setRoster(updated);
-                        setRosterDirty(false);
-                        setIsEditingInfo(false);
-                        setSavedAlert('Đã cập nhật thông tin hộ.');
-                        setTimeout(() => setSavedAlert(null), 3000);
-                        void reloadHousehold();
-                      }}
-                    />
-                  )
-                ) : isEditingInfo ? (
-                  <div className="gis-hh-form space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-1">
-                          Chủ hộ / Đại diện:
-                        </label>
-                        <input
-                          disabled={isSaving}
-                          id="household-edit-field-1"
-                          type="text"
-                          value={editForm.ownerName}
-                          onChange={e => setEditForm({ ...editForm, ownerName: e.target.value })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-2">
-                          Số điện thoại liên lạc:
-                        </label>
-                        <input
-                          disabled={isSaving}
-                          id="household-edit-field-2"
-                          type="text"
-                          value={editForm.ownerPhone}
-                          onChange={e => setEditForm({ ...editForm, ownerPhone: e.target.value })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-mono font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-3">
-                          Số nhà:
-                        </label>
-                        <input
-                          disabled={isSaving}
-                          id="household-edit-field-3"
-                          type="text"
-                          value={editForm.houseNumber}
-                          onChange={e => setEditForm({ ...editForm, houseNumber: e.target.value })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-4">
-                          Tuyến đường:
-                        </label>
-                        <select
-                          disabled={isSaving}
-                          id="household-edit-field-4"
-                          value={editForm.street}
-                          onChange={e => setEditForm({ ...editForm, street: e.target.value })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        >
-                          <option value="">Chưa xác định tuyến đường</option>
-                          {editForm.street && !BADIEM_STREETS.includes(editForm.street) && (
-                            <option value={editForm.street}>{editForm.street}</option>
-                          )}
-                          {BADIEM_STREETS.map(st => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-5">
-                          Ấp trực thuộc (51 ấp sau sáp nhập):
-                        </label>
-                        <select
-                          disabled={isSaving}
-                          id="household-edit-field-5"
-                          value={editForm.hamlet}
-                          onChange={e => {
-                            const selectedFullName = e.target.value;
-                            const matched = BADIEM_51_HAMLETS.find(h => h.fullName === selectedFullName);
-                            setEditForm({
-                              ...editForm,
-                              hamlet: selectedFullName,
-                              hamletId: matched?.id || editForm.hamletId,
-                            });
-                          }}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        >
-                          <option value="">Chưa xác định ấp</option>
-                          {editForm.hamlet && !BADIEM_51_HAMLETS.some(h => h.fullName === editForm.hamlet) && (
-                            <option value={editForm.hamlet}>{editForm.hamlet}</option>
-                          )}
-                          {BADIEM_51_HAMLETS.map(h => (
-                            <option key={h.id} value={h.fullName}>
-                              {h.fullName} ({h.group})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-6">
-                          Tổ dân phố / Tổ nhân dân:
-                        </label>
-                        <input
-                          disabled={isSaving}
-                          id="household-edit-field-6"
-                          type="text"
-                          value={editForm.neighborhoodGroup}
-                          onChange={e => setEditForm({ ...editForm, neighborhoodGroup: e.target.value })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-7">
-                          Loại hình cơ sở:
-                        </label>
-                        <select
-                          disabled={isSaving}
-                          id="household-edit-field-7"
-                          value={editForm.type}
-                          onChange={e => setEditForm({ ...editForm, type: e.target.value as any })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        >
-                          <option value="household">Hộ dân cư (Nhà ở gia đình)</option>
-                          <option value="business">Hộ kinh doanh / Cơ sở có ĐK</option>
-                          <option value="special_monitoring">Diện theo dõi trọng điểm ANTT</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-8">
-                          Tình trạng ANTT & PCCC:
-                        </label>
-                        <select
-                          disabled={isSaving}
-                          id="household-edit-field-8"
-                          value={editForm.status}
-                          onChange={e => setEditForm({ ...editForm, status: e.target.value as any })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        >
-                          <option value="normal">Bình thường (Hợp lệ)</option>
-                          <option value="warning">Cảnh báo (Hết hạn / Cần kiểm tra)</option>
-                          <option value="alert">Trọng điểm (Chú ý ANTT)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-9">
-                          Tổng nhân khẩu cư trú:
-                        </label>
-                        <input
-                          disabled={isSaving}
-                          id="household-edit-field-9"
-                          type="number"
-                          min={0}
-                          step={1}
-                          value={editForm.residentsCount}
-                          onChange={e => setEditForm({ ...editForm, residentsCount: Number(e.target.value) })}
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[12px] font-bold text-slate-700 mb-1" htmlFor="household-edit-field-10">
-                          Cảnh báo / Nhắc nhở nghiệp vụ:
-                        </label>
-                        <input
-                          disabled={isSaving}
-                          id="household-edit-field-10"
-                          type="text"
-                          value={editForm.warningMessage}
-                          onChange={e => setEditForm({ ...editForm, warningMessage: e.target.value })}
-                          placeholder="VD: Cần gia hạn tạm trú..."
-                          className="w-full p-2 bg-white rounded-lg border border-slate-300 text-xs font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                      <button
-                        disabled={isSaving}
-                        onClick={() => requestDiscard('info')}
-                        className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs font-bold transition-colors cursor-pointer"
-                      >
-                        Hủy
-                      </button>
-                      <button
-                        onClick={handleSaveInfo}
-                        disabled={isSaving}
-                        className="px-4 py-1.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
-                      >
-                        <Save className="w-3.5 h-3.5" />
-                        <span>Lưu thông tin</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <dl className="gis-hh-facts">
-                    <div>
-                      <dt>Chủ hộ / Quản lý</dt>
-                      <dd>{household.ownerName || 'Chưa cập nhật'}</dd>
-                    </div>
-                    {phone && (
-                      <div>
-                        <dt>Số điện thoại</dt>
-                        <dd className="tabular-nums">{phone}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>Loại hình</dt>
-                      <dd>{typeLabel}</dd>
-                    </div>
-                    {household.businessCategory && (
-                      <div>
-                        <dt>Ngành nghề</dt>
-                        <dd>{household.businessCategory}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>Tổ dân phố</dt>
-                      <dd>{household.neighborhoodGroup || 'Chưa có tổ dân phố'}</dd>
-                    </div>
-                    <div>
-                      <dt>Vị trí</dt>
-                      <dd className="tabular-nums">
-                        {household.coordinatesEstimated
-                          ? 'Vị trí tạm, chưa xác minh'
-                          : `${household.coordinates[0].toFixed(5)}, ${household.coordinates[1].toFixed(5)}`}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Mã nội bộ</dt>
-                      <dd className="tabular-nums">{household.id}</dd>
-                    </div>
-                  </dl>
-                )}
-
-                {household.status === 'warning' && (
-                  <div className="gis-hh-alert is-warning">
-                    <AlertTriangle aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div>
-                      <strong>Cảnh báo giấy phép sắp hết hạn</strong>
-                      <div>
-                        {household.warningMessage || 'Cần kiểm tra định kỳ an toàn PCCC và tạm trú.'}{' '}
-                        {household.licenseExpiry && `· Hạn chót: ${household.licenseExpiry}`}
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {household.type === 'special_monitoring' && (
-                  <div className="gis-hh-alert is-danger">
-                    <AlertOctagon aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div>
-                      <strong>Đối tượng trong diện quản lý nghiệp vụ ANTT</strong>
-                      <div>{household.warningMessage || 'Hồ sơ thuộc diện theo dõi chuyên sâu của CSKV.'}</div>
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              <section id="household-residents" tabIndex={-1} className="gis-hh-section">
-                <div className="gis-hh-section-head">
-                  <h3 id="household-residents-title" className="gis-item-title gis-hh-section-title">
-                    Nhân khẩu cư trú
-                  </h3>
-                  <span className="gis-hh-subtle tabular-nums">
-                    {effectiveResidents.length} người · {maleCount} nam, {femaleCount} nữ
-                  </span>
+                <div className="gis-hh-subtle">
+                  Cập nhật lần cuối: {(roster ? roster.last_checked_date : household.lastCheckedDate) || 'chưa có'} · CSKV:{' '}
+                  {(roster ? roster.officer_in_charge : household.officerInCharge) || currentUser?.fullName || 'CSKV Phụ trách'}
                 </div>
-                {effectiveResidents.length === 0 ? (
-                  <p className="gis-hh-empty">Chưa có danh sách nhân khẩu từ cơ sở dữ liệu. Không tự tạo nhân khẩu từ số liệu tổng hợp.</p>
-                ) : (
-                  <ul className="gis-hh-people">
-                    {effectiveResidents.map((r, idx) => {
-                      const isDecrypted = showCccdMap[r.id];
-                      const displayedCccd = isDecrypted ? decryptedCccds[r.id] : r.idCardNumber || 'Chưa có dữ liệu';
-                      const head = r.relationship === 'Chủ hộ';
-                      return (
-                        <li key={r.id || idx}>
-                          <div className="gis-hh-person-name">
-                            <span>{r.fullName}</span>
-                            {head && <span className="gis-hh-chip">Chủ hộ</span>}
-                          </div>
-                          <div className="gis-hh-person-meta">
-                            {[
-                              head ? '' : r.relationship || 'Chưa xác minh',
-                              r.birthYear ? `Sinh ${r.birthYear}` : 'Chưa có năm sinh',
-                              r.gender,
-                              r.residenceType || 'Chưa xác minh',
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </div>
-                          <div className="gis-hh-person-id">
-                            <span>
-                              CCCD: <span className="tabular-nums">{displayedCccd}</span>
-                            </span>
-                            {canReveal && r.idCardNumber && (
-                              <button
-                                type="button"
-                                className="gis-hh-link-btn"
-                                onClick={() => revealCccd(r.id)}
-                                disabled={isDecryptingId === r.id}
-                                aria-label={
-                                  isDecrypted ? `Ẩn số CCCD của ${r.fullName}` : `Xem số CCCD đầy đủ của ${r.fullName} (ghi nhật ký)`
-                                }
-                                title={isDecrypted ? 'Ẩn số CCCD' : 'Xem số CCCD đầy đủ (ghi nhật ký)'}
-                              >
-                                {isDecrypted ? (
-                                  <EyeOff aria-hidden="true" className="w-4 h-4" />
-                                ) : (
-                                  <Eye aria-hidden="true" className="w-4 h-4" />
-                                )}
-                              </button>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-
-              <section id="household-photos" tabIndex={-1} className="gis-hh-section">
-                <div className="gis-hh-section-head">
-                  <h3 id="household-photos-title" className="gis-item-title gis-hh-section-title">
-                    Ảnh hiện trạng
-                  </h3>
-                  <span className="gis-hh-subtle">{household.inspectionPhotosError ? 'Chưa tải đầy đủ' : `${photos.length} ảnh`}</span>
-                </div>
-                {household.inspectionPhotosError && (
-                  <p role="alert" className="gis-hh-alert is-warning">
-                    {household.inspectionPhotosError}
-                  </p>
-                )}
-                {photos.length > 0 ? (
-                  <div className="gis-hh-photos">
-                    {photos.map(photo => (
-                      <div
-                        key={photo.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label="Xem ảnh lớn"
-                        onClick={() => setSelectedPhotoForView(photo)}
-                        onKeyDown={event => {
-                          if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                            event.preventDefault();
-                            setSelectedPhotoForView(photo);
-                          }
-                        }}
-                        className="group relative rounded-lg overflow-hidden border border-slate-200 bg-white aspect-4/3 cursor-pointer"
-                      >
-                        <InspectionImage src={photo.url} alt={photo.caption || 'Ảnh hiện trạng'} className="w-full h-full object-cover" />
-                        <div className={PHOTO_SCRIM_CLASS}>
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              onClick={e => handleDeletePhoto(photo.id, e)}
-                              disabled={isSaving || isDeletingPhotoId === photo.id}
-                              className="p-1.5 rounded-md bg-rose-600/90 text-white hover:bg-rose-600 transition-colors"
-                              title="Xóa ảnh này"
-                              aria-label="Xóa ảnh này"
-                            >
-                              <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                          <div>
-                            <div className="text-[12px] font-semibold text-white truncate">{photo.caption}</div>
-                            <div className="text-[12px] text-slate-200 tabular-nums">{photo.timestamp}</div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="gis-hh-empty">
-                    <ImageIcon aria-hidden="true" className="w-4 h-4 shrink-0" />
-                    <span>
-                      {household.inspectionPhotosError
-                        ? 'Danh sách ảnh chưa tải được.'
-                        : 'Chưa có ảnh kiểm tra. Dùng “Chụp ảnh” để lưu minh chứng số nhà, bảng hiệu hoặc an toàn PCCC.'}
-                    </span>
-                  </p>
-                )}
-              </section>
-
-              <section id="household-notes" tabIndex={-1} className="gis-hh-section">
-                <div className="gis-hh-section-head">
-                  <div>
-                    <h3 id="household-notes-title" className="gis-item-title gis-hh-section-title">
-                      Ghi chú kiểm tra thực địa
-                    </h3>
-                    <div className="gis-hh-subtle">
-                      Cập nhật lần cuối: {(roster ? roster.last_checked_date : household.lastCheckedDate) || 'chưa có'} · CSKV:{' '}
-                      {(roster ? roster.officer_in_charge : household.officerInCharge) || currentUser?.fullName || 'CSKV Phụ trách'}
-                    </div>
-                  </div>
-                  {!isEditingNotes && (
-                    <button
-                      type="button"
-                      className="gis-hh-btn is-quiet"
-                      disabled={isSaving || !canInspect}
-                      onClick={handleTriggerEditNotes}
-                    >
-                      <Edit3 aria-hidden="true" className="w-4 h-4" />
-                      <span>Sửa ghi chú</span>
-                    </button>
-                  )}
-                </div>
-
-                {isEditingNotes ? (
-                  <div className="space-y-2">
-                    <textarea
-                      disabled={isSaving}
-                      aria-label="Ghi chú kiểm tra thực địa"
-                      value={notesText}
-                      onChange={e => setNotesText(e.target.value)}
-                      rows={3}
-                      maxLength={2000}
-                      className="w-full p-2.5 bg-white rounded-lg border border-slate-300 text-sm leading-relaxed outline-none"
-                      placeholder="Nhập kết quả kiểm tra ANTT, PCCC hoặc di biến động nhân khẩu..."
-                    />
-                    <div className="flex justify-end gap-2">
-                      <button type="button" className="gis-hh-btn" disabled={isSaving} onClick={() => requestDiscard('notes')}>
-                        Hủy
-                      </button>
-                      <button type="button" className="gis-hh-btn is-primary" onClick={handleSaveNotes} disabled={isSaving}>
-                        <Save aria-hidden="true" className="w-4 h-4" />
-                        <span>Lưu ghi chú</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : currentNotes ? (
-                  <p className="gis-hh-notes">{currentNotes}</p>
-                ) : (
-                  <p className="gis-hh-empty">Chưa có ghi chú kiểm tra nào.</p>
-                )}
-              </section>
+              </div>
+              {!isEditingNotes && (
+                <button type="button" className="gis-hh-btn is-quiet" disabled={isSaving || !canInspect} onClick={handleTriggerEditNotes}>
+                  <Edit3 aria-hidden="true" className="w-4 h-4" />
+                  <span>Sửa ghi chú</span>
+                </button>
+              )}
             </div>
-          </div>
-        )}
 
-        {/* The centred dialog keeps a footer close button; the map panel closes from its header. */}
-        {!drawer && (
-          <div className="gis-hh-footer">
-            <button type="button" className="gis-hh-btn" disabled={isSaving} onClick={() => requestDiscard('close')}>
-              Đóng cửa sổ
-            </button>
-          </div>
-        )}
+            {isEditingNotes ? (
+              <div className="space-y-2">
+                <textarea
+                  disabled={isSaving}
+                  aria-label="Ghi chú kiểm tra thực địa"
+                  value={notesText}
+                  onChange={e => setNotesText(e.target.value)}
+                  rows={3}
+                  maxLength={2000}
+                  className="w-full p-2.5 bg-white rounded-lg border border-slate-300 text-sm leading-relaxed outline-none"
+                  placeholder="Nhập kết quả kiểm tra ANTT, PCCC hoặc di biến động nhân khẩu..."
+                />
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="gis-hh-btn" disabled={isSaving} onClick={() => requestDiscard('notes')}>
+                    Hủy
+                  </button>
+                  <button type="button" className="gis-hh-btn is-primary" onClick={handleSaveNotes} disabled={isSaving}>
+                    <Save aria-hidden="true" className="w-4 h-4" />
+                    <span>Lưu ghi chú</span>
+                  </button>
+                </div>
+              </div>
+            ) : currentNotes ? (
+              <p className="gis-hh-notes">{currentNotes}</p>
+            ) : (
+              <p className="gis-hh-empty">Chưa có ghi chú kiểm tra nào.</p>
+            )}
+          </section>
+        </div>
       </div>
 
       {/* INSPECTION CAMERA MODAL */}
@@ -1211,7 +1166,6 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
           </div>
         </div>
       )}
-    </div>
+    </DetailDrawer>
   );
-  return document.fullscreenElement ? createPortal(content, document.fullscreenElement) : content;
 };

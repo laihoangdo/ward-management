@@ -1,3 +1,4 @@
+import type { SecurityAlert } from '../types';
 import {
   fetchCompleteHouseholdsFromBackend,
   fetchAllDocumentRecords,
@@ -5,13 +6,18 @@ import {
   fetchSecurityAlertsFromBackend,
 } from '../services/householdApiService';
 
+export interface LoadOperationalDataOptions {
+  includeSecurityAlerts?: boolean;
+}
+
 /** Each dataset succeeds or fails independently; an empty successful response is valid. */
-export function loadOperationalData() {
+export function loadOperationalData(options: LoadOperationalDataOptions = {}) {
+  const { includeSecurityAlerts = true } = options;
   return Promise.allSettled([
     fetchCompleteHouseholdsFromBackend(),
     fetchAllDocumentRecords(1000),
     fetchPatrolLogsFromBackend(200),
-    fetchSecurityAlertsFromBackend(100),
+    includeSecurityAlerts ? fetchSecurityAlertsFromBackend(100) : Promise.resolve<SecurityAlert[]>([]),
   ] as const);
 }
 

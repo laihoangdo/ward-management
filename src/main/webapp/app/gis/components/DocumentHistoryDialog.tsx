@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { DocumentRecord } from '../types';
 import { documentHistory, DocumentHistoryEntry } from '../services/documentLifecycle';
-import { useDialogFocus } from '../utils/useDialogFocus';
+import { ResponsiveDialog } from '../../shared/ui';
 
 export function DocumentHistoryDialog({ document, onClose }: { document: DocumentRecord; onClose: () => void }) {
-  const ref = useDialogFocus(true, onClose, false);
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<DocumentHistoryEntry[]>([]);
   const [error, setError] = useState('');
@@ -27,49 +26,77 @@ export function DocumentHistoryDialog({ document, onClose }: { document: Documen
     return () => controller.abort();
   }, [document.id, page]);
   return (
-    <div
-      ref={ref}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="document-history-title"
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center gis-modal-scrim p-4"
-    >
-      <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-xl bg-white dark:bg-slate-900 p-5 space-y-3">
-        <h2 id="document-history-title" className="text-lg font-bold">
-          Lịch sử hồ sơ — {document.docCode}
-        </h2>
-        {loading && <p role="status">Đang tải lịch sử…</p>}
-        {error && <p role="alert">{error}</p>}
-        {!loading && !error && rows.length === 0 && <p>Chưa có thao tác xác nhận/gia hạn. Dữ liệu nguồn cũ chưa được đối chiếu.</p>}
-        {rows.map(row => (
-          <article key={row.id} className="rounded border p-3 text-sm space-y-1">
-            <strong>{{ REGISTER: 'Đăng ký', CONFIRM: 'Xác nhận nguồn', RENEW: 'Gia hạn' }[row.operation]}</strong>
-            <p>
-              {row.previous_expiry || 'Chưa xác nhận'} → {row.expiry_on}
-            </p>
-            <p>
-              Số giấy tờ: {row.document_number || 'Chưa ghi nhận'} · Cơ quan cấp: {row.issuing_authority || 'Chưa ghi nhận'}
-            </p>
-            <p>
-              Cán bộ: {row.actor} · {row.recorded_at}
-            </p>
-            <p>Lý do: {row.reason}</p>
-          </article>
-        ))}
-        <div className="flex justify-between gap-2">
-          <button type="button" disabled={loading || page === 0} onClick={() => setPage(p => p - 1)}>
-            Trang trước
-          </button>
-          <span>Trang {page + 1}</span>
-          <button type="button" disabled={loading || rows.length < 50} onClick={() => setPage(p => p + 1)}>
-            Trang sau
-          </button>
-          <button type="button" onClick={onClose} className="rounded border px-3 py-2">
+    <ResponsiveDialog
+      open={true}
+      onClose={onClose}
+      size="lg"
+      title={`Lịch sử hồ sơ — ${document.docCode}`}
+      footer={
+        <div className="w-full flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs">
+            <button
+              type="button"
+              disabled={loading || page === 0}
+              onClick={() => setPage(p => p - 1)}
+              className="px-3 py-1.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] font-semibold min-h-[40px] cursor-pointer disabled:opacity-50"
+            >
+              Trang trước
+            </button>
+            <span className="tabular-nums text-[var(--gis-muted,#526170)] font-semibold">Trang {page + 1}</span>
+            <button
+              type="button"
+              disabled={loading || rows.length < 50}
+              onClick={() => setPage(p => p + 1)}
+              className="px-3 py-1.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] font-semibold min-h-[40px] cursor-pointer disabled:opacity-50"
+            >
+              Trang sau
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] px-4 py-2 text-xs font-semibold min-h-[40px] cursor-pointer"
+          >
             Đóng
           </button>
         </div>
+      }
+    >
+      <div className="space-y-3">
+        {loading && (
+          <p role="status" className="text-sm text-[var(--gis-muted,#526170)] m-0">
+            Đang tải lịch sử…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300 m-0">
+            {error}
+          </p>
+        )}
+        {!loading && !error && rows.length === 0 && (
+          <p className="text-sm text-[var(--gis-muted,#526170)] m-0">
+            Chưa có thao tác xác nhận/gia hạn. Dữ liệu nguồn cũ chưa được đối chiếu.
+          </p>
+        )}
+        {rows.map(row => (
+          <article
+            key={row.id}
+            className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] p-3 text-sm space-y-1"
+          >
+            <strong>{{ REGISTER: 'Đăng ký', CONFIRM: 'Xác nhận nguồn', RENEW: 'Gia hạn' }[row.operation]}</strong>
+            <p className="m-0">
+              {row.previous_expiry || 'Chưa xác nhận'} → {row.expiry_on}
+            </p>
+            <p className="m-0">
+              Số giấy tờ: {row.document_number || 'Chưa ghi nhận'} · Cơ quan cấp: {row.issuing_authority || 'Chưa ghi nhận'}
+            </p>
+            <p className="m-0">
+              Cán bộ: {row.actor} · {row.recorded_at}
+            </p>
+            <p className="m-0">Lý do: {row.reason}</p>
+          </article>
+        ))}
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 }

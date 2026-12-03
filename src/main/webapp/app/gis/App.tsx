@@ -959,6 +959,8 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
     }
   };
 
+  const canViewSecurityAlerts = currentUser.role === 'superadmin';
+
   const applyOperationalData = (results: Awaited<ReturnType<typeof loadOperationalData>>) => {
     const [householdResult, documentResult, logResult, alertResult] = results;
     if (householdResult.status === 'fulfilled') {
@@ -967,7 +969,11 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
     }
     if (documentResult.status === 'fulfilled') setDocuments(documentResult.value);
     if (logResult.status === 'fulfilled') setAuditLogs(logResult.value);
-    if (alertResult.status === 'fulfilled') setSecurityAlerts(alertResult.value);
+    if (canViewSecurityAlerts && alertResult.status === 'fulfilled') {
+      setSecurityAlerts(alertResult.value);
+    } else if (!canViewSecurityAlerts) {
+      setSecurityAlerts([]);
+    }
     const failed = results.flatMap((result, index) => (result.status === 'rejected' ? [OPERATIONAL_DATA_LABELS[index]] : []));
     setDataErrors(failed);
     if (!failed.length) setLastUpdated(new Date());
@@ -976,7 +982,9 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
 
   // Overview/list use bounded APIs. Other existing screens still require complete data.
   const needsFullData = !['overview', 'households', 'residents'].includes(activeTab) || isWarningModalOpen;
-  const { load: ensureFullData } = useDeferredOperationalData(needsFullData, applyOperationalData, setIsLoading);
+  const { load: ensureFullData } = useDeferredOperationalData(needsFullData, applyOperationalData, setIsLoading, {
+    includeSecurityAlerts: canViewSecurityAlerts,
+  });
   const warningCount = hasCompleteHouseholds ? households.filter(h => h.status === 'warning').length : (overviewScope?.warnings ?? 0);
 
   useEffect(() => {
@@ -1569,7 +1577,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
         onClose={() => setIsWarningModalOpen(false)}
         households={households}
         onSelectHousehold={openHousehold}
-        securityAlerts={securityAlerts}
+        securityAlerts={canViewSecurityAlerts ? securityAlerts : []}
         currentUser={currentUser}
         onAlertResolved={alertId => {
           showToast(`Đã hoàn tất xử lý cảnh báo ${alertId} và tạo Audit Log thành công.`);
