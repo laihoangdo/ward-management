@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { FileSpreadsheet, Printer, X } from 'lucide-react';
+import { ResponsiveDialog } from '../shared/ui';
 import {
   activeFilterCount,
   emptyFilter,
@@ -70,10 +71,8 @@ export default function ResidentExportDialog({
   const [saved, setSaved] = useState<SavedPreset[]>(() => loadSavedPresets());
   const [presetName, setPresetName] = useState('');
   const quick = useMemo(() => presets(), []);
-  const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
-    titleRef.current?.focus();
     let cancelled = false;
     axios
       .get<ExportOptions>(`${api}/options`)
@@ -95,14 +94,6 @@ export default function ResidentExportDialog({
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !printData) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, printData]);
 
   // A commune-wide list always says which hamlet each person belongs to.
   const effectiveColumns = useMemo(
@@ -210,17 +201,29 @@ export default function ResidentExportDialog({
   const count = activeFilterCount(filter);
 
   return (
-    <div className="roster-overlay">
-      <section role="dialog" aria-modal="true" aria-labelledby="resident-export-title" className="roster-dialog roster-export">
-        <div className="roster-export-head">
-          <h2 id="resident-export-title" tabIndex={-1} ref={titleRef}>
-            Xuất / in danh sách nhân khẩu
-          </h2>
-          <button type="button" className="roster-export-close" aria-label="Đóng" onClick={onClose}>
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
+    <>
+      <ResponsiveDialog
+        open={true}
+        onClose={onClose}
+        title="Xuất / in danh sách nhân khẩu"
+        size="lg"
+        preventClose={Boolean(printData)}
+        closeDisabled={Boolean(printData)}
+        className="roster-export-dialog"
+        footer={
+          <div className="roster-actions roster-export-actions">
+            <button type="button" onClick={onClose}>
+              Đóng
+            </button>
+            <button type="button" disabled={!preview || empty || overLimit || busy !== ''} onClick={openPrint}>
+              <Printer size={16} aria-hidden="true" /> {busy === 'print' ? 'Đang chuẩn bị…' : 'Xem bản in'}
+            </button>
+            <button type="button" className="roster-primary" disabled={!preview || empty || overLimit || busy !== ''} onClick={download}>
+              <FileSpreadsheet size={16} aria-hidden="true" /> {busy === 'xlsx' ? 'Đang tạo file…' : 'Tải Excel'}
+            </button>
+          </div>
+        }
+      >
         <div className="roster-export-presets" role="group" aria-label="Mẫu lọc nhanh">
           {quick.map(p => (
             <button key={p.id} type="button" className="roster-chip" onClick={() => setFilter(current => p.apply(current))}>
@@ -599,22 +602,10 @@ export default function ResidentExportDialog({
                 Lưu mẫu
               </button>
             </div>
-
-            <div className="roster-actions roster-export-actions">
-              <button type="button" onClick={onClose}>
-                Đóng
-              </button>
-              <button type="button" disabled={!preview || empty || overLimit || busy !== ''} onClick={openPrint}>
-                <Printer size={16} aria-hidden="true" /> {busy === 'print' ? 'Đang chuẩn bị…' : 'Xem bản in'}
-              </button>
-              <button type="button" className="roster-primary" disabled={!preview || empty || overLimit || busy !== ''} onClick={download}>
-                <FileSpreadsheet size={16} aria-hidden="true" /> {busy === 'xlsx' ? 'Đang tạo file…' : 'Tải Excel'}
-              </button>
-            </div>
           </div>
         </div>
-      </section>
+      </ResponsiveDialog>
       {printData && <ResidentPrintView data={printData} onClose={() => setPrintData(null)} loadShareFile={loadShareFile} />}
-    </div>
+    </>
   );
 }

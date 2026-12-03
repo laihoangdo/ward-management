@@ -1,6 +1,6 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import axios from 'axios';
 import RosterPage from './RosterPage';
@@ -458,5 +458,168 @@ describe('Real roster workflows', () => {
     expect(screen.getByRole('group', { name: 'Chế độ xem' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Ẩn bản đồ' }));
     expect(screen.queryByRole('region', { name: 'Bản đồ vị trí hộ' })).toBeNull();
+  });
+
+  it('places "+ Thêm nhân khẩu" button inside PageHeader actions on residents tab', async () => {
+    const { container } = render(
+      <MemoryRouter>
+        <RosterPage initialTab="residents" />
+      </MemoryRouter>,
+    );
+    const addButton = await screen.findByRole('button', { name: '+ Thêm nhân khẩu' });
+    const headerActions = container.querySelector('.ui-page-header .ui-page-actions');
+    expect(headerActions).not.toBeNull();
+    expect(headerActions?.contains(addButton)).toBe(true);
+    expect(addButton.closest('.roster-filter-bar')).toBeNull();
+  });
+
+  it('renders household source cell without trailing middot when verification status is shown', async () => {
+    const original = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation(async (url, config) => {
+      if (String(url).endsWith('/households')) {
+        return {
+          data: {
+            items: [
+              {
+                id: 'h10',
+                code: 'TC2-CONFLICT',
+                raw_address: '10 Đường thử',
+                member_count: 2,
+                origin: 'EXCEL',
+                verification_status: 'HEAD_CONFLICT',
+              },
+            ],
+            total: 1,
+          },
+        };
+      }
+      return original(url, config);
+    });
+    render(
+      <MemoryRouter>
+        <RosterPage initialTab="households" />
+      </MemoryRouter>,
+    );
+    await screen.findByText('10 Đường thử');
+    const sourceCell = screen.getByText('Cần đối soát tên chủ hộ').closest('td') as HTMLElement;
+    expect(sourceCell.textContent).toContain('Excel');
+    expect(sourceCell.textContent).toContain('Cần đối soát tên chủ hộ');
+    expect(sourceCell.textContent).not.toContain('·');
+    expect(sourceCell.querySelector('.roster-source-cell')).not.toBeNull();
+  });
+
+  it('formats pagination total with vi-VN thousands separator', async () => {
+    const original = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation(async (url, config) => {
+      if (String(url).endsWith('/residents')) {
+        return {
+          data: {
+            items: [{ id: 'r1', full_name: 'Nguyễn Văn A', origin: 'EXCEL' }],
+            total: 1291,
+          },
+        };
+      }
+      return original(url, config);
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <RosterPage initialTab="residents" />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Nguyễn Văn A');
+    const pagination = container.querySelector('.roster-pagination-bar') as HTMLElement;
+    expect(pagination.textContent).toContain('1.291');
+    expect(pagination.textContent).not.toContain('1291');
+  });
+
+  it('opens mobile filter controls inside a ResponsiveDialog when "Bộ lọc" is clicked', async () => {
+    render(
+      <MemoryRouter>
+        <RosterPage initialTab="residents" currentUser={{ role: 'sub-admin', subAdminPermissions: { canExportReports: true } as never }} />
+      </MemoryRouter>,
+    );
+    const toggle = await screen.findByRole('button', { name: 'Bộ lọc' });
+    expect(screen.queryByRole('dialog', { name: 'Bộ lọc' })).toBeNull();
+    fireEvent.click(toggle);
+    const dialog = await screen.findByRole('dialog', { name: 'Bộ lọc' });
+    expect(dialog.classList.contains('roster-filter-sheet')).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText('Loại hồ sơ'), { target: { value: 'TEMPORARY' } });
+    expect(screen.getByRole('button', { name: 'Bộ lọc (1)' })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bộ lọc' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc (1)' }));
+    await screen.findByRole('dialog', { name: 'Bộ lọc' });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bộ lọc' })).toBeNull());
+  });
+
+  it('marks secondary residents columns with roster-col-desktop and renders compact tablet metadata under full name', async () => {
+    const original = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation(async (url, config) => {
+      if (String(url).endsWith('/residents')) {
+        return {
+          data: {
+            items: [
+              {
+                id: 'r2',
+                full_name: 'Trần Thị B',
+                case_number: 'HSCT-889',
+                gender: 'FEMALE',
+                birth_year: 1995,
+                identity_masked: '079••••••123',
+                record_kind: 'PERMANENT',
+                address: '12/3 Ấp Trung Chánh 2',
+                origin: 'EXCEL',
+              },
+            ],
+            total: 1,
+          },
+        };
+      }
+      return original(url, config);
+    });
+    const { container } = render(
+      <MemoryRouter>
+        <RosterPage initialTab="residents" />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('button', { name: 'Trần Thị B' });
+    const desktopHeaders = Array.from(container.querySelectorAll('thead th.roster-col-desktop')).map(th => th.textContent?.trim());
+    expect(desktopHeaders).toEqual(['STT', 'Ngày sinh', 'Số ĐDCN', 'Số HSCT', 'Giới tính']);
+    expect(container.querySelectorAll('tbody td.roster-col-desktop')).toHaveLength(5);
+    const identityCell = container.querySelector('tbody td.roster-cell-identity') as HTMLElement;
+    const tabletMeta = identityCell.querySelector('.roster-tablet-meta') as HTMLElement;
+    expect(tabletMeta).not.toBeNull();
+    expect(tabletMeta.textContent).toContain('HSCT HSCT-889');
+    expect(tabletMeta.textContent).toContain('Nữ');
+    expect(tabletMeta.textContent).toContain('1995');
+    expect(tabletMeta.textContent).toContain('079••••••123');
+  });
+
+  it('renders selected household detail inside DetailDrawer on viewports below 1024px', async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })) as typeof window.matchMedia;
+    try {
+      render(
+        <MemoryRouter initialEntries={['/roster?tab=households&household=h1']}>
+          <RosterPage />
+        </MemoryRouter>,
+      );
+      await screen.findByRole('heading', { name: 'Địa chỉ thử nghiệm' });
+      const drawerDialog = screen.getByRole('dialog', { name: 'Chi tiết hộ dân' });
+      expect(drawerDialog.classList.contains('ui-drawer')).toBe(true);
+      expect(within(drawerDialog).getByRole('button', { name: 'Đóng chi tiết' })).toBeTruthy();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

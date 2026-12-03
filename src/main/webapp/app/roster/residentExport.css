@@ -1,42 +1,123 @@
-/* Resident list export: filters on the left, live count and preview on the right. Uses the roster tokens from roster.css. */
-.roster-dialog.roster-export {
-  width: 1180px;
+/* Resident list export: filters on the left, live count and preview on the right. Uses the --gis-* / --roster-* tokens. */
+.ui-dialog.roster-export-dialog {
+  --roster-surface: var(--gis-surface, #ffffff);
+  --roster-background: var(--gis-background, #f4f7f6);
+  --roster-soft: var(--gis-surface-soft, #f1f5f3);
+  --roster-text: var(--gis-text, #172c35);
+  --roster-muted: var(--gis-muted, #526170);
+  --roster-border: var(--gis-border, #dce3e6);
+  --roster-primary: var(--gis-primary, #1c4e3a);
+  --roster-primary-hover: var(--gis-primary-hover, #153c2c);
+  --roster-selected: var(--gis-selected, #e8f1ec);
+  --roster-accent: var(--gis-accent-text, #1c4e3a);
 }
-.roster-export-head {
+:where(.ui-dialog.roster-export-dialog) label {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--roster-muted);
+  font-size: 13px;
+  font-weight: 600;
 }
-.roster-page .roster-export-head h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+:where(.ui-dialog.roster-export-dialog)
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+  width: 100%;
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid var(--gis-control-border, var(--roster-border));
+  border-radius: 6px;
+  background: var(--roster-soft);
+  color: var(--roster-text);
+  font: inherit;
+  max-width: 100%;
+}
+:where(.ui-dialog.roster-export-dialog .ui-dialog-body, .ui-dialog.roster-export-dialog .ui-dialog-foot) button {
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid var(--roster-border);
+  border-radius: 6px;
+  background: var(--roster-surface);
+  color: var(--roster-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-dialog.roster-export-dialog :is(input[type='checkbox'], input[type='radio']) {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--roster-primary);
+}
+.ui-dialog.roster-export-dialog label.roster-check {
+  display: flex;
+  flex-direction: row;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 40px;
   color: var(--roster-text);
 }
-.roster-page button.roster-export-close {
-  min-height: 40px;
-  min-width: 40px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.ui-dialog.roster-export-dialog button.roster-primary {
+  background: var(--roster-primary);
+  border-color: var(--roster-primary);
+  color: #ffffff;
+}
+.ui-dialog.roster-export-dialog button.roster-primary:hover:not(:disabled) {
+  background: var(--roster-primary-hover);
+}
+.ui-dialog.roster-export-dialog button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ui-dialog.roster-export-dialog button.roster-btn-sm {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.ui-dialog.roster-export-dialog .roster-error {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #fff1f2;
+  color: #9f1239;
+  border: 1px solid #fda4af;
+}
+.ui-dialog.roster-export-dialog .roster-notice {
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #fffbeb;
+  color: #78350f;
+}
+html.dark .ui-dialog.roster-export-dialog .roster-error {
+  background: #3b1720;
+  color: #fecdd3;
+  border-color: #9f3545;
+}
+html.dark .ui-dialog.roster-export-dialog .roster-notice {
+  background: #392b15;
+  color: #fde68a;
 }
 .roster-export-presets {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-items: center;
-  margin: 12px 0 0;
+  margin: 0 0 10px;
 }
-.roster-page button.roster-chip,
-.roster-page .roster-chip--saved button {
+.roster-export-presets + .roster-export-presets {
+  margin-top: 4px;
+}
+.ui-dialog.roster-export-dialog button.roster-chip,
+.ui-dialog.roster-export-dialog .roster-chip--saved button {
   min-height: 32px;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 13px;
 }
-.roster-page button.roster-chip:hover {
+.ui-dialog.roster-export-dialog button.roster-chip:hover {
   border-color: var(--roster-primary);
   background: var(--roster-selected);
 }
@@ -44,11 +125,11 @@
   display: inline-flex;
   gap: 2px;
 }
-.roster-page .roster-chip--saved button {
+.ui-dialog.roster-export-dialog .roster-chip--saved button {
   border-color: var(--roster-primary);
   color: var(--roster-accent);
 }
-.roster-page .roster-chip--saved button + button {
+.ui-dialog.roster-export-dialog .roster-chip--saved button + button {
   min-width: 32px;
   padding: 4px;
   display: inline-flex;
@@ -64,11 +145,13 @@
   padding: 10px 14px;
   border-left: 3px solid var(--roster-primary);
   background: var(--roster-selected);
+  color: var(--roster-text);
+  border-radius: 0 6px 6px 0;
 }
 .roster-export-body {
   display: grid;
-  grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+  gap: 16px;
   margin-top: 12px;
   align-items: start;
 }
@@ -76,8 +159,20 @@
   padding-right: 16px;
   border-right: 1px solid var(--roster-border);
 }
-.roster-dialog .roster-export-filters fieldset {
+.ui-dialog.roster-export-dialog .roster-export-filters fieldset {
+  min-width: 0;
   margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.ui-dialog.roster-export-dialog .roster-export-filters legend {
+  float: none;
+  width: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--roster-text);
 }
 .roster-export-grid {
   display: grid;
@@ -94,7 +189,7 @@
   column-gap: 16px;
   margin-bottom: 6px;
 }
-.roster-page .roster-export-checks label.roster-check {
+.ui-dialog.roster-export-dialog .roster-export-checks label.roster-check {
   min-height: 36px;
   gap: 6px;
 }
@@ -122,6 +217,7 @@
 .roster-export-columns summary {
   font-weight: 600;
   min-height: 32px;
+  cursor: pointer;
 }
 .roster-export-preview {
   max-height: 340px;
@@ -129,7 +225,10 @@
   border: 1px solid var(--roster-border);
   border-radius: 6px;
 }
-.roster-page .roster-export-preview table {
+.ui-dialog.roster-export-dialog .roster-export-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--roster-text);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -142,11 +241,14 @@
   position: sticky;
   top: 0;
   background: var(--roster-soft);
+  color: var(--roster-muted);
   white-space: nowrap;
 }
-.roster-page .roster-export-preview td,
-.roster-page .roster-export-preview th {
+.ui-dialog.roster-export-dialog .roster-export-preview td,
+.ui-dialog.roster-export-dialog .roster-export-preview th {
   padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--roster-border);
   white-space: nowrap;
   overflow-wrap: normal;
 }
@@ -159,21 +261,24 @@
   flex: 1 1 auto;
 }
 .roster-export-actions {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  border-top: 1px solid var(--roster-border);
-  padding-top: 12px;
+  gap: 8px;
+  margin: 0;
 }
 .roster-export-actions button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-@media (max-width: 900px) {
+@media (max-width: 720px) {
   .roster-export-body {
     grid-template-columns: minmax(0, 1fr);
   }
   .roster-export-filters {
     padding-right: 0;
+    padding-bottom: 12px;
     border-right: 0;
     border-bottom: 1px solid var(--roster-border);
   }
@@ -182,9 +287,27 @@
   .roster-export-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .roster-export-actions {
+    width: 100%;
+  }
   .roster-export-actions button {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
     justify-content: center;
+  }
+}
+@media (pointer: coarse) {
+  .ui-dialog.roster-export-dialog :is(input[type='checkbox'], input[type='radio']) {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+  }
+  .ui-dialog.roster-export-dialog
+    :is(button, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select) {
+    min-height: 44px;
+  }
+  .ui-dialog.roster-export-dialog :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+    font-size: max(16px, 1em);
   }
 }
 
@@ -380,8 +503,10 @@
     display: table-header-group;
   }
 }
-.roster-page button.roster-export-open {
+.roster-page button.roster-export-open,
+.roster-filter-sheet button.roster-export-open {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }

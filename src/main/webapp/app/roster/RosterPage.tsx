@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router';
 import { useRouteQuery, RECORD_QUERY_KEYS } from '../gis/utils/useRouteQuery';
@@ -14,7 +14,7 @@ import HouseholdInspectionPhotos from './HouseholdInspectionPhotos';
 import { activeHamlet } from './hamletScope';
 import { useHamletScope } from './HamletScopePicker';
 import { usePhoneFilters } from './usePhoneFilters';
-import { PageHeader, StatTiles } from '../shared/ui';
+import { DetailDrawer, PageHeader, ResponsiveDialog, StatTiles } from '../shared/ui';
 import { HouseholdSummary, ResidentSummary, householdTiles, residentTileParams, residentTiles } from './rosterSummary';
 import ResidentSubjects from '../subjects/ResidentSubjects';
 import ResidentTags from './ResidentTags';
@@ -178,6 +178,7 @@ function Editor({
   // Required fields left empty on "continue"; shown as a summary plus a message under each field.
   const [missing, setMissing] = useState<string[]>([]);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const formId = useId();
   const visible = (f: Field) => !f.showWhen || f.showWhen(data);
   const shown = fields.filter(visible);
   const isMissing = (f: Field) => visible(f) && f.required && f.type !== 'checkbox' && !text(data[f.key]).trim();
@@ -198,148 +199,158 @@ function Editor({
     }
   };
   return (
-    <div className="roster-overlay">
-      <section role="dialog" aria-modal="true" aria-label={title} className="roster-dialog">
-        <h2>{title}</h2>
-        <p>Địa bàn quản lý: ấp đang chọn. Bỏ trống thông tin chưa biết; vị trí hộ được tạo tạm trong ranh TC2.</p>
-        {error && (
-          <div role="alert" className="roster-error">
-            {error}
+    <ResponsiveDialog
+      open={true}
+      onClose={onClose}
+      title={title}
+      size="md"
+      preventClose={busy}
+      closeDisabled={busy}
+      className="roster-entry-dialog"
+      footer={
+        <div className="roster-actions roster-entry-actions">
+          <button type="button" disabled={busy} onClick={onClose}>
+            Hủy
+          </button>
+          {review ? (
+            <>
+              <button type="button" disabled={busy} onClick={() => setReview(false)}>
+                Quay lại sửa
+              </button>
+              <button className="roster-primary" type="button" disabled={busy} onClick={save}>
+                {busy ? 'Đang lưu…' : 'Lưu hồ sơ'}
+              </button>
+            </>
+          ) : (
+            !readOnly && (
+              <button className="roster-primary" type="submit" form={formId}>
+                Xem lại →
+              </button>
+            )
+          )}
+        </div>
+      }
+    >
+      <p className="roster-entry-note">
+        Địa bàn quản lý: ấp đang chọn. Bỏ trống thông tin chưa biết; vị trí hộ được tạo tạm trong ranh TC2.
+      </p>
+      {error && (
+        <div role="alert" className="roster-error">
+          {error}
+        </div>
+      )}
+      <form
+        id={formId}
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          const empty = fields.filter(isMissing).map(f => f.key);
+          setMissing(empty);
+          if (empty.length) {
+            requestAnimationFrame(() => summaryRef.current?.focus());
+            return;
+          }
+          setReview(true);
+        }}
+      >
+        {missing.length > 0 && !review && (
+          <div ref={summaryRef} tabIndex={-1} role="alert" className="roster-error roster-error-summary">
+            <strong>Còn {missing.length} thông tin bắt buộc chưa nhập:</strong>
+            <ul>
+              {fields
+                .filter(f => missing.includes(f.key))
+                .map(f => (
+                  <li key={f.key}>{f.label}</li>
+                ))}
+            </ul>
           </div>
         )}
-        <form
-          noValidate
-          onSubmit={e => {
-            e.preventDefault();
-            const empty = fields.filter(isMissing).map(f => f.key);
-            setMissing(empty);
-            if (empty.length) {
-              requestAnimationFrame(() => summaryRef.current?.focus());
-              return;
-            }
-            setReview(true);
-          }}
-        >
-          {missing.length > 0 && !review && (
-            <div ref={summaryRef} tabIndex={-1} role="alert" className="roster-error roster-error-summary">
-              <strong>Còn {missing.length} thông tin bắt buộc chưa nhập:</strong>
-              <ul>
-                {fields
-                  .filter(f => missing.includes(f.key))
-                  .map(f => (
-                    <li key={f.key}>{f.label}</li>
-                  ))}
-              </ul>
-            </div>
-          )}
-          {!review ? (
-            <div className="roster-fields">
-              {shown.map(f => (
-                <div key={f.key} className="roster-field">
-                  <label>
-                    {f.label}
-                    {f.required && ' *'}
-                    {f.options ? (
-                      <select
-                        disabled={readOnly}
-                        required={f.required}
-                        aria-invalid={missing.includes(f.key) || undefined}
-                        aria-describedby={missing.includes(f.key) ? `editor-error-${f.key}` : undefined}
-                        value={text(data[f.key])}
-                        onChange={e => change(f.key, e.target.value)}
-                      >
-                        {f.options.map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </select>
-                    ) : f.type === 'checkbox' ? (
-                      <input type="checkbox" checked={Boolean(data[f.key])} onChange={e => change(f.key, e.target.checked)} />
-                    ) : f.type === 'textarea' ? (
-                      <textarea
-                        readOnly={readOnly}
-                        rows={3}
-                        value={text(data[f.key])}
-                        maxLength={2000}
-                        onChange={e => change(f.key, e.target.value)}
-                      />
-                    ) : (
-                      <input
-                        required={f.required}
-                        readOnly={readOnly}
-                        aria-invalid={missing.includes(f.key) || undefined}
-                        aria-describedby={missing.includes(f.key) ? `editor-error-${f.key}` : undefined}
-                        type={f.type ?? 'text'}
-                        value={text(data[f.key])}
-                        maxLength={2000}
-                        onChange={e => change(f.key, e.target.value)}
-                      />
-                    )}
-                  </label>
-                  {missing.includes(f.key) && (
-                    <span id={`editor-error-${f.key}`} className="roster-field-error">
-                      Vui lòng nhập {f.label.toLowerCase()}
-                    </span>
+        {!review ? (
+          <div className="roster-fields">
+            {shown.map(f => (
+              <div key={f.key} className="roster-field">
+                <label>
+                  {f.label}
+                  {f.required && ' *'}
+                  {f.options ? (
+                    <select
+                      disabled={readOnly}
+                      required={f.required}
+                      aria-invalid={missing.includes(f.key) || undefined}
+                      aria-describedby={missing.includes(f.key) ? `editor-error-${f.key}` : undefined}
+                      value={text(data[f.key])}
+                      onChange={e => change(f.key, e.target.value)}
+                    >
+                      {f.options.map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  ) : f.type === 'checkbox' ? (
+                    <input type="checkbox" checked={Boolean(data[f.key])} onChange={e => change(f.key, e.target.checked)} />
+                  ) : f.type === 'textarea' ? (
+                    <textarea
+                      readOnly={readOnly}
+                      rows={3}
+                      value={text(data[f.key])}
+                      maxLength={2000}
+                      onChange={e => change(f.key, e.target.value)}
+                    />
+                  ) : (
+                    <input
+                      required={f.required}
+                      readOnly={readOnly}
+                      aria-invalid={missing.includes(f.key) || undefined}
+                      aria-describedby={missing.includes(f.key) ? `editor-error-${f.key}` : undefined}
+                      type={f.type ?? 'text'}
+                      value={text(data[f.key])}
+                      maxLength={2000}
+                      onChange={e => change(f.key, e.target.value)}
+                    />
                   )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div>
-              <h3>Kiểm tra trước khi lưu</h3>
-              <table className="gis-stack-table">
-                <thead>
-                  <tr>
-                    <th>Thông tin</th>
-                    <th>Trước</th>
-                    <th>Sau</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map(f => (
-                    <tr key={f.key}>
-                      <td data-label="Thông tin">{f.label}</td>
-                      <td data-label="Trước">{(f.type === 'date' ? displayDate(initial[f.key]) : text(initial[f.key])) || 'Chưa có'}</td>
-                      <td data-label="Sau">
-                        {f.type === 'checkbox'
-                          ? data[f.key]
-                            ? 'Có'
-                            : 'Không'
-                          : f.type === 'date'
-                            ? displayDate(data[f.key]) || 'Chưa rõ'
-                            : (f.options?.find(o => o[0] === data[f.key])?.[1] ?? (text(data[f.key]) || 'Chưa rõ'))}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="roster-actions">
-            <button type="button" disabled={busy} onClick={onClose}>
-              Hủy
-            </button>
-            {review ? (
-              <>
-                <button type="button" disabled={busy} onClick={() => setReview(false)}>
-                  Quay lại sửa
-                </button>
-                <button className="roster-primary" type="button" disabled={busy} onClick={save}>
-                  {busy ? 'Đang lưu…' : 'Lưu hồ sơ'}
-                </button>
-              </>
-            ) : (
-              !readOnly && (
-                <button className="roster-primary" type="submit">
-                  Xem lại →
-                </button>
-              )
-            )}
+                </label>
+                {missing.includes(f.key) && (
+                  <span id={`editor-error-${f.key}`} className="roster-field-error">
+                    Vui lòng nhập {f.label.toLowerCase()}
+                  </span>
+                )}
+              </div>
+            ))}
           </div>
-        </form>
-      </section>
-    </div>
+        ) : (
+          <div>
+            <h3>Kiểm tra trước khi lưu</h3>
+            <table className="gis-stack-table">
+              <thead>
+                <tr>
+                  <th>Thông tin</th>
+                  <th>Trước</th>
+                  <th>Sau</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map(f => (
+                  <tr key={f.key}>
+                    <td data-label="Thông tin">{f.label}</td>
+                    <td data-label="Trước">{(f.type === 'date' ? displayDate(initial[f.key]) : text(initial[f.key])) || 'Chưa có'}</td>
+                    <td data-label="Sau">
+                      {f.type === 'checkbox'
+                        ? data[f.key]
+                          ? 'Có'
+                          : 'Không'
+                        : f.type === 'date'
+                          ? displayDate(data[f.key]) || 'Chưa rõ'
+                          : (f.options?.find(o => o[0] === data[f.key])?.[1] ?? (text(data[f.key]) || 'Chưa rõ'))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </form>
+    </ResponsiveDialog>
   );
 }
 function errorMessage(e: unknown) {
@@ -515,6 +526,7 @@ function RosterWorkspace({
     setHistoryTarget(null);
     setLinkPerson(null);
     setTransferMembership(null);
+    phoneFilters.close();
     if (previousTabRef.current !== routeTab) {
       setSearch('');
       previousTabRef.current = routeTab;
@@ -1549,6 +1561,126 @@ function RosterWorkspace({
           ['history', 'Lịch sử & báo cáo'],
         ]
   ).filter(([v]) => !(allHamlets && SINGLE_HAMLET_TABS.includes(v)));
+  const openNewResident = () =>
+    setEditor({
+      title: 'Thêm nhân khẩu chưa gắn hộ',
+      fields: [...personFields, { key: 'identity', label: 'ĐDCN / CCCD / CMND (nếu có)' }, reason],
+      initial: { birthPrecision: 'UNKNOWN' },
+      async save(d) {
+        const { data } = await axios.post(`${api}/residents`, d);
+        await loadPerson(data.id);
+        await done('Đã tạo cá nhân; có thể gắn hộ và bổ sung hồ sơ cư trú');
+      },
+    });
+  const resetResidentFoldedFilters = () => {
+    setKind('');
+    setOrigin('');
+    setCampaign('');
+    setResidentTile(null);
+    setPage(0);
+  };
+  const resetHouseholdFoldedFilters = () => {
+    setCategory('');
+    setOrigin('');
+    setDue('');
+    updateQuery({ due: null }, true);
+    setPage(0);
+  };
+  const residentFilterFields = (
+    <>
+      <label className="roster-filter-select">
+        Loại hồ sơ
+        <select
+          value={kind}
+          onChange={e => {
+            setKind(e.target.value);
+            setResidentTile(null);
+            setPage(0);
+          }}
+        >
+          <option value="">Tất cả</option>
+          {kinds.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="roster-filter-select">
+        Nguồn khởi tạo
+        <select
+          value={origin}
+          onChange={e => {
+            setOrigin(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">Tất cả</option>
+          <option value="EXCEL">Excel gốc</option>
+          <option value="MANUAL">Nhập trực tiếp</option>
+        </select>
+      </label>
+      <label className="roster-filter-select roster-filter-campaign">
+        Chiến dịch
+        <select
+          value={campaign}
+          onChange={e => {
+            setCampaign(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">Không lọc</option>
+          {campaigns.map(([v, l]) => (
+            <option key={v} value={v}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+  const householdFilterFields = (
+    <>
+      <label className="roster-filter-select">
+        Phân nhóm hộ
+        <select
+          value={category}
+          onChange={e => {
+            setCategory(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">Tất cả hộ/nhóm địa chỉ</option>
+          <option value="HSCT">Có HSCT nguồn</option>
+          <option value="PROVISIONAL">Chưa có HSCT / chờ xác minh</option>
+        </select>
+      </label>
+      <label className="roster-filter-select">
+        Nguồn khởi tạo
+        <select
+          value={origin}
+          onChange={e => {
+            setOrigin(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="">Tất cả</option>
+          <option value="EXCEL">Excel gốc</option>
+          <option value="MANUAL">Nhập trực tiếp</option>
+        </select>
+      </label>
+    </>
+  );
+  const detailContent = detailLoading ? (
+    <p role="status" className="roster-detail-loading">
+      Đang tải hồ sơ…
+    </p>
+  ) : (
+    <>
+      {person ? personDetail : householdDetail}
+      {detailActions}
+    </>
+  );
   return (
     <Root className={`roster-page ${embedded ? 'roster-embedded' : ''}`}>
       {!embedded && (
@@ -1565,7 +1697,7 @@ function RosterWorkspace({
           [
             tab === 'households' && list.tab === tab ? `${list.total.toLocaleString('vi-VN')} hộ/nhóm địa chỉ` : null,
             tab === 'residents' && list.tab === tab ? `${list.total.toLocaleString('vi-VN')} người` : null,
-            Number(overview.review_rows) > 0 ? `${overview.review_rows} dòng chờ đối soát` : null,
+            Number(overview.review_rows) > 0 ? `${Number(overview.review_rows).toLocaleString('vi-VN')} dòng chờ đối soát` : null,
           ]
             .filter(Boolean)
             .join(' · ') || undefined
@@ -1588,6 +1720,10 @@ function RosterWorkspace({
                 </span>
               )}
             </>
+          ) : tab === 'residents' ? (
+            <button className="roster-primary" onClick={openNewResident}>
+              + Thêm nhân khẩu
+            </button>
           ) : undefined
         }
       />
@@ -1647,7 +1783,7 @@ function RosterWorkspace({
       {tab === 'patrol' && <RosterPatrol />}
       {(tab === 'households' || tab === 'residents') && (
         <div
-          className={`roster-workspace ${detailOpen && (!mapOn || tab !== 'households' || paneView === 'detail' || !wide) ? 'has-selection' : ''} ${mapOn && tab === 'households' ? 'has-map' : ''} ${mapOn && narrowMapView ? 'map-view' : ''}`}
+          className={`roster-workspace ${detailOpen && wide && (!mapOn || tab !== 'households' || paneView === 'detail') ? 'has-selection' : ''} ${mapOn && tab === 'households' ? 'has-map' : ''} ${mapOn && narrowMapView ? 'map-view' : ''}`}
         >
           <section
             className="roster-list-pane"
@@ -1683,7 +1819,7 @@ function RosterWorkspace({
             )}
             {tab === 'residents' && (
               <section>
-                <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+                <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
                   {phoneFilters.toggle}
                   <label className="roster-filter-search">
                     Tìm họ tên hoặc ĐDCN / CCCD / CMND
@@ -1697,171 +1833,141 @@ function RosterWorkspace({
                       }}
                     />
                   </label>
-                  <label className="roster-filter-select">
-                    Loại hồ sơ
-                    <select
-                      value={kind}
-                      onChange={e => {
-                        setKind(e.target.value);
-                        setResidentTile(null);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">Tất cả</option>
-                      {kinds.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="roster-filter-select">
-                    Nguồn khởi tạo
-                    <select
-                      value={origin}
-                      onChange={e => {
-                        setOrigin(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">Tất cả</option>
-                      <option value="EXCEL">Excel gốc</option>
-                      <option value="MANUAL">Nhập trực tiếp</option>
-                    </select>
-                  </label>
-                  <label className="roster-filter-select roster-filter-campaign">
-                    Chiến dịch
-                    <select
-                      value={campaign}
-                      onChange={e => {
-                        setCampaign(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">Không lọc</option>
-                      {campaigns.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div className="roster-filter-cta">
-                    {(search || kind || origin || campaign || residentTile) && (
-                      <button
-                        type="button"
-                        className="roster-btn-sm"
-                        onClick={() => {
-                          setSearch('');
-                          setKind('');
-                          setOrigin('');
-                          setCampaign('');
-                          setResidentTile(null);
-                          setPage(0);
-                        }}
-                      >
-                        Xóa lọc
-                      </button>
-                    )}
-                    {canExport && (
-                      <button type="button" className="roster-export-open" onClick={() => setExportOpen(true)}>
-                        <Printer size={16} aria-hidden="true" /> Xuất / In danh sách
-                      </button>
-                    )}
-                    {exportOpen && (
-                      <ResidentExportDialog
-                        hamletLabel={hamletName}
-                        initial={{ search, kinds: kind ? [kind] : [], origin, campaign }}
-                        onClose={() => setExportOpen(false)}
-                      />
-                    )}
-                    <button
-                      className="roster-primary"
-                      onClick={() =>
-                        setEditor({
-                          title: 'Thêm nhân khẩu chưa gắn hộ',
-                          fields: [...personFields, { key: 'identity', label: 'ĐDCN / CCCD / CMND (nếu có)' }, reason],
-                          initial: { birthPrecision: 'UNKNOWN' },
-                          async save(d) {
-                            const { data } = await axios.post(`${api}/residents`, d);
-                            await loadPerson(data.id);
-                            await done('Đã tạo cá nhân; có thể gắn hộ và bổ sung hồ sơ cư trú');
-                          },
-                        })
-                      }
-                    >
-                      + Thêm nhân khẩu
-                    </button>
-                  </div>
+                  {!phoneFilters.open && (
+                    <>
+                      {residentFilterFields}
+                      <div className="roster-filter-cta">
+                        {(search || kind || origin || campaign || residentTile) && (
+                          <button
+                            type="button"
+                            className="roster-btn-sm"
+                            onClick={() => {
+                              setSearch('');
+                              resetResidentFoldedFilters();
+                            }}
+                          >
+                            Xóa lọc
+                          </button>
+                        )}
+                        {canExport && (
+                          <button type="button" className="roster-export-open" onClick={() => setExportOpen(true)}>
+                            <Printer size={16} aria-hidden="true" /> Xuất / In danh sách
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
+                {phoneFilters.sheet(
+                  phoneFilters.open ? (
+                    <>
+                      {residentFilterFields}
+                      {canExport && (
+                        <button
+                          type="button"
+                          className="roster-export-open"
+                          onClick={() => {
+                            phoneFilters.close();
+                            setExportOpen(true);
+                          }}
+                        >
+                          <Printer size={16} aria-hidden="true" /> Xuất / In danh sách
+                        </button>
+                      )}
+                    </>
+                  ) : null,
+                  { onReset: resetResidentFoldedFilters },
+                )}
                 <div className="roster-table">
                   <table>
                     <thead>
                       <tr>
-                        <th className="roster-num">STT</th>
+                        <th className="roster-num roster-col-desktop">STT</th>
                         <th>Họ và tên</th>
-                        <th>Ngày sinh</th>
-                        <th>Số ĐDCN</th>
-                        <th>Số HSCT</th>
-                        <th>Giới tính</th>
+                        <th className="roster-col-desktop">Ngày sinh</th>
+                        <th className="roster-col-desktop">Số ĐDCN</th>
+                        <th className="roster-col-desktop">Số HSCT</th>
+                        <th className="roster-col-desktop">Giới tính</th>
                         <th>Diện NK</th>
                         <th>Địa chỉ</th>
                         <th>Nguồn</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {items.map((r, index) => (
-                        <tr
-                          key={r.id}
-                          className="roster-table-row"
-                          data-selected={detailOpen && person?.id === r.id}
-                          onClick={() => run(() => loadPerson(r.id))}
-                        >
-                          <td data-label="STT" className="roster-num">
-                            {page * 30 + index + 1}
-                          </td>
-                          <td className="roster-cell-identity">
-                            <button
-                              className="roster-row-link"
-                              onClick={e => {
-                                e.stopPropagation();
-                                run(() => loadPerson(r.id));
-                              }}
-                            >
-                              {r.full_name}
-                            </button>
-                          </td>
-                          <td data-label="Ngày sinh">
-                            {displayDate(r.birth_date) || r.birth_year || 'Chưa rõ'}
-                            {r.birth_date_precision === 'YEAR' && ' (chỉ biết năm)'}
-                          </td>
-                          <td data-label="Số ĐDCN" className="roster-mono">
-                            {r.identity_masked || '—'}
-                          </td>
-                          <td data-label="Số HSCT">{r.case_number || '—'}</td>
-                          <td data-label="Giới tính">{genderLabel(r.gender)}</td>
-                          <td data-label="Diện NK">{kinds.find(([v]) => v === r.record_kind)?.[1] ?? '—'}</td>
-                          <td data-label="Địa chỉ" className="roster-cell-address">
-                            {r.address || (Number(r.household_count) === 0 ? 'Chưa gắn hộ' : '—')}
-                            {allHamlets && r.hamlet_name ? <span className="roster-hamlet-tag"> · {text(r.hamlet_name)}</span> : null}
-                          </td>
-                          <td data-label="Nguồn">
-                            <span className={`roster-badge ${r.origin === 'EXCEL' ? 'roster-badge--muted' : 'roster-badge--ok'}`}>
-                              {r.origin === 'EXCEL' ? 'Excel gốc' : 'Nhập trực tiếp'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                      {items.map((r, index) => {
+                        const birthText = displayDate(r.birth_date) || (r.birth_year ? String(r.birth_year) : '');
+                        const tabletMeta = [
+                          r.case_number ? `HSCT ${r.case_number}` : null,
+                          r.gender ? genderLabel(r.gender) : null,
+                          birthText || null,
+                          r.identity_masked ? `ĐDCN ${r.identity_masked}` : null,
+                        ].filter(Boolean);
+                        return (
+                          <tr
+                            key={r.id}
+                            className="roster-table-row"
+                            data-selected={detailOpen && person?.id === r.id}
+                            onClick={() => run(() => loadPerson(r.id))}
+                          >
+                            <td data-label="STT" className="roster-num roster-col-desktop">
+                              {(page * 30 + index + 1).toLocaleString('vi-VN')}
+                            </td>
+                            <td className="roster-cell-identity">
+                              <button
+                                className="roster-row-link"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  run(() => loadPerson(r.id));
+                                }}
+                              >
+                                {r.full_name}
+                              </button>
+                              {tabletMeta.length > 0 && (
+                                <div className="roster-tablet-meta">
+                                  {tabletMeta.map((part, partIndex) => (
+                                    <span key={partIndex}>{part}</span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td data-label="Ngày sinh" className="roster-col-desktop">
+                              {displayDate(r.birth_date) || r.birth_year || 'Chưa rõ'}
+                              {r.birth_date_precision === 'YEAR' && ' (chỉ biết năm)'}
+                            </td>
+                            <td data-label="Số ĐDCN" className="roster-mono roster-col-desktop">
+                              {r.identity_masked || '—'}
+                            </td>
+                            <td data-label="Số HSCT" className="roster-col-desktop">
+                              {r.case_number || '—'}
+                            </td>
+                            <td data-label="Giới tính" className="roster-col-desktop">
+                              {genderLabel(r.gender)}
+                            </td>
+                            <td data-label="Diện NK">{kinds.find(([v]) => v === r.record_kind)?.[1] ?? '—'}</td>
+                            <td data-label="Địa chỉ" className="roster-cell-address">
+                              {r.address || (Number(r.household_count) === 0 ? 'Chưa gắn hộ' : '—')}
+                              {allHamlets && r.hamlet_name ? <span className="roster-hamlet-tag"> · {text(r.hamlet_name)}</span> : null}
+                            </td>
+                            <td data-label="Nguồn">
+                              <span className={`roster-badge ${r.origin === 'EXCEL' ? 'roster-badge--muted' : 'roster-badge--ok'}`}>
+                                {r.origin === 'EXCEL' ? 'Excel gốc' : 'Nhập trực tiếp'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
                 {items.length === 0 && (
                   <div className="roster-empty" role="status">
                     <strong>
-                      {search || kind || origin ? 'Không có người nào khớp bộ lọc' : 'Chưa có người nào trong phạm vi được giao'}
+                      {search || kind || origin || campaign || residentTile
+                        ? 'Không có người nào khớp bộ lọc'
+                        : 'Chưa có người nào trong phạm vi được giao'}
                     </strong>
                     <span>
-                      {search || kind || origin
+                      {search || kind || origin || campaign || residentTile
                         ? 'Thử từ khóa khác hoặc đặt lại bộ lọc.'
                         : 'Thêm mới hoặc nhập danh sách từ Excel để bắt đầu.'}
                     </span>
@@ -1869,7 +1975,8 @@ function RosterWorkspace({
                 )}
                 {campaign && unevaluable != null && unevaluable > 0 && (
                   <p className="roster-summary" role="note">
-                    {unevaluable} cá nhân chưa có ngày sinh đầy đủ nên chưa thể xét theo độ tuổi; số này không nằm trong kết quả lọc.
+                    {unevaluable.toLocaleString('vi-VN')} cá nhân chưa có ngày sinh đầy đủ nên chưa thể xét theo độ tuổi; số này không nằm
+                    trong kết quả lọc.
                   </p>
                 )}
                 <div className="roster-actions roster-pagination-bar">
@@ -1877,7 +1984,7 @@ function RosterWorkspace({
                     Trang trước
                   </button>
                   <span>
-                    Trang {page + 1} · {total} cá nhân
+                    Trang {(page + 1).toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} cá nhân
                   </span>
                   <button disabled={(page + 1) * 30 >= total} onClick={() => setPage(page + 1)}>
                     Trang sau
@@ -1886,8 +1993,8 @@ function RosterWorkspace({
               </section>
             )}
             {tab === 'households' && (
-              <>
-                <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+              <section>
+                <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
                   {phoneFilters.toggle}
                   <label className="roster-filter-search">
                     Tìm hộ theo địa chỉ, tên đại diện, mã hoặc HSCT
@@ -1901,53 +2008,27 @@ function RosterWorkspace({
                       }}
                     />
                   </label>
-                  <label className="roster-filter-select">
-                    Phân nhóm hộ
-                    <select
-                      value={category}
-                      onChange={e => {
-                        setCategory(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">Tất cả hộ/nhóm địa chỉ</option>
-                      <option value="HSCT">Có HSCT nguồn</option>
-                      <option value="PROVISIONAL">Chưa có HSCT / chờ xác minh</option>
-                    </select>
-                  </label>
-                  <label className="roster-filter-select">
-                    Nguồn khởi tạo
-                    <select
-                      value={origin}
-                      onChange={e => {
-                        setOrigin(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">Tất cả</option>
-                      <option value="EXCEL">Excel gốc</option>
-                      <option value="MANUAL">Nhập trực tiếp</option>
-                    </select>
-                  </label>
-                  <div className="roster-filter-cta">
-                    {(search || category || origin || due) && (
-                      <button
-                        type="button"
-                        className="roster-btn-sm"
-                        onClick={() => {
-                          setSearch('');
-                          setCategory('');
-                          setOrigin('');
-                          setDue('');
-                          updateQuery({ due: null }, true);
-                          setPage(0);
-                        }}
-                      >
-                        Xóa lọc
-                      </button>
-                    )}
-                  </div>
+                  {!phoneFilters.open && (
+                    <>
+                      {householdFilterFields}
+                      <div className="roster-filter-cta">
+                        {(search || category || origin || due) && (
+                          <button
+                            type="button"
+                            className="roster-btn-sm"
+                            onClick={() => {
+                              setSearch('');
+                              resetHouseholdFoldedFilters();
+                            }}
+                          >
+                            Xóa lọc
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
+                {phoneFilters.sheet(phoneFilters.open ? householdFilterFields : null, { onReset: resetHouseholdFoldedFilters })}
                 <div className="roster-table">
                   <table>
                     <thead>
@@ -1996,13 +2077,12 @@ function RosterWorkspace({
                             {allHamlets && h.hamlet_name ? <span className="roster-hamlet-tag"> · {text(h.hamlet_name)}</span> : null}
                           </td>
                           <td data-label="Thành viên đã nhập" className="roster-num">
-                            {h.member_count}
+                            {typeof h.member_count === 'number' ? h.member_count.toLocaleString('vi-VN') : h.member_count}
                           </td>
                           <td data-label="Nguồn">
-                            <span className="roster-origin-tag">{h.origin === 'EXCEL' ? 'Excel' : 'Nhập trực tiếp'}</span>
-                            {h.verification_status && h.verification_status !== 'UNVERIFIED' && (
-                              <>
-                                {' · '}
+                            <div className="roster-source-cell">
+                              <span className="roster-origin-tag">{h.origin === 'EXCEL' ? 'Excel' : 'Nhập trực tiếp'}</span>
+                              {h.verification_status && h.verification_status !== 'UNVERIFIED' && (
                                 <span
                                   className={`roster-badge ${
                                     h.verification_status === 'HEAD_CONFLICT'
@@ -2020,8 +2100,8 @@ function RosterWorkspace({
                                         ? 'Đã xác minh'
                                         : h.verification_status}
                                 </span>
-                              </>
-                            )}
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -2030,9 +2110,11 @@ function RosterWorkspace({
                 </div>
                 {items.length === 0 && (
                   <div className="roster-empty" role="status">
-                    <strong>{search || kind || origin ? 'Không có hộ nào khớp bộ lọc' : 'Chưa có hộ nào trong phạm vi được giao'}</strong>
+                    <strong>
+                      {search || category || origin || due ? 'Không có hộ nào khớp bộ lọc' : 'Chưa có hộ nào trong phạm vi được giao'}
+                    </strong>
                     <span>
-                      {search || kind || origin
+                      {search || category || origin || due
                         ? 'Thử từ khóa khác hoặc đặt lại bộ lọc.'
                         : 'Thêm mới hoặc nhập danh sách từ Excel để bắt đầu.'}
                     </span>
@@ -2043,13 +2125,13 @@ function RosterWorkspace({
                     Trang trước
                   </button>
                   <span>
-                    Trang {page + 1} · {total} hộ/nhóm địa chỉ
+                    Trang {(page + 1).toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} hộ/nhóm địa chỉ
                   </span>
                   <button disabled={(page + 1) * 30 >= total} onClick={() => setPage(page + 1)}>
                     Trang sau
                   </button>
                 </div>
-              </>
+              </section>
             )}
           </section>
           {mapOn && tab === 'households' && (paneView === 'map' || !detailOpen) && wide && (
@@ -2069,7 +2151,7 @@ function RosterWorkspace({
               onChanged={() => setListTick(t => t + 1)}
             />
           )}
-          {detailOpen && !(mapOn && tab === 'households' && paneView === 'map' && wide) && (
+          {wide && detailOpen && !(mapOn && tab === 'households' && paneView === 'map') && (
             <aside
               ref={detailRef}
               className="roster-detail-pane"
@@ -2084,21 +2166,32 @@ function RosterWorkspace({
                 </div>
                 <div className="roster-actions">
                   {person && household && <button onClick={() => run(() => loadHouse(household.id))}>← Về hộ đang xem</button>}
-                  {mapOn && tab === 'households' && wide && <button onClick={() => setPaneView('map')}>Xem trên bản đồ</button>}
+                  {mapOn && tab === 'households' && <button onClick={() => setPaneView('map')}>Xem trên bản đồ</button>}
                   <button onClick={closeDetail}>Đóng chi tiết</button>
                 </div>
               </div>
-              {detailLoading ? (
-                <p role="status" className="roster-detail-loading">
-                  Đang tải hồ sơ…
-                </p>
-              ) : (
-                <>
-                  {person ? personDetail : householdDetail}
-                  {detailActions}
-                </>
-              )}
+              {detailContent}
             </aside>
+          )}
+          {!wide && (
+            <DetailDrawer
+              open={detailOpen}
+              mode="modal"
+              onClose={closeDetail}
+              title={person ? 'Chi tiết nhân khẩu' : 'Chi tiết hộ dân'}
+              subtitle="Thông tin · Thao tác · Nguồn · Lịch sử"
+              closeLabel="Đóng chi tiết"
+              className="roster-detail-drawer"
+              headerActions={
+                person && household ? (
+                  <button type="button" className="roster-btn-sm" onClick={() => run(() => loadHouse(household.id))}>
+                    ← Về hộ đang xem
+                  </button>
+                ) : undefined
+              }
+            >
+              {detailContent}
+            </DetailDrawer>
           )}
         </div>
       )}
@@ -2392,6 +2485,13 @@ function RosterWorkspace({
             </button>
           </div>
         </section>
+      )}
+      {exportOpen && (
+        <ResidentExportDialog
+          hamletLabel={hamletName}
+          initial={{ search, kinds: kind ? [kind] : [], origin, campaign }}
+          onClose={() => setExportOpen(false)}
+        />
       )}
       {editor && (
         <Editor
