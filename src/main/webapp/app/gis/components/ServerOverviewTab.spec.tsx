@@ -1,14 +1,22 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ServerOverviewTab } from './ServerOverviewTab';
 import { fetchOverviewSummary, OverviewSummary } from '../services/overviewApi';
 import { loadHouseholdDetail } from '../services/householdBrowse';
-import { mapDtoToHousehold } from '../services/householdApiService';
+import { fetchPatrolLogsFromBackend, mapDtoToHousehold } from '../services/householdApiService';
 
 vi.mock('../services/overviewApi', () => ({ fetchOverviewSummary: vi.fn() }));
 vi.mock('../services/householdBrowse', () => ({ loadHouseholdDetail: vi.fn() }));
-beforeEach(() => vi.resetAllMocks());
+vi.mock('../services/householdApiService', async importOriginal => {
+  const actual = await importOriginal<typeof import('../services/householdApiService')>();
+  return { ...actual, fetchPatrolLogsFromBackend: vi.fn() };
+});
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(fetchPatrolLogsFromBackend).mockResolvedValue([]);
+});
+afterEach(cleanup);
 const household = mapDtoToHousehold({ id: 1, ownerName: 'Owner', houseNumber: '1', street: 'Street', status: 'WARNING' });
 const summary: OverviewSummary = {
   total: 501,
@@ -81,4 +89,52 @@ it('cancels old searches and ignores late responses', async () => {
   await waitFor(() => expect(container.querySelector('#stat-total-value')?.textContent).toBe('3'));
   resolve(summary);
   await waitFor(() => expect(container.querySelector('#stat-total-value')?.textContent).toBe('3'));
+});
+
+it('keeps core overview visible with local retry when recent logs or expiring documents fetch fails', async () => {
+  vi.mocked(fetchOverviewSummary).mockResolvedValue(summary);
+  vi.mocked(fetchPatrolLogsFromBackend).mockRejectedValueOnce(Error('500'));
+  const onRetryExpiringDocuments = vi.fn();
+  const { container } = render(
+    <ServerOverviewTab
+      {...props()}
+      expiringDocumentsError="Chưa tải được hồ sơ giấy tờ."
+      onRetryExpiringDocuments={onRetryExpiringDocuments}
+    />,
+  );
+
+  await waitFor(() => expect(container.querySelector('#stat-total-value')?.textContent).toBe('501'));
+  expect(screen.getByRole('heading', { name: 'Cơ cấu nhân khẩu' })).toBeDefined();
+  expect(screen.getByRole('heading', { name: 'Cần chú ý' })).toBeDefined();
+
+  const warningCard = container.querySelector('#stat-warning-card') as HTMLElement;
+  fireEvent.click(within(warningCard).getByRole('button', { name: 'Thử lại' }));
+  expect(onRetryExpiringDocuments).toHaveBeenCalledOnce();
+
+  const activity = await screen.findByRole('heading', { name: 'Hoạt động địa bàn gần đây' }).then(h => h.closest('section') as HTMLElement);
+  const retryLogsButton = await within(activity).findByRole('button', { name: 'Thử lại' });
+  vi.mocked(fetchPatrolLogsFromBackend).mockResolvedValueOnce([
+    {
+      id: 'LOG-RETRY-1',
+      timestamp: '03/12/2026 10:00:00',
+      createdAt: 2000,
+      actionType: 'profile_update',
+      actionLabel: 'Kiểm tra tuần tra sau khi thử lại',
+      officerName: 'Cán bộ A',
+      officerBadge: '001',
+      targetType: 'household',
+      targetTitle: 'Hộ 1',
+      details: 'OK',
+    },
+  ]);
+  fireEvent.click(retryLogsButton);
+  expect(await within(activity).findByText('Kiểm tra tuần tra sau khi thử lại')).toBeDefined();
+});
+
+it('does not fetch recent patrol logs when user lacks logs permission', async () => {
+  vi.mocked(fetchOverviewSummary).mockResolvedValue(summary);
+  const { container } = render(<ServerOverviewTab {...props()} canNavigate={tab => tab !== 'logs'} />);
+  await waitFor(() => expect(container.querySelector('#stat-total-value')?.textContent).toBe('501'));
+  expect(fetchPatrolLogsFromBackend).not.toHaveBeenCalled();
+  expect(screen.queryByRole('heading', { name: 'Hoạt động địa bàn gần đây' })).toBeNull();
 });

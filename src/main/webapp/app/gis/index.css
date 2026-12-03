@@ -1207,10 +1207,55 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
   margin-block: 0;
   text-wrap: balance;
 }
-#__page-root .gis-overview h3 {
+#__page-root .gis-overview h3:not(.gis-panel-title) {
   font-size: 20px;
   line-height: 1.4;
   font-weight: 600;
+}
+#__page-root .gis-overview .movement-block {
+  container-type: inline-size;
+  min-width: 0;
+  border-color: var(--gis-border);
+  background: var(--gis-surface);
+}
+#__page-root .gis-overview .movement-detail {
+  overflow-x: auto;
+}
+@container (max-width: 620px) {
+  #__page-root .gis-overview .movement-row {
+    grid-template-columns: auto auto 1fr auto;
+    grid-template-areas:
+      'label label label open'
+      'value previous change bars';
+    row-gap: 4px;
+    column-gap: 8px;
+  }
+  #__page-root .gis-overview .movement-label {
+    grid-area: label;
+  }
+  #__page-root .gis-overview .movement-open {
+    grid-area: open;
+  }
+  #__page-root .gis-overview .movement-value {
+    grid-area: value;
+    text-align: left;
+  }
+  #__page-root .gis-overview .movement-previous {
+    grid-area: previous;
+  }
+  #__page-root .gis-overview .movement-change {
+    grid-area: change;
+  }
+  #__page-root .gis-overview .movement-bars {
+    grid-area: bars;
+    justify-self: end;
+  }
+}
+@container (max-width: 340px) {
+  #__page-root .gis-overview .movement-change,
+  #__page-root .gis-overview .movement-bars {
+    display: none;
+  }
 }
 #__page-root :is(.gis-dialog-title, #guide-title) {
   font-size: 20px;
@@ -1422,15 +1467,12 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   min-height: 44px;
 }
 #__page-root .gis-overview #work-queue-title {
-  font-size: 18px;
-}
-#__page-root .gis-overview #overview-title {
-  color: var(--gis-accent-text) !important;
+  font-size: 16px;
 }
 #__page-root .gis-overview #overview-description {
   color: var(--gis-muted) !important;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.5;
 }
 #__page-root .gis-overview :is(.text-slate-400, .text-slate-500) {
   color: var(--gis-muted) !important;
@@ -1439,8 +1481,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   white-space: normal;
   overflow: visible;
   font-size: 12px;
-  letter-spacing: 0.025em;
-  line-height: 1.5;
+  line-height: 1.4;
   margin-inline-end: 8px;
 }
 #__page-root .gis-overview [id^='stat-'][id$='-card'] .truncate {

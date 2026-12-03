@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Send, CheckCircle2, MapPin, Store, ShieldAlert, Ban, Lock, AlertOctagon, FileCheck } from 'lucide-react';
-import { HouseholdFacility, SecurityAlert, AppUser } from '../types';
+import { AlertTriangle, Send, CheckCircle2, MapPin, Store, ShieldAlert, Ban, Lock, AlertOctagon, FileCheck, FileText } from 'lucide-react';
+import { HouseholdFacility, SecurityAlert, AppUser, DocumentRecord } from '../types';
 import { resolveSecurityAlert, addIpToBlacklist } from '../services/authService';
 import { Pagination } from './Pagination';
 import { ResponsiveDialog } from '../../shared/ui';
@@ -11,6 +11,8 @@ interface WarningDetailModalProps {
   households: HouseholdFacility[];
   onSelectHousehold: (household: HouseholdFacility) => void;
   securityAlerts?: SecurityAlert[];
+  documents?: DocumentRecord[];
+  onOpenExpiringDocuments?: () => void;
   currentUser?: AppUser;
   onAlertResolved?: (alertId: string) => void;
   onIpBlacklisted?: (ip: string) => void;
@@ -22,12 +24,15 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
   households,
   onSelectHousehold,
   securityAlerts = [],
+  documents = [],
+  onOpenExpiringDocuments,
   currentUser,
   onAlertResolved,
   onIpBlacklisted,
 }) => {
   const canViewSecurity = currentUser?.role === 'superadmin';
   const warningHouseholds = households.filter(h => h.status === 'warning');
+  const expiringDocuments = React.useMemo(() => documents.filter(d => d.status === 'expiring_soon' || d.status === 'expired'), [documents]);
   const [remindedList, setRemindedList] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'security' | 'licenses'>(canViewSecurity ? 'security' : 'licenses');
   const [resolvingId, setResolvingId] = useState<string | null>(null);
@@ -153,7 +158,8 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
   };
 
   const effectiveTab: 'security' | 'licenses' = canViewSecurity ? activeTab : 'licenses';
-  const unresolvedCount = canViewSecurity ? localAlerts.filter(a => !a.resolved).length : warningHouseholds.length;
+  const licenseAlertCount = warningHouseholds.length + expiringDocuments.length;
+  const unresolvedCount = canViewSecurity ? localAlerts.filter(a => !a.resolved).length + licenseAlertCount : licenseAlertCount;
 
   return (
     <ResponsiveDialog
@@ -222,7 +228,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
               }`}
             >
               <AlertTriangle aria-hidden="true" className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              Cảnh báo giấy phép cơ sở ({warningHouseholds.length})
+              Cảnh báo giấy phép cơ sở ({licenseAlertCount})
             </button>
           </div>
         )}
@@ -391,7 +397,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
               hạn hết hiệu lực.
             </p>
 
-            {warningHouseholds.length === 0 ? (
+            {warningHouseholds.length === 0 && expiringDocuments.length === 0 ? (
               <p className="text-sm text-[var(--gis-muted,#526170)] p-3 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] m-0">
                 Hiện không có cơ sở nào có giấy phép cần đôn đốc.
               </p>
@@ -479,6 +485,48 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                   onPageSizeChange={setLicensePageSize}
                   itemLabel="cơ sở cảnh báo"
                 />
+              </div>
+            )}
+
+            {expiringDocuments.length > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="m-0 text-xs sm:text-sm font-bold text-[var(--gis-text,#172c35)] flex items-center gap-1.5">
+                    <FileText aria-hidden="true" className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
+                    <span>Hồ sơ giấy tờ sắp hết hạn / quá hạn ({expiringDocuments.length})</span>
+                  </h4>
+                  {onOpenExpiringDocuments && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenExpiringDocuments();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold min-h-[40px] cursor-pointer"
+                    >
+                      Mở Giấy tờ & ANTT
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {expiringDocuments.slice(0, 10).map(doc => (
+                    <div
+                      key={doc.id}
+                      className="p-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-semibold text-[var(--gis-text,#172c35)]">{doc.title}</div>
+                        <div className="text-xs text-[var(--gis-muted,#526170)]">
+                          {[doc.targetName, doc.address].filter(Boolean).join(' · ')}
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 font-semibold text-xs tabular-nums shrink-0">
+                        {doc.status === 'expired' ? 'Đã hết hạn' : 'Sắp hết hạn'}
+                        {doc.expiryOn ? ` · ${doc.expiryOn}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

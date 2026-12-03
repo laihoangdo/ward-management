@@ -8,8 +8,8 @@ describe('showsGuideBanner', () => {
     expect(RECORD_SHELL_TABS).toContain('superadmin-hub');
   });
 
-  it('keeps it on the overview and the 2D maps, and not on the full-height 3D map', () => {
-    expect(showsGuideBanner('overview')).toBe(true);
+  it('keeps the banner only on the 2D area map, hiding it on overview and full-height 3D maps', () => {
+    expect(showsGuideBanner('overview')).toBe(false);
     expect(showsGuideBanner('area-map')).toBe(true);
     expect(showsGuideBanner('field-3d-map')).toBe(false);
     expect(showsGuideBanner('bando-3d')).toBe(false);
@@ -17,13 +17,13 @@ describe('showsGuideBanner', () => {
 });
 
 describe('showsTerritoryBar', () => {
-  it('leaves the territory line to the page header and sidebar on shell screens', () => {
+  it('leaves the territory line to the header scope pill and sidebar on overview and shell screens', () => {
+    expect(showsTerritoryBar('overview')).toBe(false);
     expect(showsTerritoryBar('households')).toBe(false);
     expect(showsTerritoryBar('boarding-houses')).toBe(false);
   });
 
-  it('keeps it on the overview and the maps', () => {
-    expect(showsTerritoryBar('overview')).toBe(true);
+  it('keeps it on the maps', () => {
     expect(showsTerritoryBar('area-map')).toBe(true);
     expect(showsTerritoryBar('field-3d-map')).toBe(true);
   });

@@ -156,4 +156,60 @@ describe('WarningDetailModal role gating and security actions (Decision 3A)', ()
       error.mockRestore();
     }
   });
+
+  it('displays expiring documents for non-superadmin when documents prop is provided and navigates on action', () => {
+    const onOpenExpiringDocuments = vi.fn();
+    render(
+      <WarningDetailModal
+        isOpen
+        onClose={vi.fn()}
+        households={[]}
+        onSelectHousehold={vi.fn()}
+        currentUser={officerUser}
+        documents={[
+          {
+            id: 'doc-1',
+            docCode: 'GP-01',
+            title: 'Giấy chứng nhận đủ điều kiện ANTT',
+            targetName: 'Cơ sở mẫu',
+            address: '12 Phan Văn Hớn',
+            hamlet: 'Ấp Bắc Lân',
+            category: 'license_security',
+            categoryLabel: 'Giấy phép ANTT',
+            issueDate: '2025-12-01',
+            expiryDate: '2026-12-15',
+            expiryOn: '2026-12-15',
+            status: 'expiring_soon',
+            urgency: 'medium',
+            notes: '',
+            daysRemaining: 12,
+          },
+          {
+            id: 'doc-2',
+            docCode: 'GP-02',
+            title: 'Giấy tờ còn hạn',
+            targetName: 'Cơ sở hợp lệ',
+            address: '14 Phan Văn Hớn',
+            hamlet: 'Ấp Bắc Lân',
+            category: 'license_security',
+            categoryLabel: 'Giấy phép ANTT',
+            issueDate: '2025-01-01',
+            expiryDate: '2028-01-01',
+            expiryOn: '2028-01-01',
+            status: 'valid',
+            urgency: 'normal',
+            notes: '',
+            daysRemaining: 400,
+          },
+        ]}
+        onOpenExpiringDocuments={onOpenExpiringDocuments}
+      />,
+    );
+
+    expect(screen.getByText('1 cần xử lý')).toBeTruthy();
+    expect(screen.getByText('Giấy chứng nhận đủ điều kiện ANTT')).toBeTruthy();
+    expect(screen.queryByText('Giấy tờ còn hạn')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mở Giấy tờ & ANTT' }));
+    expect(onOpenExpiringDocuments).toHaveBeenCalledOnce();
+  });
 });

@@ -494,8 +494,9 @@ function inferActionType(action: string): AuditActionType {
 /**
  * 12. Tải danh sách nhật ký tuần tra / kiểm tra thực địa từ PostgreSQL
  */
-export async function fetchPatrolLogsFromBackend(size: number = 200): Promise<AuditLogEntry[]> {
-  const res = await axios.get<any[]>(`/api/patrol-logs?page=0&size=${size}&sort=id,desc&cacheBuster=${Date.now()}`);
+export async function fetchPatrolLogsFromBackend(size: number = 200, signal?: AbortSignal): Promise<AuditLogEntry[]> {
+  const url = `/api/patrol-logs?page=0&size=${size}&sort=id,desc&cacheBuster=${Date.now()}`;
+  const res = await (signal ? axios.get<any[]>(url, { signal }) : axios.get<any[]>(url));
   if (!Array.isArray(res.data)) throw new Error('Dữ liệu nhật ký từ máy chủ không hợp lệ.');
   if (Array.isArray(res.data) && res.data.length > 0) {
     return res.data.map(dto => {

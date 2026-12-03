@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useAppDispatch, useAppSelector } from 'app/config/store';
 import { getSession } from 'app/shared/reducers/authentication';
 import { logoutBackendSession } from './services/backendSession';
@@ -12,6 +12,7 @@ import { useDeferredOperationalData } from './utils/useDeferredOperationalData';
 import { LayoutDashboard, Map, Users, UserCheck, Boxes, Menu } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
+import { countExpiringDocuments } from './components/OverviewTab';
 import { ServerOverviewTab } from './components/ServerOverviewTab';
 import { fetchOverviewSummary, OverviewScope } from './services/overviewApi';
 import { AreaMapTab } from './components/AreaMapTab';
@@ -322,6 +323,18 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   const [households, setHouseholds] = useState<HouseholdFacility[]>([]);
   const [hasCompleteHouseholds, setHasCompleteHouseholds] = useState(false);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
+  const [documentsLoaded, setDocumentsLoaded] = useState(false);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [documentsError, setDocumentsError] = useState('');
+  const documentsLoadedRef = useRef(false);
+  const documentsRequestRef = useRef<Promise<DocumentRecord[] | null> | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [officer, setOfficer] = useState<OfficerProfile>(DEFAULT_OFFICER);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   useEffect(() => {
@@ -942,7 +955,11 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   const saveDocumentRenewal = async (command: DocumentCommand) => {
     await saveLegalDocument(creatingDocument ? null : renewingDocument!.id, command);
     try {
-      setDocuments(await fetchAllDocumentRecords());
+      const freshDocuments = await fetchAllDocumentRecords();
+      documentsLoadedRef.current = true;
+      setDocuments(freshDocuments);
+      setDocumentsLoaded(true);
+      setDocumentsError('');
     } catch {
       showToast('Đã lưu hồ sơ, nhưng chưa tải lại được danh sách. Vui lòng cập nhật dữ liệu.');
       return;
@@ -960,6 +977,48 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   };
 
   const canViewSecurityAlerts = currentUser.role === 'superadmin';
+  const canAccessDocuments = canOpenMenu('documents');
+
+  const loadDocumentsCached = useCallback(
+    (force = false) => {
+      if (!canAccessDocuments) return Promise.resolve<DocumentRecord[] | null>(null);
+      if (!force && documentsLoadedRef.current) return Promise.resolve<DocumentRecord[] | null>(null);
+      if (documentsRequestRef.current) return documentsRequestRef.current;
+      setDocumentsLoading(true);
+      setDocumentsError('');
+      const request = fetchAllDocumentRecords()
+        .then(records => {
+          if (mountedRef.current) {
+            documentsLoadedRef.current = true;
+            setDocuments(records);
+            setDocumentsLoaded(true);
+            setDocumentsError('');
+            setDataErrors(errors => errors.filter(label => label !== OPERATIONAL_DATA_LABELS[1]));
+          }
+          return records;
+        })
+        .catch(() => {
+          if (mountedRef.current) {
+            setDocumentsError('Chưa tải được hồ sơ giấy tờ sắp hết hạn.');
+          }
+          return null;
+        })
+        .finally(() => {
+          documentsRequestRef.current = null;
+          if (mountedRef.current) setDocumentsLoading(false);
+        });
+      documentsRequestRef.current = request;
+      return request;
+    },
+    [canAccessDocuments],
+  );
+
+  useEffect(() => {
+    if (!canAccessDocuments || backendStatus === 'offline') return;
+    if (activeTab !== 'overview' && activeTab !== 'documents' && !isWarningModalOpen) return;
+    if (documentsLoaded) return;
+    void loadDocumentsCached();
+  }, [activeTab, isWarningModalOpen, canAccessDocuments, backendStatus, documentsLoaded, loadDocumentsCached]);
 
   const applyOperationalData = (results: Awaited<ReturnType<typeof loadOperationalData>>) => {
     const [householdResult, documentResult, logResult, alertResult] = results;
@@ -967,7 +1026,12 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
       setHouseholds(householdResult.value);
       setHasCompleteHouseholds(true);
     }
-    if (documentResult.status === 'fulfilled') setDocuments(documentResult.value);
+    if (documentResult.status === 'fulfilled' && documentResult.value !== null) {
+      documentsLoadedRef.current = true;
+      setDocuments(documentResult.value);
+      setDocumentsLoaded(true);
+      setDocumentsError('');
+    }
     if (logResult.status === 'fulfilled') setAuditLogs(logResult.value);
     if (canViewSecurityAlerts && alertResult.status === 'fulfilled') {
       setSecurityAlerts(alertResult.value);
@@ -980,12 +1044,18 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
     return failed;
   };
 
-  // Overview/list use bounded APIs. Other existing screens still require complete data.
-  const needsFullData = !['overview', 'households', 'residents'].includes(activeTab) || isWarningModalOpen;
+  // Overview/list/documents use bounded or dedicated cached APIs; map/logs screens still require complete datasets.
+  const needsFullData = !['overview', 'households', 'residents', 'documents'].includes(activeTab) || isWarningModalOpen;
   const { load: ensureFullData } = useDeferredOperationalData(needsFullData, applyOperationalData, setIsLoading, {
     includeSecurityAlerts: canViewSecurityAlerts,
+    includeDocuments: !documentsLoaded,
   });
-  const warningCount = hasCompleteHouseholds ? households.filter(h => h.status === 'warning').length : (overviewScope?.warnings ?? 0);
+  const householdWarningCount = hasCompleteHouseholds
+    ? households.filter(h => h.status === 'warning').length
+    : (overviewScope?.warnings ?? 0);
+  const expiringDocumentCount = canAccessDocuments ? countExpiringDocuments(documents) : 0;
+  const unresolvedSecurityCount = canViewSecurityAlerts ? securityAlerts.filter(a => !a.resolved).length : 0;
+  const warningCount = householdWarningCount + expiringDocumentCount + unresolvedSecurityCount;
 
   useEffect(() => {
     if (activeTab !== 'households') return;
@@ -1006,6 +1076,16 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   const handleRefresh = async () => {
     if (activeTab === 'overview' && !isWarningModalOpen) {
       setOverviewVersion(version => version + 1);
+      if (canAccessDocuments && backendStatus !== 'offline') {
+        void loadDocumentsCached(true);
+      }
+      return;
+    }
+    if (activeTab === 'documents' && !isWarningModalOpen) {
+      if (canAccessDocuments) {
+        const refreshed = await loadDocumentsCached(true);
+        showToast(refreshed ? 'Đã cập nhật danh sách hồ sơ giấy tờ.' : 'Chưa tải được hồ sơ giấy tờ. Vui lòng thử lại.');
+      }
       return;
     }
     if (activeTab === 'households' || activeTab === 'residents') {
@@ -1014,8 +1094,12 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
     }
     if (isLoading) return;
     setIsLoading(true);
+    const hadCachedDocuments = documentsLoadedRef.current;
     try {
-      const results = await ensureFullData();
+      const [results] = await Promise.all([
+        ensureFullData(),
+        hadCachedDocuments && canAccessDocuments ? loadDocumentsCached(true) : Promise.resolve(null),
+      ]);
       const failed = results.filter(result => result.status === 'rejected');
       showToast(failed.length ? 'Một số dữ liệu chưa cập nhật. Xem thông báo để thử lại.' : 'Đã cập nhật đầy đủ dữ liệu địa bàn.');
     } finally {
@@ -1292,6 +1376,10 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                   refreshKey={overviewVersion}
                   onScopeLoaded={handleOverviewScope}
                   canNavigate={canOpenMenu}
+                  expiringDocumentCount={canAccessDocuments ? (documentsLoaded ? expiringDocumentCount : null) : null}
+                  expiringDocumentsLoading={canAccessDocuments ? documentsLoading : false}
+                  expiringDocumentsError={canAccessDocuments ? documentsError : ''}
+                  onRetryExpiringDocuments={() => void loadDocumentsCached(true)}
                   onOpenExpiringDocuments={() => {
                     setDocumentFilter('expiring_soon');
                     setActiveTab('documents');
@@ -1431,17 +1519,35 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
               )}
 
               {activeTab === 'documents' && (
-                <DocumentsTab
-                  canRenew={currentUser.role === 'superadmin' || currentUser.subAdminPermissions?.canRenewDocs === true}
-                  canRemind={currentUser.role === 'superadmin' || currentUser.subAdminPermissions?.canSendReminders === true}
-                  filterStatus={documentFilter}
-                  onFilterStatusChange={setDocumentFilter}
-                  documents={documents}
-                  onRenewDocument={handleRenewDocument}
-                  onSendReminder={handleSendReminder}
-                  onCreateDocument={() => setCreatingDocument(true)}
-                  onHistory={document => setHistoryDocument(document)}
-                />
+                <div className="space-y-3">
+                  {documentsLoading && !documentsLoaded && (
+                    <p role="status" className="m-0 text-sm text-[var(--gis-muted,#526170)]">
+                      Đang tải hồ sơ giấy tờ…
+                    </p>
+                  )}
+                  {documentsError && (
+                    <div
+                      role="alert"
+                      className="rounded-lg border border-amber-300 dark:border-amber-700/80 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span>{documentsError}</span>
+                      <button type="button" onClick={() => void loadDocumentsCached(true)} className="gis-btn-secondary">
+                        Thử lại
+                      </button>
+                    </div>
+                  )}
+                  <DocumentsTab
+                    canRenew={currentUser.role === 'superadmin' || currentUser.subAdminPermissions?.canRenewDocs === true}
+                    canRemind={currentUser.role === 'superadmin' || currentUser.subAdminPermissions?.canSendReminders === true}
+                    filterStatus={documentFilter}
+                    onFilterStatusChange={setDocumentFilter}
+                    documents={documents}
+                    onRenewDocument={handleRenewDocument}
+                    onSendReminder={handleSendReminder}
+                    onCreateDocument={() => setCreatingDocument(true)}
+                    onHistory={document => setHistoryDocument(document)}
+                  />
+                </div>
               )}
 
               {activeTab === 'areas' && <AreasTab households={displayedHouseholds} onSelectHousehold={openHousehold} />}
@@ -1578,6 +1684,15 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
         households={households}
         onSelectHousehold={openHousehold}
         securityAlerts={canViewSecurityAlerts ? securityAlerts : []}
+        documents={canAccessDocuments ? documents : []}
+        onOpenExpiringDocuments={
+          canAccessDocuments
+            ? () => {
+                setDocumentFilter('expiring_soon');
+                setActiveTab('documents');
+              }
+            : undefined
+        }
         currentUser={currentUser}
         onAlertResolved={alertId => {
           showToast(`Đã hoàn tất xử lý cảnh báo ${alertId} và tạo Audit Log thành công.`);
