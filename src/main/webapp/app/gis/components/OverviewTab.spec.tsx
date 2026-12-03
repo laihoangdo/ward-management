@@ -192,4 +192,28 @@ describe('OverviewTab VNPT iCivic 3-tier layout and Decision 1A', () => {
     fireEvent.click(retryDocsBtn);
     expect(onRetryExpiringDocuments).toHaveBeenCalledOnce();
   });
+
+  it('renders all warning rows per page without summary (no 5-row truncation dropping rows 6–10)', () => {
+    const warningHouseholds = Array.from({ length: 12 }, (_, idx) => ({
+      id: `warn-${idx + 1}`,
+      code: `HK-W-${idx + 1}`,
+      ownerName: `Chủ hộ cảnh báo ${idx + 1}`,
+      hamlet: 'Ấp Bắc Lân',
+      status: 'warning',
+      residentsCount: 2,
+    })) as never[];
+
+    render(<OverviewTab households={warningHouseholds} onNavigateTab={vi.fn()} onSelectHousehold={vi.fn()} />);
+
+    const attention = screen.getByRole('heading', { name: 'Cần chú ý' }).closest('section') as HTMLElement;
+    for (let i = 1; i <= 10; i++) {
+      expect(within(attention).getByRole('button', { name: new RegExp(`Chủ hộ cảnh báo ${i} · HK-W-${i}\\b`) })).toBeDefined();
+    }
+    expect(within(attention).queryByRole('button', { name: /Chủ hộ cảnh báo 11 · HK-W-11/ })).toBeNull();
+
+    fireEvent.click(within(attention).getByTitle('Trang tiếp theo'));
+    expect(within(attention).getByRole('button', { name: /Chủ hộ cảnh báo 11 · HK-W-11/ })).toBeDefined();
+    expect(within(attention).getByRole('button', { name: /Chủ hộ cảnh báo 12 · HK-W-12/ })).toBeDefined();
+    expect(within(attention).queryByRole('button', { name: /Chủ hộ cảnh báo 1 · HK-W-1\b/ })).toBeNull();
+  });
 });

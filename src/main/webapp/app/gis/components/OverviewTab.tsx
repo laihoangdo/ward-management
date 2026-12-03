@@ -560,7 +560,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       ) : (
         <div className="space-y-3">
           <ul className="m-0 p-0 list-none divide-y divide-[var(--gis-border,#dce3e6)]">
-            {(summary ? paginatedWarnings : paginatedWarnings.slice(0, 5)).map(household => (
+            {paginatedWarnings.map(household => (
               <li key={household.id}>
                 <button
                   type="button"
