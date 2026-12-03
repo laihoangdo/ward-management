@@ -240,6 +240,33 @@ describe('ResponsiveDialog', () => {
     expect(document.activeElement).toBe(opener);
     opener.remove();
   });
+
+  it('retains autoFocus on child input when opening and restores focus to opener on close', () => {
+    const onClose = vi.fn();
+    const opener = document.createElement('button');
+    opener.textContent = 'Mở biểu mẫu';
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const { rerender } = render(
+      <ResponsiveDialog open={true} onClose={onClose} title="Nhập liệu">
+        <input aria-label="Tên chủ hộ" autoFocus />
+      </ResponsiveDialog>,
+    );
+
+    const input = screen.getByLabelText('Tên chủ hộ');
+    expect(document.activeElement).toBe(input);
+
+    rerender(
+      <ResponsiveDialog open={false} onClose={onClose} title="Nhập liệu">
+        <input aria-label="Tên chủ hộ" autoFocus />
+      </ResponsiveDialog>,
+    );
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
 });
 
 describe('Overlay stacking', () => {
@@ -275,6 +302,29 @@ describe('Overlay stacking', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(drawerOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Escape closes nested ActionMenu inside ResponsiveDialog without closing parent dialog', () => {
+    const dialogOnClose = vi.fn();
+    const onSelect = vi.fn();
+
+    render(
+      <ResponsiveDialog open={true} onClose={dialogOnClose} title="Hộp thoại">
+        <ActionMenu label="Thao tác" items={[{ key: 'edit', label: 'Chỉnh sửa', onSelect }]} />
+      </ResponsiveDialog>,
+    );
+
+    const menuTrigger = screen.getByRole('button', { name: 'Thao tác' });
+    fireEvent.click(menuTrigger);
+    expect(screen.getByRole('menu')).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(dialogOnClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(menuTrigger);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(dialogOnClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -388,5 +438,63 @@ describe('ActionMenu', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('supports ArrowDown/ArrowUp/Home/End navigation from trigger skipping disabled items and closes on Tab', () => {
+    const onFirst = vi.fn();
+    const onDisabled = vi.fn();
+    const onLast = vi.fn();
+
+    render(
+      <ActionMenu
+        label="Công cụ"
+        items={[
+          { key: 'first', label: 'Mục 1', onSelect: onFirst },
+          { key: 'disabled', label: 'Mục khoá', disabled: true, onSelect: onDisabled },
+          { key: 'last', label: 'Mục 3', onSelect: onLast },
+        ]}
+      />,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Công cụ' });
+    trigger.focus();
+
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const firstItem = screen.getByRole('menuitem', { name: 'Mục 1' });
+    const lastItem = screen.getByRole('menuitem', { name: 'Mục 3' });
+    expect(document.activeElement).toBe(firstItem);
+
+    fireEvent.keyDown(firstItem, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(lastItem);
+
+    fireEvent.keyDown(lastItem, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(firstItem);
+
+    fireEvent.keyDown(firstItem, { key: 'End' });
+    expect(document.activeElement).toBe(lastItem);
+
+    fireEvent.keyDown(lastItem, { key: 'Home' });
+    expect(document.activeElement).toBe(firstItem);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.keyDown(trigger, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Mục 3' }));
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Mục 1' }));
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(trigger, { key: 'Tab' });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

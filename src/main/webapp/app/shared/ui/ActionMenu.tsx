@@ -28,11 +28,34 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef<'first' | 'last' | null>(null);
+
+  const getEnabledItems = (): HTMLButtonElement[] => {
+    const menuEl = menuRef.current;
+    if (!menuEl) return [];
+    return Array.from(menuEl.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+  };
+
+  const focusEdgeItem = (edge: 'first' | 'last') => {
+    const enabled = getEnabledItems();
+    if (enabled.length === 0) return;
+    const target = edge === 'first' ? enabled[0] : enabled[enabled.length - 1];
+    target?.focus();
+  };
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {
+      pendingFocusRef.current = null;
+      return undefined;
+    }
     const doc = rootRef.current?.ownerDocument ?? document;
     pushOverlay(overlayId);
+
+    if (pendingFocusRef.current) {
+      const target = pendingFocusRef.current;
+      pendingFocusRef.current = null;
+      focusEdgeItem(target);
+    }
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
@@ -61,17 +84,39 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
     };
   }, [open, overlayId]);
 
+  const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const edge = event.key === 'ArrowDown' ? 'first' : 'last';
+      if (open) {
+        focusEdgeItem(edge);
+      } else {
+        pendingFocusRef.current = edge;
+        setOpen(true);
+      }
+      return;
+    }
+    if (open && (event.key === 'Home' || event.key === 'End')) {
+      event.preventDefault();
+      focusEdgeItem(event.key === 'Home' ? 'first' : 'last');
+      return;
+    }
+    if (open && event.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+
   const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Tab') {
       setOpen(false);
       return;
     }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    const menuEl = menuRef.current;
-    if (!menuEl) return;
-    const enabled = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+    const enabled = getEnabledItems();
     if (enabled.length === 0) return;
     event.preventDefault();
+    const menuEl = menuRef.current;
+    if (!menuEl) return;
     const currentIndex = enabled.indexOf(menuEl.ownerDocument.activeElement as HTMLButtonElement);
     let nextIndex = 0;
     if (event.key === 'ArrowDown') {
@@ -94,6 +139,7 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen(prev => !prev)}
+        onKeyDown={handleTriggerKeyDown}
       >
         {triggerIcon !== undefined && triggerIcon !== null && triggerIcon !== false && (
           <span className="ui-menu-icon" aria-hidden="true">

@@ -59,18 +59,47 @@ export function useOverlaySurface({ open, modal, preventClose = false, onClose, 
   const overlayId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef({ modal, preventClose, onClose });
+  const wasOpenRef = useRef(false);
+  const previousActiveRef = useRef<HTMLElement | null>(null);
+
+  // Capture the opener before React commits portal DOM and applies child `autoFocus`.
+  if (open) {
+    if (!wasOpenRef.current && previousActiveRef.current === null) {
+      const doc = ownerDocument ?? (typeof document !== 'undefined' ? document : undefined);
+      const active = doc?.activeElement as HTMLElement | null;
+      if (active && typeof active.focus === 'function') {
+        previousActiveRef.current = active;
+      }
+    }
+  } else if (!wasOpenRef.current) {
+    previousActiveRef.current = null;
+  }
 
   useEffect(() => {
     stateRef.current = { modal, preventClose, onClose };
   }, [modal, preventClose, onClose]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {
+      wasOpenRef.current = false;
+      const toRestore = previousActiveRef.current;
+      previousActiveRef.current = null;
+      if (toRestore && toRestore.isConnected && typeof toRestore.focus === 'function') {
+        toRestore.focus();
+      }
+      return undefined;
+    }
     const panel = panelRef.current;
     if (!panel) return undefined;
 
+    wasOpenRef.current = true;
     const doc = ownerDocument ?? panel.ownerDocument;
-    const previousActive = doc.activeElement as HTMLElement | null;
+    if (previousActiveRef.current === null) {
+      const active = doc.activeElement as HTMLElement | null;
+      if (active && !panel.contains(active) && typeof active.focus === 'function') {
+        previousActiveRef.current = active;
+      }
+    }
 
     pushOverlay(overlayId);
     if (!panel.contains(doc.activeElement)) {
@@ -114,8 +143,13 @@ export function useOverlaySurface({ open, modal, preventClose = false, onClose, 
     return () => {
       popOverlay(overlayId);
       doc.removeEventListener('keydown', handleKeyDown);
-      if (previousActive && previousActive.isConnected && typeof previousActive.focus === 'function') {
-        previousActive.focus();
+      if (!panel.isConnected) {
+        wasOpenRef.current = false;
+        const toRestore = previousActiveRef.current;
+        previousActiveRef.current = null;
+        if (toRestore && toRestore.isConnected && typeof toRestore.focus === 'function') {
+          toRestore.focus();
+        }
       }
     };
   }, [open, overlayId, ownerDocument]);
