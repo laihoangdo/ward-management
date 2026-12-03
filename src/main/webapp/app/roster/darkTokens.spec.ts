@@ -18,3 +18,26 @@ it('defines the dark --gis-* tokens the shared shell reads on the standalone ros
   ])
     expect(block, token).toContain(`${token}:`);
 });
+
+it('keeps >=44px touch targets on coarse pointers and resets pre/fieldset/legend inside DetailDrawer portals', () => {
+  const rosterCss = readFileSync(resolve(__dirname, 'roster.css'), 'utf-8');
+  const exportCss = readFileSync(resolve(__dirname, 'residentExport.css'), 'utf-8');
+
+  expect(exportCss).toMatch(
+    /@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-export-dialog label\.roster-check[\s\S]*?\.ui-dialog\.roster-export-dialog \.roster-export-checks label\.roster-check[\s\S]*?min-height:\s*44px/,
+  );
+  expect(exportCss).toMatch(
+    /@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-export-dialog \.roster-export-columns summary[\s\S]*?min-height:\s*44px/,
+  );
+
+  expect(rosterCss).toMatch(
+    /@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-entry-dialog label\.roster-check[\s\S]*?\.ui-drawer\.roster-detail-drawer label\.roster-check[\s\S]*?min-height:\s*44px/,
+  );
+  expect(rosterCss).toMatch(
+    /@media \(pointer: coarse\)[\s\S]*?\.ui-drawer\.roster-detail-drawer details > summary[\s\S]*?min-height:\s*44px/,
+  );
+
+  expect(rosterCss).toMatch(/\.roster-detail-drawer pre\s*\{[^}]*white-space:\s*pre-wrap;[^}]*overflow-wrap:\s*anywhere;/);
+  expect(rosterCss).toMatch(/\.roster-detail-drawer fieldset\s*\{[^}]*min-width:\s*0;[^}]*border:\s*0;/);
+  expect(rosterCss).toMatch(/\.roster-detail-drawer legend\s*\{[^}]*float:\s*none;[^}]*width:\s*auto;/);
+});

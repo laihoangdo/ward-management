@@ -302,6 +302,15 @@ html.dark .ui-dialog.roster-export-dialog .roster-notice {
     min-width: 24px;
     min-height: 24px;
   }
+  .ui-dialog.roster-export-dialog label.roster-check,
+  .ui-dialog.roster-export-dialog .roster-export-checks label.roster-check {
+    min-height: 44px;
+  }
+  .ui-dialog.roster-export-dialog .roster-export-columns summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .ui-dialog.roster-export-dialog
     :is(button, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select) {
     min-height: 44px;

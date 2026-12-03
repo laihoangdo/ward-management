@@ -1933,6 +1933,21 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
   font: inherit;
   cursor: pointer;
 }
+.roster-detail-drawer pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.roster-detail-drawer fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roster-detail-drawer legend {
+  float: none;
+  width: auto;
+  padding: 0;
+}
 .roster-detail-drawer details {
   margin: 12px 0;
 }
@@ -1965,6 +1980,15 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
     height: 24px;
     min-width: 24px;
     min-height: 24px;
+  }
+  .ui-dialog.roster-entry-dialog label.roster-check,
+  .ui-drawer.roster-detail-drawer label.roster-check {
+    min-height: 44px;
+  }
+  .ui-drawer.roster-detail-drawer details > summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 html.dark :is(.roster-entry-dialog, .roster-filter-sheet, .roster-detail-drawer) .roster-error {
