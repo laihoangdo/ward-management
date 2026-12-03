@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
-import { PageHeader } from '../shared/ui';
+import { DetailDrawer, PageHeader } from '../shared/ui';
 import '../roster/roster.css';
 import '../subjects/subjects.css';
 import AttachmentGallery from '../roster/AttachmentGallery';
 import { ListExportActions } from '../roster/ListExport';
+import { usePhoneFilters } from '../roster/usePhoneFilters';
 import { EntryDialog, type Field } from '../subjects/SubjectDetail';
 import { displayDay, errorText } from '../subjects/subjectModel';
 
@@ -55,6 +56,7 @@ export default function GuidanceTab() {
   const [search, setSearch] = useState('');
   const [year, setYear] = useState('');
   const [authority, setAuthority] = useState('');
+  const phoneFilters = usePhoneFilters((year ? 1 : 0) + (authority ? 1 : 0));
   const [page, setPage] = useState(0);
   const [items, setItems] = useState<GuidanceRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -130,6 +132,48 @@ export default function GuidanceTab() {
       set(value);
       setPage(0);
     };
+  const resetFoldedFilters = () => {
+    setYear('');
+    setAuthority('');
+    setPage(0);
+  };
+  const foldedFilterControls = (
+    <>
+      <label className="roster-filter-select">
+        Năm ban hành
+        <select value={year} onChange={e => resetPage(setYear)(e.target.value)}>
+          <option value="">Tất cả</option>
+          {summary?.years.map(y => (
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="roster-filter-select">
+        Cơ quan ban hành
+        <select value={authority} onChange={e => resetPage(setAuthority)(e.target.value)}>
+          <option value="">Tất cả</option>
+          {summary?.authorities.map(a => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="roster-actions roster-list-export">
+        <ListExportActions
+          base={API}
+          fallbackName="so-van-ban-huong-dan.xlsx"
+          params={{
+            ...(search.trim() ? { search: search.trim() } : {}),
+            ...(year ? { year } : {}),
+            ...(authority ? { authority } : {}),
+          }}
+        />
+      </div>
+    </>
+  );
 
   return (
     <div className="roster-page roster-embedded guidance-page">
@@ -163,87 +207,75 @@ export default function GuidanceTab() {
         </div>
       )}
 
-      <div className={`roster-workspace ${selected ? 'has-selection' : ''}`}>
+      <div className="roster-workspace roster-workspace--drawer">
         <div className="roster-list-pane" aria-label="Danh sách văn bản">
           <section>
-            <div className="roster-actions roster-filter-bar">
+            <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
+              {phoneFilters.toggle}
               <label className="roster-filter-search">
                 Tìm số, trích yếu, cơ quan ban hành, lĩnh vực
-                <input type="search" value={search} maxLength={100} onChange={e => resetPage(setSearch)(e.target.value)} />
-              </label>
-              <label className="roster-filter-select">
-                Năm ban hành
-                <select value={year} onChange={e => resetPage(setYear)(e.target.value)}>
-                  <option value="">Tất cả</option>
-                  {summary?.years.map(y => (
-                    <option key={y} value={String(y)}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="roster-filter-select">
-                Cơ quan ban hành
-                <select value={authority} onChange={e => resetPage(setAuthority)(e.target.value)}>
-                  <option value="">Tất cả</option>
-                  {summary?.authorities.map(a => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="roster-actions roster-list-export">
-                <ListExportActions
-                  base={API}
-                  fallbackName="so-van-ban-huong-dan.xlsx"
-                  params={{
-                    ...(search.trim() ? { search: search.trim() } : {}),
-                    ...(year ? { year } : {}),
-                    ...(authority ? { authority } : {}),
-                  }}
+                <input
+                  type="search"
+                  placeholder="Tìm số hiệu, trích yếu, cơ quan ban hành…"
+                  value={search}
+                  maxLength={100}
+                  onChange={e => resetPage(setSearch)(e.target.value)}
                 />
-              </div>
+              </label>
+              {!phoneFilters.open && foldedFilterControls}
             </div>
+            {phoneFilters.sheet(phoneFilters.open ? foldedFilterControls : null, { onReset: resetFoldedFilters })}
             <div className="roster-table">
               <table>
                 <thead>
                   <tr>
-                    <th className="roster-num">STT</th>
+                    <th className="roster-num roster-col-desktop">STT</th>
                     <th>Số, ký hiệu</th>
                     <th>Cơ quan ban hành</th>
                     <th>Ngày ban hành</th>
                     <th>Trích yếu</th>
-                    <th>Ngày nhận</th>
-                    <th className="roster-num">Tệp</th>
+                    <th className="roster-col-desktop">Ngày nhận</th>
+                    <th className="roster-num roster-col-desktop">Tệp</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((g, index) => (
-                    <tr key={g.id} className="roster-table-row" data-selected={selected?.id === g.id} onClick={() => setSelected(g)}>
-                      <td data-label="STT" className="roster-num">
-                        {page * pageSize + index + 1}
-                      </td>
-                      <td className="roster-cell-identity">
-                        <button
-                          className="roster-row-link"
-                          onClick={e => {
-                            e.stopPropagation();
-                            setSelected(g);
-                          }}
-                        >
-                          {g.doc_number}
-                        </button>
-                      </td>
-                      <td data-label="Cơ quan ban hành">{g.issuing_authority}</td>
-                      <td data-label="Ngày ban hành">{displayDay(g.issued_on)}</td>
-                      <td data-label="Trích yếu">{g.title}</td>
-                      <td data-label="Ngày nhận">{g.received_on ? displayDay(g.received_on) : '—'}</td>
-                      <td data-label="Tệp" className="roster-num">
-                        {g.file_count}
-                      </td>
-                    </tr>
-                  ))}
+                  {items.map((g, index) => {
+                    const tabletMeta = [g.received_on ? `Nhận ${displayDay(g.received_on)}` : null, `${g.file_count} tệp`].filter(Boolean);
+                    return (
+                      <tr key={g.id} className="roster-table-row" data-selected={selected?.id === g.id} onClick={() => setSelected(g)}>
+                        <td data-label="STT" className="roster-num roster-col-desktop">
+                          {(page * pageSize + index + 1).toLocaleString('vi-VN')}
+                        </td>
+                        <td className="roster-cell-identity">
+                          <button
+                            className="roster-row-link"
+                            onClick={e => {
+                              e.stopPropagation();
+                              setSelected(g);
+                            }}
+                          >
+                            {g.doc_number}
+                          </button>
+                          {tabletMeta.length > 0 && (
+                            <div className="roster-tablet-meta">
+                              {tabletMeta.map((part, partIndex) => (
+                                <span key={partIndex}>{part}</span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td data-label="Cơ quan ban hành">{g.issuing_authority}</td>
+                        <td data-label="Ngày ban hành">{displayDay(g.issued_on)}</td>
+                        <td data-label="Trích yếu">{g.title}</td>
+                        <td data-label="Ngày nhận" className="roster-col-desktop">
+                          {g.received_on ? displayDay(g.received_on) : '—'}
+                        </td>
+                        <td data-label="Tệp" className="roster-num roster-col-desktop">
+                          {g.file_count}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -258,7 +290,7 @@ export default function GuidanceTab() {
                 Trang trước
               </button>
               <span>
-                Trang {page + 1}/{pages} · {total} văn bản
+                Trang {(page + 1).toLocaleString('vi-VN')}/{pages.toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} văn bản
               </span>
               <button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>
                 Trang sau
@@ -266,75 +298,75 @@ export default function GuidanceTab() {
             </div>
           </section>
         </div>
+      </div>
+
+      <DetailDrawer
+        open={Boolean(selected)}
+        mode="modal"
+        onClose={() => setSelected(null)}
+        title={selected ? `Văn bản số ${selected.doc_number}` : 'Văn bản hướng dẫn'}
+        subtitle={selected?.issuing_authority}
+        closeLabel="Đóng văn bản"
+        className="roster-detail-drawer"
+      >
         {selected && (
-          <div className="roster-detail-pane" tabIndex={-1}>
-            <section className="roster-detail" aria-label={`Văn bản ${selected.doc_number}`}>
+          <section className="roster-detail" aria-label={`Văn bản ${selected.doc_number}`}>
+            {canManage && (
               <div className="roster-detail-header">
-                <div>
-                  <h2>Văn bản số {selected.doc_number}</h2>
-                  <p className="roster-subline">{selected.issuing_authority}</p>
-                </div>
                 <div className="roster-actions">
-                  {canManage && (
-                    <>
-                      <button onClick={() => setEditing(selected)}>Sửa</button>
-                      {confirmDelete ? (
-                        <button className="roster-primary" onClick={() => void remove()}>
-                          Xác nhận xoá khỏi sổ
-                        </button>
-                      ) : (
-                        <button onClick={() => setConfirmDelete(true)}>Xoá</button>
-                      )}
-                    </>
+                  <button onClick={() => setEditing(selected)}>Sửa</button>
+                  {confirmDelete ? (
+                    <button className="roster-primary" onClick={() => void remove()}>
+                      Xác nhận xoá khỏi sổ
+                    </button>
+                  ) : (
+                    <button onClick={() => setConfirmDelete(true)}>Xoá</button>
                   )}
-                  <button aria-label="Đóng văn bản" onClick={() => setSelected(null)}>
-                    Đóng
-                  </button>
                 </div>
               </div>
-              <dl className="roster-profile">
-                <div>
-                  <dt>Cơ quan ban hành</dt>
-                  <dd>{selected.issuing_authority}</dd>
-                </div>
-                <div>
-                  <dt>Ngày ban hành</dt>
-                  <dd>{displayDay(selected.issued_on)}</dd>
-                </div>
-                <div>
-                  <dt>Ngày nhận</dt>
-                  <dd>{selected.received_on ? displayDay(selected.received_on) : 'Chưa ghi'}</dd>
-                </div>
-                <div>
-                  <dt>Lĩnh vực</dt>
-                  <dd>{selected.field || 'Chưa ghi'}</dd>
-                </div>
-                <div className="roster-profile-wide">
-                  <dt>Trích yếu</dt>
-                  <dd>{selected.title}</dd>
-                </div>
-                <div className="roster-profile-wide">
-                  <dt>Nội dung chính cần thực hiện</dt>
-                  <dd>{selected.summary || 'Chưa ghi'}</dd>
-                </div>
-                <div className="roster-profile-wide">
-                  <dt>Ghi chú</dt>
-                  <dd>{selected.notes || 'Chưa có'}</dd>
-                </div>
-              </dl>
-              <AttachmentGallery
-                key={selected.id}
-                base={`${API}/${selected.id}/files`}
-                title="Bản quét văn bản"
-                noun="tệp văn bản"
-                allowPdf
-                canEdit={canManage}
-                hint="PDF tối đa 20 MB hoặc ảnh JPEG/PNG; tối đa 10 tệp."
-              />
-            </section>
-          </div>
+            )}
+            <dl className="roster-profile">
+              <div>
+                <dt>Cơ quan ban hành</dt>
+                <dd>{selected.issuing_authority}</dd>
+              </div>
+              <div>
+                <dt>Ngày ban hành</dt>
+                <dd>{displayDay(selected.issued_on)}</dd>
+              </div>
+              <div>
+                <dt>Ngày nhận</dt>
+                <dd>{selected.received_on ? displayDay(selected.received_on) : 'Chưa ghi'}</dd>
+              </div>
+              <div>
+                <dt>Lĩnh vực</dt>
+                <dd>{selected.field || 'Chưa ghi'}</dd>
+              </div>
+              <div className="roster-profile-wide">
+                <dt>Trích yếu</dt>
+                <dd>{selected.title}</dd>
+              </div>
+              <div className="roster-profile-wide">
+                <dt>Nội dung chính cần thực hiện</dt>
+                <dd>{selected.summary || 'Chưa ghi'}</dd>
+              </div>
+              <div className="roster-profile-wide">
+                <dt>Ghi chú</dt>
+                <dd>{selected.notes || 'Chưa có'}</dd>
+              </div>
+            </dl>
+            <AttachmentGallery
+              key={selected.id}
+              base={`${API}/${selected.id}/files`}
+              title="Bản quét văn bản"
+              noun="tệp văn bản"
+              allowPdf
+              canEdit={canManage}
+              hint="PDF tối đa 20 MB hoặc ảnh JPEG/PNG; tối đa 10 tệp."
+            />
+          </section>
         )}
-      </div>
+      </DetailDrawer>
 
       {editing && (
         <EntryDialog

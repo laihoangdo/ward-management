@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { PageHeader } from '../../shared/ui';
+import React, { useState, useMemo, useEffect, useId } from 'react';
+import { PageHeader, ResponsiveDialog } from '../../shared/ui';
 import {
   History,
   MapPin,
@@ -21,6 +21,7 @@ import { AuditLogEntry, AuditActionType, HouseholdFacility } from '../types';
 import { Pagination } from './Pagination';
 import { FormCheckSummary, useFormCheck } from './useFormCheck';
 import { matchesWords } from '../utils/householdSearch';
+import { formatActorLabel, formatLogActionLabel, formatLogHeading, formatVnDateTime } from '../utils/formatters';
 
 interface LogsTabProps {
   logs: AuditLogEntry[];
@@ -29,13 +30,19 @@ interface LogsTabProps {
   onAddManualLog?: (log: Partial<AuditLogEntry>) => Promise<boolean>;
 }
 
-/** Raw JSON (map geometry, records) is folded away; plain values are shown in full instead of truncated. */
+/** Raw JSON (map geometry, records) or hidden technical UUID codes are folded away; plain values are shown in full. */
 const isStructured = (value?: string) => !!value && /^\s*[[{]/.test(value);
-const ValueChange: React.FC<{ before?: string; after?: string }> = ({ before, after }) => {
+const ValueChange: React.FC<{ before?: string; after?: string; rawTargetCode?: string }> = ({ before, after, rawTargetCode }) => {
   const rows = (
     <>
+      {rawTargetCode && (
+        <div className="text-[var(--gis-muted,#526170)] flex items-start gap-1.5">
+          <span className="font-semibold text-[var(--gis-text,#172c35)] shrink-0">Mã kỹ thuật:</span>
+          <span className="min-w-0 break-all">{rawTargetCode}</span>
+        </div>
+      )}
       {before && (
-        <div className="text-slate-600 dark:text-slate-400 flex items-start gap-1.5">
+        <div className="text-[var(--gis-muted,#526170)] flex items-start gap-1.5">
           <span className="font-semibold text-rose-700 dark:text-rose-400 shrink-0">Cũ:</span>
           <span className="min-w-0 break-words whitespace-pre-wrap">{before}</span>
         </div>
@@ -48,12 +55,13 @@ const ValueChange: React.FC<{ before?: string; after?: string }> = ({ before, af
       )}
     </>
   );
-  const box =
-    'mt-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 text-xs space-y-1';
-  if (!isStructured(before) && !isStructured(after)) return <div className={box}>{rows}</div>;
+  const box = 'mt-2 p-2.5 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-xs space-y-1';
+  if (!rawTargetCode && !isStructured(before) && !isStructured(after)) return <div className={box}>{rows}</div>;
   return (
     <details className={box}>
-      <summary className="cursor-pointer font-semibold text-slate-700 dark:text-slate-300">Xem dữ liệu thay đổi</summary>
+      <summary className="cursor-pointer font-semibold text-[var(--gis-text,#172c35)] min-h-[28px] [@media(pointer:coarse)]:flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:min-h-[44px]">
+        Xem dữ liệu thay đổi
+      </summary>
       <div className="mt-1.5 space-y-1 font-mono text-[12px] max-h-60 overflow-auto">{rows}</div>
     </details>
   );
@@ -61,6 +69,7 @@ const ValueChange: React.FC<{ before?: string; after?: string }> = ({ before, af
 
 export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHousehold, onAddManualLog }) => {
   const manualLogCheck = useFormCheck('manual-log-form-errors');
+  const manualFormId = useId();
   const [savingManualLog, setSavingManualLog] = useState(false);
   const [manualSaveError, setManualSaveError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,6 +80,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const [todayLabel] = useState(() => new Date().toLocaleDateString('vi-VN'));
 
   useEffect(() => {
     setCurrentPage(1);
@@ -114,7 +124,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
 
       // Time Range filter
       if (selectedTimeRange !== 'all') {
-        const logDate = log.timestamp.split(' ')[0]; // DD/MM/YYYY
+        const logDate = formatVnDateTime(log.timestamp).split(' ')[0]; // DD/MM/YYYY
         if (selectedTimeRange === 'today') {
           const now = new Date();
           const pad = (n: number) => String(n).padStart(2, '0');
@@ -248,43 +258,36 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
         return {
           icon: MapPin,
           bg: 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800', // taste-skill-ignore: màu phân loại loại hành động
-          dot: 'bg-indigo-500', // taste-skill-ignore: màu phân loại loại hành động
         };
       case 'profile_update':
         return {
           icon: FileText,
           bg: 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-          dot: 'bg-blue-500',
         };
       case 'reminder_sent':
         return {
           icon: Bell,
           bg: 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-          dot: 'bg-amber-500',
         };
       case 'household_add':
         return {
           icon: PlusCircle,
           bg: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-          dot: 'bg-emerald-500',
         };
       case 'document_renew':
         return {
           icon: ShieldCheck,
           bg: 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800',
-          dot: 'bg-teal-500',
         };
       case 'ocr_scan':
         return {
           icon: ScanLine,
           bg: 'bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800', // taste-skill-ignore: màu phân loại loại hành động
-          dot: 'bg-purple-500', // taste-skill-ignore: màu phân loại loại hành động
         };
       default:
         return {
           icon: History,
-          bg: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700',
-          dot: 'bg-slate-400',
+          bg: 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border-[var(--gis-border,#dce3e6)]',
         };
     }
   };
@@ -292,17 +295,17 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
   // Màu phân loại nghiệp vụ: indigo/purple gắn với NHÓM hành động (bản đồ 3D, tọa độ, OCR) và xuất hiện
   // đồng bộ ở badge, chip lọc và thẻ thống kê — chọn màu theo nhóm dữ liệu, không phải accent trang trí.
   const MAP_3D_CHIP_CLASS =
-    'px-3 py-1.5 rounded-lg font-medium whitespace-nowrap bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800'; // taste-skill-ignore: màu phân loại loại hành động
+    'px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 cursor-pointer'; // taste-skill-ignore: màu phân loại loại hành động
   const COORDINATE_STAT_STYLES = {
     card: 'p-3 sm:p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40', // taste-skill-ignore: màu phân loại loại hành động
     label: 'text-[12px] font-medium text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5', // taste-skill-ignore: màu phân loại loại hành động
     icon: 'w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400', // taste-skill-ignore: màu phân loại loại hành động
-    value: 'text-xl sm:text-2xl font-bold text-indigo-900 dark:text-indigo-100 mt-1', // taste-skill-ignore: màu phân loại loại hành động
+    value: 'text-xl sm:text-2xl font-bold tabular-nums text-indigo-900 dark:text-indigo-100 mt-1', // taste-skill-ignore: màu phân loại loại hành động
     caption: 'hidden sm:block text-[12px] text-indigo-700 dark:text-indigo-400/70 mt-0.5', // taste-skill-ignore: màu phân loại loại hành động
   };
 
   return (
-    <div className="gis-logs space-y-4 sm:space-y-6 pb-12">
+    <div className="gis-logs space-y-4 sm:space-y-6 pb-12 text-[var(--gis-text,#172c35)]">
       <PageHeader
         title="Nhật ký thao tác"
         count="Thao tác đã lưu trên máy chủ trong phạm vi quản lý"
@@ -310,91 +313,107 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
           <>
             <button
               id="btn-export-audit-csv"
+              type="button"
               onClick={handleExportCsv}
-              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors border border-slate-300 dark:border-slate-700 cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors border border-[var(--gis-control-border,#84939c)] cursor-pointer"
               title="Xuất bảng kê lưu vết kiểm toán ra tệp tin Excel/CSV"
             >
-              <Download className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+              <Download aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)]" />
               <span>Xuất nhật ký (CSV)</span>
             </button>
 
             <button
               id="btn-add-manual-log"
+              type="button"
               onClick={() => setIsManualModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Ghi chú nhật ký kiểm tra tuần tra thủ công"
             >
-              <Plus className="w-4 h-4" />
+              <Plus aria-hidden="true" className="w-4 h-4" />
               <span>Ghi nhật ký mới</span>
             </button>
           </>
         }
       />
-      <div className="bg-white dark:bg-slate-900 rounded-xl p-3 sm:p-4 border border-slate-200 dark:border-slate-800">
+      <div className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-3 sm:p-4 border border-[var(--gis-border,#dce3e6)]">
         {/* 4 Stat Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-3 sm:p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
-            <div className="text-[12px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <History className="w-3.5 h-3.5 text-blue-500" />
+          <div className="p-3 sm:p-4 rounded-xl bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)]">
+            <div className="text-[12px] font-medium text-[var(--gis-muted,#526170)] flex items-center gap-1.5">
+              <History aria-hidden="true" className="w-3.5 h-3.5 text-blue-500" />
               <span>Tổng số lượt thao tác</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1">{stats.total}</div>
-            <div className="hidden sm:block text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Trong phạm vi bạn được xem</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-[var(--gis-text,#172c35)] mt-1">
+              {stats.total.toLocaleString('vi-VN')}
+            </div>
+            <div className="hidden sm:block text-[12px] text-[var(--gis-muted,#526170)] mt-0.5">Trong phạm vi bạn được xem</div>
           </div>
 
           <div className={COORDINATE_STAT_STYLES.card}>
             <div className={COORDINATE_STAT_STYLES.label}>
-              <MapPin className={COORDINATE_STAT_STYLES.icon} />
+              <MapPin aria-hidden="true" className={COORDINATE_STAT_STYLES.icon} />
               <span>Chỉnh sửa tọa độ</span>
             </div>
-            <div className={COORDINATE_STAT_STYLES.value}>{stats.coordinateUpdates}</div>
+            <div className={COORDINATE_STAT_STYLES.value}>{stats.coordinateUpdates.toLocaleString('vi-VN')}</div>
             <div className={COORDINATE_STAT_STYLES.caption}>Nắn chỉnh vị trí mốc GPS</div>
           </div>
 
           <div
-            className={`p-3 sm:p-4 rounded-xl border ${stats.profileUpdates > 0 ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900/40' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`}
+            className={`p-3 sm:p-4 rounded-xl border ${
+              stats.profileUpdates > 0
+                ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900/40'
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+            }`}
           >
             <div className="text-[12px] font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Cập nhật hồ sơ & OCR</span>
+              <FileText aria-hidden="true" className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Cập nhật hồ sơ &amp; OCR</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-blue-900 dark:text-blue-100 mt-1">{stats.profileUpdates}</div>
-            <div className="hidden sm:block text-[12px] text-blue-700 dark:text-blue-400 mt-0.5">Ghi chú & nhân khẩu thực tế</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-blue-900 dark:text-blue-100 mt-1">
+              {stats.profileUpdates.toLocaleString('vi-VN')}
+            </div>
+            <div className="hidden sm:block text-[12px] text-blue-700 dark:text-blue-400 mt-0.5">Ghi chú &amp; nhân khẩu thực tế</div>
           </div>
 
           <div
-            className={`p-3 sm:p-4 rounded-xl border ${stats.reminders > 0 ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/40' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}`}
+            className={`p-3 sm:p-4 rounded-xl border ${
+              stats.reminders > 0
+                ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/40'
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+            }`}
           >
             <div className="text-[12px] font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
-              <Bell className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Đôn đốc & Gia hạn</span>
+              <Bell aria-hidden="true" className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Đôn đốc &amp; Gia hạn</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold text-amber-900 dark:text-amber-100 mt-1">{stats.reminders}</div>
-            <div className="hidden sm:block text-[12px] text-amber-800 dark:text-amber-400 mt-0.5">Văn bản & thông báo ANTT</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-amber-900 dark:text-amber-100 mt-1">
+              {stats.reminders.toLocaleString('vi-VN')}
+            </div>
+            <div className="hidden sm:block text-[12px] text-amber-800 dark:text-amber-400 mt-0.5">Văn bản &amp; thông báo ANTT</div>
           </div>
         </div>
       </div>
 
       {/* Filter and Search Controls */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+      <div className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-4 border border-[var(--gis-border,#dce3e6)] space-y-3">
         {/* Top search and filter selects */}
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           {/* Search Input */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search aria-hidden="true" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
             <input
               id="input-search-logs"
               type="text"
               placeholder="Tìm theo số nhà, cơ sở, nội dung, cán bộ, mã kiểm toán..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-9 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base pl-10 pr-11 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg text-sm text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] focus:outline-hidden focus:ring-2 focus:ring-[var(--gis-primary,#1c4e3a)]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-slate-400 hover:text-slate-600"
+                className="gis-hit-target absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] cursor-pointer"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -409,10 +428,10 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               aria-label="Lọc thời gian ghi nhận"
               value={selectedTimeRange}
               onChange={e => setSelectedTimeRange(e.target.value)}
-              className="min-w-0 max-w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              className="min-w-0 max-w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg text-sm text-[var(--gis-text,#172c35)] font-medium focus:outline-hidden focus:ring-2 focus:ring-[var(--gis-primary,#1c4e3a)] cursor-pointer"
             >
               <option value="all">Toàn bộ thời gian</option>
-              <option value="today">Hôm nay ({new Date().toLocaleDateString('vi-VN')})</option>
+              <option value="today">Hôm nay ({todayLabel})</option>
             </select>
 
             {/* Target type filter */}
@@ -421,7 +440,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               aria-label="Lọc theo loại đối tượng"
               value={selectedTargetType}
               onChange={e => setSelectedTargetType(e.target.value)}
-              className="min-w-0 max-w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium focus:outline-hidden focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              className="min-w-0 max-w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg text-sm text-[var(--gis-text,#172c35)] font-medium focus:outline-hidden focus:ring-2 focus:ring-[var(--gis-primary,#1c4e3a)] cursor-pointer"
             >
               <option value="all">Tất cả đối tượng</option>
               <option value="household">Hộ dân / Cơ sở kinh doanh</option>
@@ -444,79 +463,85 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
           </button>
           <button
             id="chip-filter-all"
+            type="button"
             onClick={() => setSelectedActionFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer ${
+            className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer border ${
               selectedActionFilter === 'all'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-white'
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
             }`}
           >
-            Tất cả thao tác ({logs.length})
+            Tất cả thao tác ({logs.length.toLocaleString('vi-VN')})
           </button>
 
           <button
             id="chip-filter-coordinates"
+            type="button"
             onClick={() => setSelectedActionFilter('coordinates')}
-            className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'coordinates'
-                ? 'bg-indigo-600 text-white' // taste-skill-ignore: màu phân loại loại hành động
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-indigo-600 border-indigo-600 text-white' // taste-skill-ignore: màu phân loại loại hành động
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
             }`}
           >
-            <MapPin className="w-3.5 h-3.5" />
-            <span>Chỉnh sửa tọa độ ({stats.coordinateUpdates})</span>
+            <MapPin aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Chỉnh sửa tọa độ ({stats.coordinateUpdates.toLocaleString('vi-VN')})</span>
           </button>
 
           <button
             id="chip-filter-profile"
+            type="button"
             onClick={() => setSelectedActionFilter('profile')}
-            className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'profile'
-                ? 'bg-blue-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-white'
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
             }`}
           >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Cập nhật hồ sơ ({stats.profileUpdates})</span>
+            <FileText aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Cập nhật hồ sơ ({stats.profileUpdates.toLocaleString('vi-VN')})</span>
           </button>
 
           <button
             id="chip-filter-reminders"
+            type="button"
             onClick={() => setSelectedActionFilter('reminders')}
-            className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'reminders'
-                ? 'bg-amber-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-amber-600 border-amber-600 text-white'
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
             }`}
           >
-            <Bell className="w-3.5 h-3.5" />
-            <span>Nhắc nhở & Đôn đốc ({stats.reminders})</span>
+            <Bell aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Nhắc nhở &amp; Đôn đốc ({stats.reminders.toLocaleString('vi-VN')})</span>
           </button>
 
           <button
             id="chip-filter-add"
+            type="button"
             onClick={() => setSelectedActionFilter('add')}
-            className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'add'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-emerald-600 border-emerald-600 text-white'
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
             }`}
           >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>Đăng ký mới ({stats.additions})</span>
+            <PlusCircle aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Đăng ký mới ({stats.additions.toLocaleString('vi-VN')})</span>
           </button>
 
           <button
             id="chip-filter-ocr"
+            type="button"
             onClick={() => setSelectedActionFilter('ocr')}
-            className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'ocr'
-                ? 'bg-purple-600 text-white' // taste-skill-ignore: màu phân loại loại hành động
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? 'bg-purple-600 border-purple-600 text-white' // taste-skill-ignore: màu phân loại loại hành động
+                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
             }`}
           >
-            <ScanLine className="w-3.5 h-3.5" />
-            <span>Quét OCR ({stats.ocrScans})</span>
+            <ScanLine aria-hidden="true" className="w-3.5 h-3.5" />
+            <span>Quét OCR ({stats.ocrScans.toLocaleString('vi-VN')})</span>
           </button>
         </div>
       </div>
@@ -524,22 +549,23 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
       {/* Log Feed / List */}
       <div className="space-y-3">
         {filteredLogs.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center border border-slate-200 dark:border-slate-800">
-            <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-400 mb-3">
-              <Search className="w-6 h-6" />
+          <div className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-12 text-center border border-[var(--gis-border,#dce3e6)]">
+            <div className="w-12 h-12 rounded-full bg-[var(--gis-surface-soft,#f1f5f3)] flex items-center justify-center mx-auto text-[var(--gis-muted,#526170)] mb-3">
+              <Search aria-hidden="true" className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">Không tìm thấy nhật ký phù hợp</h3>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
+            <h3 className="gis-panel-title text-[var(--gis-text,#172c35)]">Không tìm thấy nhật ký phù hợp</h3>
+            <p className="text-xs sm:text-sm text-[var(--gis-muted,#526170)] mt-1 max-w-md mx-auto">
               Vui lòng điều chỉnh lại từ khóa tìm kiếm hoặc chọn lại các bộ lọc nhanh ở thanh công cụ phía trên.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setSearchQuery('');
                 setSelectedActionFilter('all');
                 setSelectedTargetType('all');
                 setSelectedTimeRange('all');
               }}
-              className="mt-4 px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-semibold text-xs border border-blue-200 dark:border-blue-800"
+              className="mt-4 px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-accent-text,#1c4e3a)] font-semibold text-xs border border-[var(--gis-border,#dce3e6)] cursor-pointer"
             >
               Đặt lại tất cả bộ lọc
             </button>
@@ -550,62 +576,72 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             const Icon = badge.icon;
             const isExpanded = expandedLogId === log.id;
             const matchedHousehold = findHousehold(log.targetCode, log.targetTitle);
+            const heading = formatLogHeading(log);
+            const actionText = formatLogActionLabel(log.actionType, log.actionLabel);
+            const actorLabel = formatActorLabel(log.officerName);
+            const timeLabel = formatVnDateTime(log.timestamp);
+            const rawTechnicalCode = !heading.badge && log.targetCode ? log.targetCode : undefined;
+            const showTitleAlongsideBadge = Boolean(heading.title && heading.title !== actionText);
 
             return (
               <div
                 key={log.id}
                 id={`audit-log-${log.id}`}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800/80 transition-colors duration-200"
+                className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-4 sm:p-5 border border-[var(--gis-border,#dce3e6)] hover:border-[var(--gis-primary,#1c4e3a)] transition-colors duration-200"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   {/* Left Column: Icon + Core Information */}
                   <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                    <div className="w-10 h-10 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
-                      <Icon className="w-5 h-5" />
+                    <div className="w-10 h-10 flex items-center justify-center shrink-0 text-[var(--gis-muted,#526170)]">
+                      <Icon aria-hidden="true" className="w-5 h-5" />
                     </div>
 
                     <div className="space-y-1.5 flex-1 min-w-0">
-                      {/* Action tag + Timestamp + Target */}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.bg}`}>{log.actionLabel}</span>
+                      {/* Action tag + Target + Business Code */}
+                      <div data-testid="log-heading" className="flex items-center gap-2 flex-wrap">
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.bg}`}>{actionText}</span>
 
-                        <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1">
-                          {log.targetTitle}
-                        </span>
+                        {showTitleAlongsideBadge && (
+                          <span className="text-sm font-semibold text-[var(--gis-text,#172c35)] flex items-center gap-1">
+                            {heading.title}
+                          </span>
+                        )}
 
-                        {log.targetCode && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[12px] font-mono text-slate-600 dark:text-slate-400">
-                            {log.targetCode}
+                        {heading.badge && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-[12px] font-mono text-[var(--gis-muted,#526170)]">
+                            {heading.badge}
                           </span>
                         )}
                       </div>
 
                       {/* Details text */}
-                      <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal">{log.details}</p>
+                      <p className="text-xs sm:text-sm text-[var(--gis-text,#172c35)] leading-relaxed font-normal">{log.details}</p>
 
-                      {/* Value Diff (Before -> After) if present */}
-                      {(log.previousValue || log.newValue) && <ValueChange before={log.previousValue} after={log.newValue} />}
+                      {/* Value Diff (Before -> After) or hidden technical target code */}
+                      {(log.previousValue || log.newValue || rawTechnicalCode) && (
+                        <ValueChange before={log.previousValue} after={log.newValue} rawTargetCode={rawTechnicalCode} />
+                      )}
 
-                      {/* Meta Footer: Officer, Device, Hash */}
-                      <div className="flex items-center gap-3 text-[12px] text-slate-500 dark:text-slate-400 pt-1 flex-wrap">
-                        <div className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
-                          <UserCheck className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                          <span>{log.officerName || 'Chưa rõ cán bộ'}</span>
-                          {log.officerBadge && <span className="text-slate-500">({log.officerBadge})</span>}
+                      {/* Meta Footer: Officer, Time, Device */}
+                      <div className="flex items-center gap-3 text-[12px] text-[var(--gis-muted,#526170)] pt-1 flex-wrap">
+                        <div className="flex items-center gap-1 font-medium text-[var(--gis-text,#172c35)]">
+                          <UserCheck aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+                          <span>{actorLabel}</span>
+                          {log.officerBadge && <span className="text-[var(--gis-muted,#526170)]">({log.officerBadge})</span>}
                         </div>
 
-                        <span>•</span>
+                        <span aria-hidden="true">•</span>
 
-                        <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                          <Clock className="w-3.5 h-3.5 shrink-0" />
-                          <span>{log.timestamp}</span>
+                        <div className="flex items-center gap-1 text-[var(--gis-muted,#526170)] tabular-nums">
+                          <Clock aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
+                          <span>{timeLabel}</span>
                         </div>
 
                         {log.deviceInfo && (
                           <>
-                            <span>•</span>
+                            <span aria-hidden="true">•</span>
                             <div className="flex items-center gap-1">
-                              <Smartphone className="w-3 h-3 text-slate-400 shrink-0" />
+                              <Smartphone aria-hidden="true" className="w-3 h-3 text-[var(--gis-muted,#526170)] shrink-0" />
                               <span className="truncate max-w-[200px]">{log.deviceInfo}</span>
                             </div>
                           </>
@@ -615,11 +651,11 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                   </div>
 
                   {/* Right Column: Actions */}
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--gis-border,#dce3e6)]">
                     {/* Hash tag */}
                     {log.integrityHash && (
                       <span
-                        className="text-[12px] font-mono text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/80 px-2 py-0.5 rounded-md truncate max-w-[140px]"
+                        className="text-[12px] font-mono text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)] px-2 py-0.5 rounded-md truncate max-w-[140px]"
                         title={log.integrityHash}
                       >
                         {log.integrityHash.slice(0, 15)}...
@@ -630,18 +666,20 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                       {/* View household button if found */}
                       {matchedHousehold && onSelectHousehold && (
                         <button
+                          type="button"
                           onClick={() => onSelectHousehold(matchedHousehold)}
-                          className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-selected,#e8f1ec)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-accent-text,#1c4e3a)] border border-[var(--gis-border,#dce3e6)] text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                           title="Xem chi tiết hồ sơ hộ dân"
                         >
                           <span>Hồ sơ</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink aria-hidden="true" className="w-3 h-3" />
                         </button>
                       )}
 
                       <button
+                        type="button"
                         onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 text-xs font-medium transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] text-xs font-medium transition-colors cursor-pointer"
                       >
                         {isExpanded ? 'Thu gọn' : 'Chi tiết'}
                       </button>
@@ -651,33 +689,41 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
 
                 {/* Expanded metadata drawer for deep audit transparency */}
                 {isExpanded && (
-                  <div className="mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800/80 text-xs space-y-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600 dark:text-slate-400">
+                  <div className="mt-4 pt-4 border-t border-[var(--gis-border,#dce3e6)] text-xs space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--gis-muted,#526170)]">
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">Mã định danh log:</span>{' '}
-                        <code className="text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">
+                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Mã định danh log:</span>{' '}
+                        <code className="text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)] px-1 py-0.5 rounded">
                           {log.id}
                         </code>
                       </div>
+                      {log.targetCode && (
+                        <div>
+                          <span className="font-semibold text-[var(--gis-text,#172c35)]">Mã đối tượng:</span>{' '}
+                          <code className="text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)] px-1 py-0.5 rounded break-all">
+                            {log.targetCode}
+                          </code>
+                        </div>
+                      )}
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">Địa chỉ IP trạm:</span>{' '}
+                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Địa chỉ IP trạm:</span>{' '}
                         <span>{log.ipAddress || 'Chưa ghi nhận'}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">Loại đối tượng quản lý:</span>{' '}
+                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Loại đối tượng quản lý:</span>{' '}
                         <span className="capitalize">{log.targetType}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">Xác minh toàn vẹn:</span>{' '}
-                        <span className="font-mono text-[12px] text-emerald-600 dark:text-emerald-400 font-medium">
+                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Xác minh toàn vẹn:</span>{' '}
+                        <span className="font-mono text-[12px] text-[var(--gis-accent-text,#1c4e3a)] font-medium">
                           Chưa được máy chủ xác minh
                         </span>
                       </div>
                     </div>
                     {log.integrityHash && (
                       <div className="pt-1">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-0.5">Mã băm kiểm toán toàn văn:</span>
-                        <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono text-[12px] text-slate-600 dark:text-slate-300 break-all select-all">
+                        <span className="font-semibold text-[var(--gis-text,#172c35)] block mb-0.5">Mã băm kiểm toán toàn văn:</span>
+                        <div className="p-2 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] font-mono text-[12px] text-[var(--gis-muted,#526170)] break-all select-all">
                           {log.integrityHash}
                         </div>
                       </div>
@@ -701,112 +747,112 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
       />
 
       {/* Modal: Ghi nhật ký kiểm tra thực địa thủ công */}
-      {isManualModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 gis-modal-scrim">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">Ghi nhật ký tuần tra / kiểm tra thực địa</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsManualModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"
-                aria-label="Đóng"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form
-              noValidate
-              onSubmit={manualLogCheck.guard(handleSubmitManualLog)}
-              onChange={manualLogCheck.onFieldChange}
-              className="space-y-4"
+      <ResponsiveDialog
+        open={isManualModalOpen}
+        onClose={() => {
+          if (!savingManualLog) setIsManualModalOpen(false);
+        }}
+        size="md"
+        title="Ghi nhật ký tuần tra / kiểm tra thực địa"
+        preventClose={savingManualLog}
+        closeDisabled={savingManualLog}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={savingManualLog}
+              onClick={() => setIsManualModalOpen(false)}
+              className="px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
-              <FormCheckSummary id="manual-log-form-errors" problems={manualLogCheck.problems} summaryRef={manualLogCheck.summaryRef} />
-              {manualSaveError && (
-                <p role="alert" className="text-sm text-red-700">
-                  {manualSaveError}
-                </p>
-              )}
-              {savingManualLog && <p role="status">Đang lưu nhật ký…</p>}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Loại hình nghiệp vụ</label>
-                <select
-                  value={manualActionType}
-                  onChange={e => setManualActionType(e.target.value as AuditActionType)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="profile_update">Cập nhật hồ sơ kiểm tra thực địa</option>
-                  <option value="coordinate_update">Chỉnh sửa tọa độ / Ranh giới</option>
-                  <option value="reminder_sent">Nhắc nhở & Đôn đốc cơ sở</option>
-                  <option value="system">Tuần tra an ninh trật tự định kỳ</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Địa điểm / Hộ dân / Cơ sở kiểm tra <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Số 1403 Phan Văn Hớn hoặc Tuyến đường Bà Điểm 4"
-                  value={manualTitle}
-                  onChange={e => setManualTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Mã hồ sơ (nếu có)</label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: HD-BL-001 hoặc PCCC-BADIEM"
-                  value={manualTargetCode}
-                  onChange={e => setManualTargetCode(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Nội dung kết quả kiểm tra / thao tác <span className="text-rose-500">*</span>
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Ghi rõ nội dung kiểm tra, kết quả thực địa, tình trạng ANTT, các yêu cầu đôn đốc..."
-                  value={manualDetails}
-                  onChange={e => setManualDetails(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 resize-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setIsManualModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingManualLog}
-                  className="px-4 py-2 rounded-xl bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs sm:text-sm font-semibold transition-colors"
-                >
-                  Lưu vào nhật ký hệ thống
-                </button>
-              </div>
-            </form>
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form={manualFormId}
+              disabled={savingManualLog}
+              className="px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {savingManualLog ? 'Đang lưu…' : 'Lưu nhật ký'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id={manualFormId}
+          noValidate
+          onSubmit={manualLogCheck.guard(handleSubmitManualLog)}
+          onChange={manualLogCheck.onFieldChange}
+          className="space-y-4 text-[var(--gis-text,#172c35)]"
+        >
+          <FormCheckSummary id="manual-log-form-errors" problems={manualLogCheck.problems} summaryRef={manualLogCheck.summaryRef} />
+          {manualSaveError && (
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300 m-0">
+              {manualSaveError}
+            </p>
+          )}
+          {savingManualLog && (
+            <p role="status" className="text-sm text-[var(--gis-muted,#526170)] m-0">
+              Đang lưu nhật ký…
+            </p>
+          )}
+          <div>
+            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+              Loại hình nghiệp vụ
+              <select
+                value={manualActionType}
+                onChange={e => setManualActionType(e.target.value as AuditActionType)}
+                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border-[var(--gis-control-border,#84939c)] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
+              >
+                <option value="profile_update">Cập nhật hồ sơ kiểm tra thực địa</option>
+                <option value="coordinate_update">Chỉnh sửa tọa độ / Ranh giới</option>
+                <option value="reminder_sent">Nhắc nhở &amp; Đôn đốc cơ sở</option>
+                <option value="system">Tuần tra an ninh trật tự định kỳ</option>
+              </select>
+            </label>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+              Địa điểm / Hộ dân / Cơ sở kiểm tra <span className="text-rose-600 dark:text-rose-400">*</span>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: Số 1403 Phan Văn Hớn hoặc Tuyến đường Bà Điểm 4"
+                value={manualTitle}
+                onChange={e => setManualTitle(e.target.value)}
+                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] border-[var(--gis-control-border,#84939c)] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
+              />
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+              Mã hồ sơ (nếu có)
+              <input
+                type="text"
+                placeholder="Ví dụ: HD-BL-001 hoặc PCCC-BADIEM"
+                value={manualTargetCode}
+                onChange={e => setManualTargetCode(e.target.value)}
+                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] border-[var(--gis-control-border,#84939c)] font-mono [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
+              />
+            </label>
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+              Nội dung kết quả kiểm tra / thao tác <span className="text-rose-600 dark:text-rose-400">*</span>
+              <textarea
+                required
+                rows={3}
+                placeholder="Ghi rõ nội dung kiểm tra, kết quả thực địa, tình trạng ANTT, các yêu cầu đôn đốc..."
+                value={manualDetails}
+                onChange={e => setManualDetails(e.target.value)}
+                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] border-[var(--gis-control-border,#84939c)] resize-none [@media(pointer:coarse)]:text-base"
+              />
+            </label>
+          </div>
+        </form>
+      </ResponsiveDialog>
     </div>
   );
 };

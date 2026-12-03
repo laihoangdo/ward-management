@@ -85,4 +85,30 @@ describe('Guidance documents register', () => {
     fireEvent.click(screen.getByText('Xác nhận xoá khỏi sổ'));
     await waitFor(() => expect(axios.delete).toHaveBeenCalledWith('/api/guidance-documents/g1'));
   });
+
+  it('renders non-empty placeholder on search input and opens row detail inside DetailDrawer', async () => {
+    mockApi(false);
+    render(<GuidanceTab />);
+    await screen.findByRole('button', { name: '125/HD-CAT' });
+
+    const searchInput = screen.getByRole('searchbox') as HTMLInputElement;
+    expect(searchInput.placeholder.trim().length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '125/HD-CAT' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Văn bản số 125/HD-CAT' });
+    expect(drawer.classList.contains('ui-drawer')).toBe(true);
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng văn bản' }));
+    expect(screen.queryByRole('dialog', { name: 'Văn bản số 125/HD-CAT' })).toBeNull();
+  });
+
+  it('opens phone filter sheet inside ResponsiveDialog without duplicate controls', async () => {
+    mockApi(false);
+    render(<GuidanceTab />);
+    await screen.findByRole('button', { name: '125/HD-CAT' });
+    expect(screen.getAllByLabelText('Năm ban hành')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bộ lọc' });
+    expect(dialog.classList.contains('ui-dialog')).toBe(true);
+    expect(screen.getAllByLabelText('Năm ban hành')).toHaveLength(1);
+  });
 });

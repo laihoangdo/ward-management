@@ -163,6 +163,7 @@ export default function SubjectDetail({
   political,
   onChanged,
   onClose,
+  inDrawer = false,
 }: {
   subject: Row;
   canManage: boolean;
@@ -171,6 +172,7 @@ export default function SubjectDetail({
   political: boolean;
   onChanged: (subject: Row) => void;
   onClose?: () => void;
+  inDrawer?: boolean;
 }) {
   const [dialog, setDialog] = useState<'' | 'edit' | 'record' | 'summon' | 'end'>('');
   const [revealed, setRevealed] = useState<{ id: string; number: string } | null>(null);
@@ -205,33 +207,37 @@ export default function SubjectDetail({
 
   return (
     <section className="roster-detail" aria-label={`Hồ sơ đối tượng ${subject.full_name}`}>
-      <div className="roster-detail-header">
-        <div>
-          <h2>{subject.full_name}</h2>
-          <p className="roster-subline">
-            {categoryLabel(subject.category)}
-            {subject.subgroup ? ` · ${subject.subgroup}` : ''}
-          </p>
-          <div className="roster-actions subject-badges">
-            <DueBadges subject={subject} />
+      {(!inDrawer || (canManage && active) || Boolean(onClose)) && (
+        <div className="roster-detail-header">
+          {!inDrawer && (
+            <div>
+              <h2>{subject.full_name}</h2>
+              <p className="roster-subline">
+                {categoryLabel(subject.category)}
+                {subject.subgroup ? ` · ${subject.subgroup}` : ''}
+              </p>
+              <div className="roster-actions subject-badges">
+                <DueBadges subject={subject} />
+              </div>
+            </div>
+          )}
+          <div className="roster-actions">
+            {canManage && active && (
+              <>
+                <button className="roster-primary" onClick={() => setDialog('summon')}>
+                  + Ghi gọi hỏi, răn đe
+                </button>
+                <button onClick={() => setDialog('record')}>
+                  + {violationsOnly(subject.category) ? 'Vi phạm' : 'Tiền án / tiền sự / vi phạm'}
+                </button>
+                <button onClick={() => setDialog('edit')}>Sửa diện quản lý</button>
+                <button onClick={() => setDialog('end')}>Kết thúc quản lý</button>
+              </>
+            )}
+            {onClose && <button onClick={onClose}>Đóng</button>}
           </div>
         </div>
-        <div className="roster-actions">
-          {canManage && active && (
-            <>
-              <button className="roster-primary" onClick={() => setDialog('summon')}>
-                + Ghi gọi hỏi, răn đe
-              </button>
-              <button onClick={() => setDialog('record')}>
-                + {violationsOnly(subject.category) ? 'Vi phạm' : 'Tiền án / tiền sự / vi phạm'}
-              </button>
-              <button onClick={() => setDialog('edit')}>Sửa diện quản lý</button>
-              <button onClick={() => setDialog('end')}>Kết thúc quản lý</button>
-            </>
-          )}
-          {onClose && <button onClick={onClose}>Đóng</button>}
-        </div>
-      </div>
+      )}
 
       <dl className="roster-profile">
         <div>

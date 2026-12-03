@@ -45,10 +45,10 @@ const facility = {
   documents: [{ id: 1, doc_name: 'GCN ANTT', document_number: '45/GCN', expiry_on: '2027-05-01' }],
 };
 
-const renderTab = () =>
+const renderTab = (props: React.ComponentProps<typeof FacilitiesTab> = {}) =>
   render(
     <MemoryRouter>
-      <FacilitiesTab />
+      <FacilitiesTab {...props} />
     </MemoryRouter>,
   );
 
@@ -136,6 +136,36 @@ describe('Facilities tab', () => {
     // The gallery requests its files from an effect after the detail renders; wait for it instead of racing it.
     await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/facilities/h1/attachments'));
   });
+
+  it('renders non-empty placeholder on search input, shows "Tạo từ Hộ dân →" CTA, and opens row detail inside DetailDrawer', async () => {
+    const onOpenHouseholds = vi.fn();
+    renderTab({ onOpenHouseholds });
+    await screen.findByText('Nhà trọ Bình An');
+
+    const searchInput = screen.getByRole('searchbox') as HTMLInputElement;
+    expect(searchInput.placeholder.trim().length).toBeGreaterThan(0);
+
+    const cta = screen.getByRole('button', { name: 'Tạo từ Hộ dân →' });
+    expect(cta.closest('.ui-page-header')).toBeTruthy();
+    fireEvent.click(cta);
+    expect(onOpenHouseholds).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nhà trọ Bình An' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Nhà trọ Bình An' });
+    expect(drawer.classList.contains('ui-drawer')).toBe(true);
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng chi tiết' }));
+    expect(screen.queryByRole('dialog', { name: 'Nhà trọ Bình An' })).toBeNull();
+  });
+
+  it('opens phone filter sheet inside ResponsiveDialog without duplicate controls', async () => {
+    renderTab();
+    await screen.findByText('Nhà trọ Bình An');
+    expect(screen.getAllByLabelText('Loại hình')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bộ lọc' });
+    expect(dialog.classList.contains('ui-dialog')).toBe(true);
+    expect(screen.getAllByLabelText('Loại hình')).toHaveLength(1);
+  });
 });
 
 describe('Facility detail', () => {
@@ -168,5 +198,12 @@ describe('Facility detail', () => {
     render(<FacilityDetail facility={facility} canManage canEditHousehold onChanged={vi.fn()} onEditHousehold={onEditHousehold} />);
     fireEvent.click(screen.getByText('Sửa tên, ngành nghề, giấy phép'));
     expect(onEditHousehold).toHaveBeenCalledWith('h1');
+  });
+
+  it('opens EmployeeDialog inside ResponsiveDialog', () => {
+    render(<FacilityDetail facility={facility} canManage canEditHousehold onChanged={vi.fn()} onEditHousehold={vi.fn()} />);
+    fireEvent.click(screen.getByText('+ Nhân viên'));
+    const dialog = screen.getByRole('dialog', { name: 'Thêm nhân viên cơ sở' });
+    expect(dialog.classList.contains('ui-dialog')).toBe(true);
   });
 });

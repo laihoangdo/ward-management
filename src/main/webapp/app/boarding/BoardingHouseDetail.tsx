@@ -40,12 +40,14 @@ export default function BoardingHouseDetail({
   onChanged,
   onOpenFacility,
   onClose,
+  inDrawer = false,
 }: {
   house: Row;
   canManage: boolean;
   onChanged: (house: Row) => void;
   onOpenFacility: (id: string) => void;
   onClose?: () => void;
+  inDrawer?: boolean;
 }) {
   const [dialog, setDialog] = useState<Dialog>('');
   const rooms: Row[] = house.rooms ?? [];
@@ -197,22 +199,24 @@ export default function BoardingHouseDetail({
   return (
     <section className="roster-detail" aria-label={`Nhà trọ ${house.business_name || house.raw_address}`}>
       <div className="roster-detail-header">
-        <div>
-          <h2>{house.business_name || 'Nhà trọ chưa có tên'}</h2>
-          <p className="roster-subline">{house.raw_address}</p>
-          <div className="roster-actions subject-badges">
-            <span className="roster-badge roster-badge--muted">
-              {house.room_count} phòng · {house.tenant_count}/{house.capacity_total} người
-            </span>
-            {house.undeclared_count > 0 && (
-              <span className="roster-badge roster-badge--warn">{house.undeclared_count} người chưa khai báo</span>
-            )}
-            {house.over_capacity_rooms > 0 && (
-              <span className="roster-badge subject-badge--danger">{house.over_capacity_rooms} phòng vượt số người</span>
-            )}
-            <LicenseBadges facility={house} />
+        {!inDrawer && (
+          <div>
+            <h2>{house.business_name || 'Nhà trọ chưa có tên'}</h2>
+            <p className="roster-subline">{house.raw_address}</p>
+            <div className="roster-actions subject-badges">
+              <span className="roster-badge roster-badge--muted">
+                {house.room_count} phòng · {house.tenant_count}/{house.capacity_total} người
+              </span>
+              {house.undeclared_count > 0 && (
+                <span className="roster-badge roster-badge--warn">{house.undeclared_count} người chưa khai báo</span>
+              )}
+              {house.over_capacity_rooms > 0 && (
+                <span className="roster-badge subject-badge--danger">{house.over_capacity_rooms} phòng vượt số người</span>
+              )}
+              <LicenseBadges facility={house} />
+            </div>
           </div>
-        </div>
+        )}
         <div className="roster-actions">
           {canManage && (
             <button className="roster-primary" onClick={() => setDialog({ addRoom: true })}>

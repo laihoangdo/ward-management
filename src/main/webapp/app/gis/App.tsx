@@ -17,7 +17,7 @@ import { ServerOverviewTab } from './components/ServerOverviewTab';
 import { fetchOverviewSummary, OverviewScope } from './services/overviewApi';
 import { AreaMapTab } from './components/AreaMapTab';
 import { TerritoryScopeBar } from './components/TerritoryScopeBar';
-import { showsGuideBanner, showsTerritoryBar } from './navigation/recordShellTabs';
+import { requiresFullOperationalData, showsGuideBanner, showsTerritoryBar } from './navigation/recordShellTabs';
 import { unvisitedHandoff } from './navigation/unvisitedHandoff';
 const FieldHouseMap = React.lazy(() => import('./components/FieldHouseMap'));
 // Super-admin only and built on Three.js: lazy, so every other login skips the ~600 KB renderer.
@@ -361,7 +361,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   const [historyDocument, setHistoryDocument] = useState<DocumentRecord | null>(null);
   const [dataErrors, setDataErrors] = useState<string[]>([]);
   const [, setLastUpdated] = useState<Date | null>(null);
-  const [documentFilter, setDocumentFilter] = useState<'all' | 'expiring_soon' | 'valid'>('all');
+  const [documentFilter, setDocumentFilter] = useState<'all' | 'expiring_soon' | 'expired' | 'valid'>('all');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [householdListVersion, setHouseholdListVersion] = useState(0);
   const [overviewVersion, setOverviewVersion] = useState(0);
@@ -1044,8 +1044,8 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
     return failed;
   };
 
-  // Overview/list/documents use bounded or dedicated cached APIs; map/logs screens still require complete datasets.
-  const needsFullData = !['overview', 'households', 'residents', 'documents'].includes(activeTab) || isWarningModalOpen;
+  // Overview/list/documents and self-fetching tabs use bounded or dedicated APIs; map/logs screens still require complete datasets.
+  const needsFullData = requiresFullOperationalData(activeTab, isWarningModalOpen);
   const { load: ensureFullData } = useDeferredOperationalData(needsFullData, applyOperationalData, setIsLoading, {
     includeSecurityAlerts: canViewSecurityAlerts,
     includeDocuments: !documentsLoaded,
@@ -1279,10 +1279,10 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
           )}
           {householdRouteLoading && <p role="status">Đang tải hồ sơ hộ…</p>}
           {householdRouteError && <p role="alert">{householdRouteError}</p>}
-          {!isMapFullscreen && (isLoading || dataErrors.length > 0) && (
+          {!isMapFullscreen && ((needsFullData && isLoading) || dataErrors.length > 0) && (
             <div className="mb-3 space-y-2">
-              {isLoading && (
-                <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+              {needsFullData && isLoading && (
+                <p role="status" className="text-sm text-[var(--gis-muted,#526170)]">
                   Đang tải dữ liệu địa bàn…
                 </p>
               )}
@@ -1502,7 +1502,10 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
 
               {activeTab === 'facilities' && (
                 <Suspense fallback={<p>Đang tải danh sách cơ sở…</p>}>
-                  <FacilitiesTab key={`${currentUser.id}:${currentUser.version ?? 0}`} />
+                  <FacilitiesTab
+                    key={`${currentUser.id}:${currentUser.version ?? 0}`}
+                    onOpenHouseholds={canOpenMenu('households') ? () => setActiveTab('households') : undefined}
+                  />
                 </Suspense>
               )}
 

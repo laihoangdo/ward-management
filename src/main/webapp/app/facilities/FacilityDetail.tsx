@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import AttachmentGallery from '../roster/AttachmentGallery';
 import HouseholdInspectionPhotos from '../roster/HouseholdInspectionPhotos';
 import { EntryDialog } from '../subjects/SubjectDetail';
+import { ResponsiveDialog } from '../shared/ui';
 import { birthText, displayDay, errorText, genderLabel, todayIso } from '../subjects/subjectModel';
 import { FACILITY_API, licenseLabel, typeLabel, type Row } from './facilityModel';
 
@@ -21,6 +22,7 @@ function EmployeeDialog({ facilityId, onSaved, onClose }: { facilityId: string; 
     if (error) errorRef.current?.focus();
   }, [error]);
   const [busy, setBusy] = useState(false);
+  const formId = useId();
   const set = (key: string, value: string) => setData(d => ({ ...d, [key]: value }));
 
   useEffect(() => {
@@ -68,100 +70,108 @@ function EmployeeDialog({ facilityId, onSaved, onClose }: { facilityId: string; 
   );
 
   return (
-    <div className="roster-overlay" onKeyDown={e => e.key === 'Escape' && !busy && onClose()}>
-      <section role="dialog" aria-modal="true" aria-label="Thêm nhân viên cơ sở" className="roster-dialog">
-        <h2>Thêm nhân viên cơ sở</h2>
-        {error && (
-          <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
-            {error}
-          </div>
-        )}
-        <div className="roster-tabs" role="group" aria-label="Nguồn thông tin nhân viên">
-          <button type="button" aria-pressed={mode === 'resident'} onClick={() => setMode('resident')}>
-            Nhân khẩu trong địa bàn
+    <ResponsiveDialog
+      open={true}
+      onClose={onClose}
+      title="Thêm nhân viên cơ sở"
+      size="lg"
+      preventClose={busy}
+      closeDisabled={busy}
+      className="roster-entry-dialog"
+      footer={
+        <div className="roster-actions roster-entry-actions">
+          <button type="button" disabled={busy} onClick={onClose}>
+            Hủy
           </button>
-          <button type="button" aria-pressed={mode === 'outside'} onClick={() => setMode('outside')}>
-            Người ngoài địa bàn
+          <button className="roster-primary" type="submit" form={formId} disabled={busy}>
+            {busy ? 'Đang lưu…' : 'Lưu'}
           </button>
         </div>
-        <form
-          noValidate
-          onSubmit={e => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <div className="roster-fields">
-            {mode === 'resident' ? (
-              <div className="roster-field subject-field-wide">
-                {chosen ? (
-                  <div className="roster-member-card">
-                    <span>
-                      <strong>{chosen.full_name}</strong> · {birthText(chosen)}
-                    </span>
-                    <button type="button" className="roster-btn-sm" onClick={() => setChosen(null)}>
-                      Chọn người khác
-                    </button>
-                  </div>
-                ) : (
-                  <label>
-                    Tìm nhân khẩu theo họ tên hoặc số ĐDCN
-                    <input autoFocus type="search" value={query} maxLength={100} onChange={e => setQuery(e.target.value)} />
-                  </label>
-                )}
-                {!chosen && matches.length > 0 && (
-                  <ul className="subject-match-list" aria-label="Kết quả tìm nhân khẩu">
-                    {matches.map(m => (
-                      <li key={m.id}>
-                        <button type="button" className="roster-row-link" onClick={() => setChosen(m)}>
-                          {m.full_name}
-                        </button>{' '}
-                        <span className="roster-subline">{birthText(m)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : (
-              <>
-                {input('fullName', 'Họ và tên *', { maxLength: 255, autoFocus: true })}
-                {input('birthYear', 'Năm sinh', { type: 'number', min: 1900, max: Number(todayIso().slice(0, 4)) })}
-                <div className="roster-field">
-                  <label>
-                    Giới tính
-                    <select value={data.gender ?? ''} onChange={e => set('gender', e.target.value)}>
-                      <option value="">Chưa rõ</option>
-                      <option value="MALE">Nam</option>
-                      <option value="FEMALE">Nữ</option>
-                      <option value="OTHER">Khác</option>
-                    </select>
-                  </label>
-                </div>
-                {input('identity', 'Số ĐDCN / CCCD (giữ số 0 đầu)', { inputMode: 'numeric', maxLength: 12 })}
-                {input('homeAddress', 'Quê quán / nơi thường trú', { maxLength: 500 })}
-              </>
-            )}
-            {input('position', 'Công việc / chức vụ', { maxLength: 200 })}
-            {input('phone', 'Số điện thoại', { maxLength: 30 })}
-            {input('startedOn', 'Ngày bắt đầu làm việc', { type: 'date', max: todayIso() })}
+      }
+    >
+      {error && (
+        <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
+          {error}
+        </div>
+      )}
+      <div className="roster-tabs" role="group" aria-label="Nguồn thông tin nhân viên">
+        <button type="button" aria-pressed={mode === 'resident'} onClick={() => setMode('resident')}>
+          Nhân khẩu trong địa bàn
+        </button>
+        <button type="button" aria-pressed={mode === 'outside'} onClick={() => setMode('outside')}>
+          Người ngoài địa bàn
+        </button>
+      </div>
+      <form
+        id={formId}
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="roster-fields">
+          {mode === 'resident' ? (
             <div className="roster-field subject-field-wide">
-              <label>
-                Ghi chú
-                <textarea rows={2} maxLength={2000} value={data.notes ?? ''} onChange={e => set('notes', e.target.value)} />
-              </label>
+              {chosen ? (
+                <div className="roster-member-card">
+                  <span>
+                    <strong>{chosen.full_name}</strong> · {birthText(chosen)}
+                  </span>
+                  <button type="button" className="roster-btn-sm" onClick={() => setChosen(null)}>
+                    Chọn người khác
+                  </button>
+                </div>
+              ) : (
+                <label>
+                  Tìm nhân khẩu theo họ tên hoặc số ĐDCN
+                  <input autoFocus type="search" value={query} maxLength={100} onChange={e => setQuery(e.target.value)} />
+                </label>
+              )}
+              {!chosen && matches.length > 0 && (
+                <ul className="subject-match-list" aria-label="Kết quả tìm nhân khẩu">
+                  {matches.map(m => (
+                    <li key={m.id}>
+                      <button type="button" className="roster-row-link" onClick={() => setChosen(m)}>
+                        {m.full_name}
+                      </button>{' '}
+                      <span className="roster-subline">{birthText(m)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
+          ) : (
+            <>
+              {input('fullName', 'Họ và tên *', { maxLength: 255, autoFocus: true })}
+              {input('birthYear', 'Năm sinh', { type: 'number', min: 1900, max: Number(todayIso().slice(0, 4)) })}
+              <div className="roster-field">
+                <label>
+                  Giới tính
+                  <select value={data.gender ?? ''} onChange={e => set('gender', e.target.value)}>
+                    <option value="">Chưa rõ</option>
+                    <option value="MALE">Nam</option>
+                    <option value="FEMALE">Nữ</option>
+                    <option value="OTHER">Khác</option>
+                  </select>
+                </label>
+              </div>
+              {input('identity', 'Số ĐDCN / CCCD (giữ số 0 đầu)', { inputMode: 'numeric', maxLength: 12 })}
+              {input('homeAddress', 'Quê quán / nơi thường trú', { maxLength: 500 })}
+            </>
+          )}
+          {input('position', 'Công việc / chức vụ', { maxLength: 200 })}
+          {input('phone', 'Số điện thoại', { maxLength: 30 })}
+          {input('startedOn', 'Ngày bắt đầu làm việc', { type: 'date', max: todayIso() })}
+          <div className="roster-field subject-field-wide">
+            <label>
+              Ghi chú
+              <textarea rows={2} maxLength={2000} value={data.notes ?? ''} onChange={e => set('notes', e.target.value)} />
+            </label>
           </div>
-          <div className="roster-actions">
-            <button type="button" disabled={busy} onClick={onClose}>
-              Hủy
-            </button>
-            <button className="roster-primary" type="submit" disabled={busy}>
-              {busy ? 'Đang lưu…' : 'Lưu'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+        </div>
+      </form>
+    </ResponsiveDialog>
   );
 }
 
@@ -382,6 +392,7 @@ export default function FacilityDetail({
   onEditHousehold,
   onOpenBoarding,
   onClose,
+  inDrawer = false,
 }: {
   facility: Row;
   canManage: boolean;
@@ -391,39 +402,45 @@ export default function FacilityDetail({
   /** Opens the rooms and tenants of a boarding house in "Quản lý nhà trọ". */
   onOpenBoarding?: (id: string) => void;
   onClose?: () => void;
+  inDrawer?: boolean;
 }) {
   const [dialog, setDialog] = useState<FacilityDialog>('');
+  const hasActions = canManage || Boolean(onOpenBoarding && facility.type === 'BOARDING_HOUSE') || canEditHousehold || Boolean(onClose);
 
   return (
     <section className="roster-detail" aria-label={`Hồ sơ cơ sở ${facility.business_name || facility.raw_address}`}>
-      <div className="roster-detail-header">
-        <div>
-          <h2>{facility.business_name || 'Chưa có tên cơ sở'}</h2>
-          <p className="roster-subline">
-            {typeLabel(facility.type)}
-            {facility.business_category ? ` · ${facility.business_category}` : ''}
-          </p>
-          <div className="roster-actions subject-badges">
-            {facility.is_conditional && <span className="roster-badge roster-badge--ok">Ngành nghề có điều kiện về ANTT</span>}
-            <LicenseBadges facility={facility} />
+      {(!inDrawer || hasActions) && (
+        <div className="roster-detail-header">
+          {!inDrawer && (
+            <div>
+              <h2>{facility.business_name || 'Chưa có tên cơ sở'}</h2>
+              <p className="roster-subline">
+                {typeLabel(facility.type)}
+                {facility.business_category ? ` · ${facility.business_category}` : ''}
+              </p>
+              <div className="roster-actions subject-badges">
+                {facility.is_conditional && <span className="roster-badge roster-badge--ok">Ngành nghề có điều kiện về ANTT</span>}
+                <LicenseBadges facility={facility} />
+              </div>
+            </div>
+          )}
+          <div className="roster-actions">
+            {canManage && (
+              <>
+                <button className="roster-primary" onClick={() => setDialog('employee')}>
+                  + Nhân viên
+                </button>
+                <button onClick={() => setDialog('violation')}>+ Vi phạm</button>
+              </>
+            )}
+            {onOpenBoarding && facility.type === 'BOARDING_HOUSE' && (
+              <button onClick={() => onOpenBoarding(facility.id)}>Phòng &amp; người thuê</button>
+            )}
+            {canEditHousehold && <button onClick={() => onEditHousehold(facility.id)}>Sửa tên, ngành nghề, giấy phép</button>}
+            {onClose && <button onClick={onClose}>Đóng</button>}
           </div>
         </div>
-        <div className="roster-actions">
-          {canManage && (
-            <>
-              <button className="roster-primary" onClick={() => setDialog('employee')}>
-                + Nhân viên
-              </button>
-              <button onClick={() => setDialog('violation')}>+ Vi phạm</button>
-            </>
-          )}
-          {onOpenBoarding && facility.type === 'BOARDING_HOUSE' && (
-            <button onClick={() => onOpenBoarding(facility.id)}>Phòng &amp; người thuê</button>
-          )}
-          {canEditHousehold && <button onClick={() => onEditHousehold(facility.id)}>Sửa tên, ngành nghề, giấy phép</button>}
-          {onClose && <button onClick={onClose}>Đóng</button>}
-        </div>
-      </div>
+      )}
 
       <dl className="roster-profile">
         <div className="roster-profile-wide">

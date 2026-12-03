@@ -170,6 +170,33 @@ describe('Boarding houses tab', () => {
     expect(within(detail).getByText('Phòng trống.')).toBeTruthy();
     expect(within(detail).getByText('Người Cũ')).toBeTruthy();
   });
+
+  it('renders exactly 4 StatTiles matching MASTER specification', async () => {
+    renderTab();
+    await screen.findByText('Nhà trọ Bình An');
+    const tiles = screen.getByRole('group', { name: 'Số liệu nhanh nhà trọ' });
+    const statItems = tiles.querySelectorAll('.ui-stat');
+    expect(statItems).toHaveLength(4);
+    expect(within(tiles).getByText('Tổng nhà trọ')).toBeTruthy();
+    expect(within(tiles).getByText('Người đang thuê')).toBeTruthy();
+    expect(within(tiles).getByText(/Chưa khai báo/i)).toBeTruthy();
+    expect(within(tiles).getByText(/hết hạn ở/i)).toBeTruthy();
+  });
+
+  it('opens row detail inside DetailDrawer with pinned close button and opens phone filter sheet', async () => {
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhà trọ Bình An' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Nhà trọ Bình An' });
+    expect(drawer.classList.contains('ui-drawer')).toBe(true);
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng chi tiết' }));
+    expect(screen.queryByRole('dialog', { name: 'Nhà trọ Bình An' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }));
+    const filterDialog = await screen.findByRole('dialog', { name: 'Bộ lọc' });
+    expect(filterDialog.classList.contains('ui-dialog')).toBe(true);
+    fireEvent.click(within(filterDialog).getByRole('button', { name: 'Áp dụng' }));
+    expect(screen.queryByRole('dialog', { name: 'Bộ lọc' })).toBeNull();
+  });
 });
 
 describe('Boarding house detail', () => {
@@ -252,5 +279,13 @@ describe('Boarding house detail', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(vi.mocked(axios.post).mock.calls[0][0]).toBe('/api/boarding-houses/h1/tenants/t1/move-out');
     expect(vi.mocked(axios.post).mock.calls[0][1]).toHaveProperty('date');
+  });
+
+  it('opens TenantDialog inside ResponsiveDialog', () => {
+    render(<BoardingHouseDetail house={house} canManage onChanged={vi.fn()} onOpenFacility={vi.fn()} />);
+    fireEvent.click(screen.getAllByText('+ Người thuê')[0]);
+    const dialog = screen.getByRole('dialog', { name: 'Đăng ký người thuê phòng P01' });
+    expect(dialog.classList.contains('ui-dialog')).toBe(true);
+    expect(dialog.querySelector('.ui-dialog-foot')?.textContent).toContain('Lưu');
   });
 });

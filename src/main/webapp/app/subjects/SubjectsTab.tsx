@@ -8,6 +8,7 @@ import { ListExportActions } from '../roster/ListExport';
 import {
   CATEGORIES,
   birthText,
+  categoryLabel,
   categoryShort,
   displayDay,
   errorText,
@@ -20,7 +21,7 @@ import {
 } from './subjectModel';
 import { useHamletScope } from '../roster/HamletScopePicker';
 import { usePhoneFilters } from '../roster/usePhoneFilters';
-import { PageHeader, StatTiles } from '../shared/ui';
+import { DetailDrawer, PageHeader, StatTiles } from '../shared/ui';
 
 type Due = '' | 'MANAGEMENT' | 'SUMMON';
 
@@ -119,6 +120,43 @@ function SubjectsList({
 
   const visibleCategories = CATEGORIES.filter(c => political || c.code !== 'CT');
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  const resetFoldedFilters = () => {
+    setStatus('ACTIVE');
+    setPage(0);
+  };
+  const foldedFilterControls = (
+    <>
+      <label className="roster-filter-select">
+        Trạng thái
+        <select
+          value={status}
+          onChange={e => {
+            setStatus(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="ACTIVE">Đang quản lý</option>
+          <option value="ENDED">Đã kết thúc</option>
+          <option value="ALL">Tất cả</option>
+        </select>
+      </label>
+      {canExport && (
+        <div className="roster-actions roster-list-export">
+          <ListExportActions
+            base="/api/subjects"
+            fallbackName="danh-sach-doi-tuong.xlsx"
+            fullIdentityOption={canReveal}
+            params={{
+              status,
+              ...(category ? { category } : {}),
+              ...(due ? { due } : {}),
+              ...(search.trim() ? { search: search.trim() } : {}),
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="roster-page roster-embedded subjects-page">
@@ -182,10 +220,10 @@ function SubjectsList({
         ))}
         {!political && <span className="subject-summary-note">Hệ chính trị được ẩn vì tài khoản chưa có quyền riêng.</span>}
       </div>
-      <div className={`roster-workspace ${selected ? 'has-selection' : ''}`}>
+      <div className="roster-workspace roster-workspace--drawer">
         <div className="roster-list-pane" aria-label="Danh sách đối tượng">
           <section>
-            <div className="roster-actions roster-filter-bar" {...phoneFilters.barProps}>
+            <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
               {phoneFilters.toggle}
               <label className="roster-filter-search">
                 Tìm họ tên hoặc số ĐDCN
@@ -200,91 +238,88 @@ function SubjectsList({
                   }}
                 />
               </label>
-              <label className="roster-filter-select">
-                Trạng thái
-                <select
-                  value={status}
-                  onChange={e => {
-                    setStatus(e.target.value);
-                    setPage(0);
-                  }}
-                >
-                  <option value="ACTIVE">Đang quản lý</option>
-                  <option value="ENDED">Đã kết thúc</option>
-                  <option value="ALL">Tất cả</option>
-                </select>
-              </label>
-              {canExport && (
-                <div className="roster-actions roster-list-export">
-                  <ListExportActions
-                    base="/api/subjects"
-                    fallbackName="danh-sach-doi-tuong.xlsx"
-                    fullIdentityOption={canReveal}
-                    params={{
-                      status,
-                      ...(category ? { category } : {}),
-                      ...(due ? { due } : {}),
-                      ...(search.trim() ? { search: search.trim() } : {}),
-                    }}
-                  />
-                </div>
-              )}
+              {!phoneFilters.open && foldedFilterControls}
             </div>
+            {phoneFilters.sheet(phoneFilters.open ? foldedFilterControls : null, { onReset: resetFoldedFilters })}
             <div className="roster-table">
               <table>
                 <thead>
                   <tr>
-                    <th className="roster-num">STT</th>
+                    <th className="roster-num roster-col-desktop">STT</th>
                     <th>Họ và tên</th>
-                    <th>Ngày sinh</th>
-                    <th>Số ĐDCN</th>
+                    <th className="roster-col-desktop">Ngày sinh</th>
+                    <th className="roster-col-desktop">Số ĐDCN</th>
                     <th>Hệ</th>
                     <th>Địa chỉ</th>
-                    <th>Đưa vào QL</th>
-                    <th>Hạn QL</th>
-                    <th>Gọi hỏi tiếp</th>
+                    <th className="roster-col-desktop">Đưa vào QL</th>
+                    <th className="roster-col-desktop">Hạn QL</th>
+                    <th className="roster-col-desktop">Gọi hỏi tiếp</th>
                     <th>Cảnh báo</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((s, index) => (
-                    <tr key={s.id} className="roster-table-row" data-selected={selected?.id === s.id} onClick={() => void open(s.id)}>
-                      <td data-label="STT" className="roster-num">
-                        {page * pageSize + index + 1}
-                      </td>
-                      <td className="roster-cell-identity">
-                        <button
-                          className="roster-row-link"
-                          onClick={e => {
-                            e.stopPropagation();
-                            void open(s.id);
-                          }}
-                        >
-                          {s.full_name}
-                        </button>
-                      </td>
-                      <td data-label="Ngày sinh">{birthText(s)}</td>
-                      <td data-label="Số ĐDCN" className="roster-mono">
-                        {s.identity_masked || '—'}
-                      </td>
-                      <td data-label="Hệ">
-                        {categoryShort(s.category)}
-                        {s.subgroup ? <span className="roster-subline"> · {s.subgroup}</span> : null}
-                      </td>
-                      <td data-label="Địa chỉ" className="roster-cell-address">
-                        {s.address || 'Chưa gắn hộ'}
-                        {allHamlets && s.hamlet_name ? <span className="roster-hamlet-tag"> · {s.hamlet_name}</span> : null}
-                      </td>
-                      <td data-label="Đưa vào QL">{displayDay(s.managed_from)}</td>
-                      <td data-label="Hạn QL">{s.managed_until ? displayDay(s.managed_until) : '—'}</td>
-                      <td data-label="Gọi hỏi tiếp">{s.status === 'ACTIVE' ? displayDay(s.next_summon_due) : '—'}</td>
-                      <td data-label="Cảnh báo">
-                        <span className="subject-badges">
-                          <DueBadges subject={s} />
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {items.map((s, index) => {
+                    const birth = birthText(s);
+                    const tabletMeta = [
+                      birth !== 'Chưa rõ' ? `Sinh ${birth}` : null,
+                      s.identity_masked ? `ĐDCN ${s.identity_masked}` : null,
+                      s.managed_until ? `Hạn QL ${displayDay(s.managed_until)}` : null,
+                      s.status === 'ACTIVE' && s.next_summon_due ? `Gọi hỏi ${displayDay(s.next_summon_due)}` : null,
+                    ].filter(Boolean);
+                    return (
+                      <tr key={s.id} className="roster-table-row" data-selected={selected?.id === s.id} onClick={() => void open(s.id)}>
+                        <td data-label="STT" className="roster-num roster-col-desktop">
+                          {(page * pageSize + index + 1).toLocaleString('vi-VN')}
+                        </td>
+                        <td className="roster-cell-identity">
+                          <button
+                            className="roster-row-link"
+                            onClick={e => {
+                              e.stopPropagation();
+                              void open(s.id);
+                            }}
+                          >
+                            {s.full_name}
+                          </button>
+                          {tabletMeta.length > 0 && (
+                            <div className="roster-tablet-meta">
+                              {tabletMeta.map((part, partIndex) => (
+                                <span key={partIndex}>{part}</span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td data-label="Ngày sinh" className="roster-col-desktop">
+                          {birth}
+                        </td>
+                        <td data-label="Số ĐDCN" className="roster-mono roster-col-desktop">
+                          {s.identity_masked || '—'}
+                        </td>
+                        <td data-label="Hệ">
+                          {categoryShort(s.category)}
+                          {s.subgroup ? <span className="roster-subline"> · {s.subgroup}</span> : null}
+                        </td>
+                        <td data-label="Địa chỉ" className="roster-cell-address">
+                          {s.address || 'Chưa gắn hộ'}
+                          {allHamlets && s.hamlet_name ? <span className="roster-hamlet-tag"> · {s.hamlet_name}</span> : null}
+                        </td>
+                        <td data-label="Đưa vào QL" className="roster-col-desktop">
+                          {displayDay(s.managed_from)}
+                        </td>
+                        <td data-label="Hạn QL" className="roster-col-desktop">
+                          {s.managed_until ? displayDay(s.managed_until) : '—'}
+                        </td>
+                        <td data-label="Gọi hỏi tiếp" className="roster-col-desktop">
+                          {s.status === 'ACTIVE' ? displayDay(s.next_summon_due) : '—'}
+                        </td>
+                        <td data-label="Cảnh báo">
+                          <span className="subject-badges">
+                            <DueBadges subject={s} />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -299,7 +334,7 @@ function SubjectsList({
                 Trang trước
               </button>
               <span>
-                Trang {page + 1}/{pages} · {total} đối tượng
+                Trang {(page + 1).toLocaleString('vi-VN')}/{pages.toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} đối tượng
               </span>
               <button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>
                 Trang sau
@@ -307,19 +342,29 @@ function SubjectsList({
             </div>
           </section>
         </div>
-        {selected && (
-          <div className="roster-detail-pane" tabIndex={-1}>
-            <SubjectDetail
-              subject={selected}
-              canManage={canManage}
-              canRevealIdentity={canReveal}
-              political={political}
-              onChanged={changed}
-              onClose={() => setSelected(null)}
-            />
-          </div>
-        )}
       </div>
+
+      <DetailDrawer
+        open={Boolean(selected)}
+        mode="modal"
+        onClose={() => setSelected(null)}
+        title={selected?.full_name ?? 'Hồ sơ đối tượng'}
+        subtitle={selected ? `${categoryLabel(selected.category)}${selected.subgroup ? ` · ${selected.subgroup}` : ''}` : undefined}
+        badge={selected ? <DueBadges subject={selected} /> : undefined}
+        closeLabel="Đóng chi tiết"
+        className="roster-detail-drawer"
+      >
+        {selected && (
+          <SubjectDetail
+            subject={selected}
+            canManage={canManage}
+            canRevealIdentity={canReveal}
+            political={political}
+            onChanged={changed}
+            inDrawer
+          />
+        )}
+      </DetailDrawer>
 
       {creating && (
         <SubjectForm

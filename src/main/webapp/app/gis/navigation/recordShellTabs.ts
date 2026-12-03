@@ -7,7 +7,6 @@ export const RECORD_SHELL_TABS: NavigationTab[] = [
   'subjects',
   'facilities',
   'boarding-houses',
-  'documents',
   'guidance',
   'areas',
   'logs',
@@ -15,6 +14,23 @@ export const RECORD_SHELL_TABS: NavigationTab[] = [
   'subadmin-delegation',
   'superadmin-hub',
 ];
+
+/** Tabs that fetch their own scoped/paginated APIs and do not consume the full operational households/logs bundle. */
+export const SELF_FETCHING_TABS: NavigationTab[] = [
+  'overview',
+  'households',
+  'residents',
+  'documents',
+  'subjects',
+  'facilities',
+  'boarding-houses',
+  'guidance',
+  'subadmin-delegation',
+  'settings',
+];
+
+export const requiresFullOperationalData = (tab: NavigationTab, warningModalOpen = false) =>
+  !SELF_FETCHING_TABS.includes(tab) || warningModalOpen;
 
 /** Whether the per-menu guide strip shows above a screen (overview and the full-height 3D map use the header guide button). */
 export const showsGuideBanner = (tab: NavigationTab) =>

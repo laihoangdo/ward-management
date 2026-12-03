@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECORD_SHELL_TABS, showsGuideBanner, showsTerritoryBar } from './recordShellTabs';
+import { RECORD_SHELL_TABS, SELF_FETCHING_TABS, requiresFullOperationalData, showsGuideBanner, showsTerritoryBar } from './recordShellTabs';
 
 describe('showsGuideBanner', () => {
   it('hides the per-menu guide strip on screens that use the shared page shell', () => {
@@ -26,5 +26,29 @@ describe('showsTerritoryBar', () => {
   it('keeps it on the maps', () => {
     expect(showsTerritoryBar('area-map')).toBe(true);
     expect(showsTerritoryBar('field-3d-map')).toBe(true);
+  });
+});
+
+describe('requiresFullOperationalData', () => {
+  it('excludes self-fetching tabs so global loading banner never sticks on record/admin screens', () => {
+    for (const tab of [
+      'overview',
+      'households',
+      'residents',
+      'documents',
+      'subjects',
+      'facilities',
+      'boarding-houses',
+      'guidance',
+      'subadmin-delegation',
+      'settings',
+    ] as const) {
+      expect(SELF_FETCHING_TABS).toContain(tab);
+      expect(requiresFullOperationalData(tab, false)).toBe(false);
+      expect(requiresFullOperationalData(tab, true)).toBe(true);
+    }
+    expect(requiresFullOperationalData('area-map', false)).toBe(true);
+    expect(requiresFullOperationalData('field-3d-map', false)).toBe(true);
+    expect(requiresFullOperationalData('logs', false)).toBe(true);
   });
 });

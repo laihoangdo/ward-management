@@ -116,8 +116,12 @@ describe('Subjects tab', () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true, canExportReports: true })} />);
     const toggle = await screen.findByRole('button', { name: 'Bộ lọc' });
     expect((toggle.closest('.roster-filter-bar') as HTMLElement).dataset.open).toBe('false');
+    expect(screen.getAllByLabelText('Trạng thái')).toHaveLength(1);
     fireEvent.click(toggle);
     expect((toggle.closest('.roster-filter-bar') as HTMLElement).dataset.open).toBe('true');
+    const dialog = await screen.findByRole('dialog', { name: 'Bộ lọc' });
+    expect(dialog.classList.contains('ui-dialog')).toBe(true);
+    expect(screen.getAllByLabelText('Trạng thái')).toHaveLength(1);
   });
 
   it('names the single hamlet of an officer beside the title when there is no picker', async () => {
@@ -170,9 +174,24 @@ describe('Subjects tab', () => {
   it('opens the detail with resident facts and photos', async () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Nguyễn Văn Mẫu' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Nguyễn Văn Mẫu' });
+    expect(drawer.classList.contains('ui-drawer')).toBe(true);
     expect(await screen.findByRole('region', { name: 'Hồ sơ đối tượng Nguyễn Văn Mẫu' })).toBeTruthy();
     expect(screen.getByText('Gọi hỏi, răn đe (0)')).toBeTruthy();
     await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/roster/residents/r1/photos'));
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng chi tiết' }));
+    expect(screen.queryByRole('dialog', { name: 'Nguyễn Văn Mẫu' })).toBeNull();
+  });
+
+  it('opens SubjectForm inside ResponsiveDialog and marks secondary columns with roster-col-desktop', async () => {
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
+    const row = (await screen.findByText('Nguyễn Văn Mẫu')).closest('tr') as HTMLElement;
+    expect(row.closest('table')?.querySelectorAll('th.roster-col-desktop').length).toBeGreaterThanOrEqual(4);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Đưa vào diện quản lý' }));
+    const dialog = screen.getByRole('dialog', { name: 'Đưa nhân khẩu vào diện quản lý đối tượng' });
+    expect(dialog.classList.contains('ui-dialog')).toBe(true);
+    expect(dialog.querySelector('.ui-dialog-foot')?.textContent).toContain('Đưa vào diện quản lý');
   });
 });
 
