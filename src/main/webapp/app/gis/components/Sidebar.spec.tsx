@@ -185,6 +185,7 @@ it('shows only the profile facts the account has and names the logout control', 
           currentUser={user}
           dynamicMenus={INITIAL_DYNAMIC_MENUS}
           warningCount={0}
+          isOpenMobile={true}
           onLogout={vi.fn()}
           onSwitchAccount={vi.fn()}
         />
@@ -228,6 +229,7 @@ it('folds a commune-wide hamlet list behind a count', () => {
         }}
         dynamicMenus={INITIAL_DYNAMIC_MENUS}
         warningCount={0}
+        isOpenMobile={true}
         onLogout={vi.fn()}
         onSwitchAccount={vi.fn()}
       />
@@ -238,4 +240,95 @@ it('folds a commune-wide hamlet list behind a count', () => {
   expect(summary.textContent).toBe('51 ấp được giao');
   expect((territory.querySelector('details') as HTMLDetailsElement).open).toBe(false);
   expect(territory.textContent).not.toMatch(/^\(/);
+});
+
+it('does not render #account-card in the docked desktop sidebar', () => {
+  const user: AppUser = {
+    id: 'synthetic-desktop',
+    username: 'synthetic-desktop',
+    fullName: 'Nguyễn Văn Thành',
+    role: 'officer',
+    rank: 'Trung tá',
+    position: 'Trung tá',
+    unit: 'Công an Xã Bà Điểm',
+    badgeNumber: '1111-1111',
+    phone: '',
+    assignedWard: 'Xã Bà Điểm',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-10-12',
+  };
+  render(
+    <MemoryRouter>
+      <Sidebar
+        activeTab="overview"
+        onTabChange={vi.fn()}
+        officer={DEFAULT_OFFICER}
+        currentUser={user}
+        dynamicMenus={INITIAL_DYNAMIC_MENUS}
+        warningCount={0}
+        isOpenDesktop={true}
+        isOpenMobile={false}
+        onLogout={vi.fn()}
+        onSwitchAccount={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  expect(document.querySelector('#account-card')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Đăng xuất khỏi hệ thống' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Mở rộng thanh điều hướng|Thu gọn thanh điều hướng/ })).toBeNull();
+  const aside = document.querySelector('#gis-desktop-sidebar');
+  expect(aside?.className).toContain('w-60');
+  expect(aside?.className).not.toContain('4.5rem');
+});
+
+it('closes mobile drawer when Escape is pressed and deduplicates rank with mobile theme switch', () => {
+  const onCloseMobile = vi.fn();
+  const onToggleTheme = vi.fn();
+  const user: AppUser = {
+    id: 'synthetic-mobile',
+    username: 'synthetic-mobile',
+    fullName: 'Nguyễn Văn Thành',
+    role: 'sub-admin',
+    rank: 'Trung tá',
+    position: 'Trung tá',
+    unit: 'Công an Xã Bà Điểm',
+    badgeNumber: '1111-1111',
+    phone: '',
+    assignedWard: 'Xã Bà Điểm',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-10-12',
+  };
+  render(
+    <MemoryRouter>
+      <Sidebar
+        activeTab="overview"
+        onTabChange={vi.fn()}
+        officer={DEFAULT_OFFICER}
+        currentUser={user}
+        dynamicMenus={INITIAL_DYNAMIC_MENUS}
+        warningCount={0}
+        isOpenMobile={true}
+        onCloseMobile={onCloseMobile}
+        onLogout={vi.fn()}
+        onSwitchAccount={vi.fn()}
+        theme="light"
+        onToggleTheme={onToggleTheme}
+      />
+    </MemoryRouter>,
+  );
+  const officerName = document.querySelector('#officer-name');
+  expect(officerName?.textContent).toBe('Trung tá Nguyễn Văn Thành');
+  // Position matches rank case-insensitively, so "Trung tá" is not repeated separately.
+  expect(screen.getAllByText(/Trung tá/)).toHaveLength(1);
+
+  const themeBtn = screen.getByRole('button', { name: 'Chuyển sang giao diện tối' });
+  fireEvent.click(themeBtn);
+  expect(onToggleTheme).toHaveBeenCalledOnce();
+
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(onCloseMobile).toHaveBeenCalledOnce();
 });

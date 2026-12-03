@@ -117,3 +117,111 @@ it('shows the clock with weekday and full date', () => {
   expect(clock.textContent).toContain('Thứ tư, 2 tháng 12, 2026');
   vi.useRealTimers();
 });
+
+it('renders the guide button visibly on mobile without hidden class', () => {
+  const onOpenGuide = vi.fn();
+  render(
+    <MemoryRouter>
+      <Header {...minimalProps()} onOpenGuide={onOpenGuide} />
+    </MemoryRouter>,
+  );
+  const guideButton = screen.getByRole('button', { name: 'Hướng dẫn sử dụng' });
+  expect(guideButton.className.split(/\s+/)).not.toContain('hidden');
+  fireEvent.click(guideButton);
+  expect(onOpenGuide).toHaveBeenCalledOnce();
+});
+
+it('opens officer account popover with full badge number, deduplicated rank, settings, switch account and logout actions', () => {
+  const onOpenSettings = vi.fn();
+  const onSwitchAccount = vi.fn();
+  const onLogout = vi.fn();
+  const currentUser: AppUser = {
+    id: 'officer-1',
+    username: 'cskv_thanh',
+    fullName: 'Nguyễn Văn Thành',
+    role: 'sub-admin',
+    rank: 'Trung tá',
+    position: 'trung tá',
+    unit: 'Công an Xã Bà Điểm',
+    badgeNumber: '1111-1111',
+    phone: '',
+    assignedWard: 'Xã Bà Điểm',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-10-29',
+  };
+
+  render(
+    <MemoryRouter>
+      <Header
+        {...minimalProps()}
+        currentUser={currentUser}
+        scopeLabel="Ấp Trung Chánh 2"
+        onOpenSettings={onOpenSettings}
+        onSwitchAccount={onSwitchAccount}
+        onLogout={onLogout}
+      />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByText('Ấp Trung Chánh 2')).toBeDefined();
+  expect(screen.queryByText(/Đăng xuất/)).toBeNull();
+
+  const trigger = screen.getByRole('button', { name: /Tài khoản.*Nguyễn Văn Thành/i });
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(trigger);
+
+  expect(trigger.getAttribute('aria-expanded')).toBe('true');
+  const popover = document.querySelector('.gis-account-popover') as HTMLElement;
+  expect(popover).not.toBeNull();
+  const badgeEl = screen.getByText('Số hiệu: 1111-1111');
+  expect(badgeEl.className).not.toContain('truncate');
+  expect(popover.textContent).toContain('Trung tá Nguyễn Văn Thành');
+  // Deduplicated rank: position matching rank case-insensitively is not shown separately.
+  expect(popover.textContent?.match(/Trung tá/gi)?.length).toBe(1);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Cài đặt & Tài khoản' }));
+  expect(onOpenSettings).toHaveBeenCalledOnce();
+  expect(document.querySelector('.gis-account-popover')).toBeNull();
+
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('button', { name: 'Đổi tài khoản' }));
+  expect(onSwitchAccount).toHaveBeenCalledOnce();
+
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất khỏi hệ thống' }));
+  expect(onLogout).toHaveBeenCalledOnce();
+
+  fireEvent.click(trigger);
+  expect(document.querySelector('.gis-account-popover')).not.toBeNull();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(document.querySelector('.gis-account-popover')).toBeNull();
+  expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+  // Outside click also closes the popover
+  fireEvent.click(trigger);
+  expect(document.querySelector('.gis-account-popover')).not.toBeNull();
+  fireEvent.mouseDown(document.body);
+  expect(document.querySelector('.gis-account-popover')).toBeNull();
+});
+
+it('keeps single clear button and closes mobile search on Escape without duplicate close button', () => {
+  const onSearchChange = vi.fn();
+  const view = render(
+    <MemoryRouter>
+      <Header {...minimalProps()} searchQuery="Nguyễn" onSearchChange={onSearchChange} />
+    </MemoryRouter>,
+  );
+  const toggle = screen.getByRole('button', { name: 'Tìm kiếm nhanh' });
+  fireEvent.click(toggle);
+  const mobileSearch = view.container.querySelector('#gis-mobile-search') as HTMLElement;
+  expect(mobileSearch).not.toBeNull();
+  const clearButtons = mobileSearch.querySelectorAll('button[aria-label="Xóa tìm kiếm"]');
+  expect(clearButtons).toHaveLength(1);
+  // No duplicate close X button inside mobile search
+  expect(mobileSearch.querySelectorAll('button')).toHaveLength(2); // clear + mic
+
+  fireEvent.keyDown(mobileSearch.querySelector('input')!, { key: 'Escape' });
+  expect(view.container.querySelector('#gis-mobile-search')).toBeNull();
+});

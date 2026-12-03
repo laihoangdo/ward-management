@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId } from 'react';
 import {
   LayoutDashboard,
   Map,
@@ -19,15 +19,16 @@ import {
   Boxes,
   MapPin,
   X,
-  PanelLeftClose,
-  PanelLeftOpen,
   BookOpen,
   BedDouble,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { NavigationTab, OfficerProfile, AppUser, DynamicMenuItemConfig } from '../types';
 import { DEFAULT_MENUS as INITIAL_DYNAMIC_MENUS } from '../data/defaultMenus';
 import { canViewMapTab } from '../utils/mapViewAccess';
+import { isTopOverlay, popOverlay, pushOverlay } from '../../shared/ui/overlayStack';
 
 interface SidebarProps {
   backendStatus?: 'checking' | 'online' | 'offline';
@@ -43,10 +44,60 @@ interface SidebarProps {
   onLogout: () => void;
   onSwitchAccount: () => void;
   onOpenGuide?: () => void;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
+}
+
+/** Role badge labels and light/dark-compatible visual classes. */
+export function getRoleBadge(role: AppUser['role']) {
+  switch (role) {
+    case 'superadmin':
+      return {
+        label: 'Quản trị hệ thống',
+        bg: 'bg-red-50 text-red-800 border-red-200 dark:bg-red-950/80 dark:text-red-300 dark:border-red-700/60',
+        indicator: 'bg-red-600 dark:bg-red-500',
+      };
+    case 'admin':
+      return {
+        label: 'Trưởng Công an xã',
+        bg: 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-700/60',
+        indicator: 'bg-amber-600 dark:bg-amber-500',
+      };
+    case 'sub-admin':
+      return {
+        label: 'Công an phụ trách ấp',
+        bg: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/80 dark:text-blue-300 dark:border-blue-700/60',
+        indicator: 'bg-blue-600 dark:bg-blue-500',
+      };
+    case 'officer':
+    default:
+      return {
+        label: 'Công an viên địa bàn',
+        bg: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-700/60',
+        indicator: 'bg-emerald-600 dark:bg-emerald-500',
+      };
+  }
+}
+
+/** Deduplicates rank when already prefixed in fullName or repeated in position. */
+export function getOfficerDisplayInfo(user: AppUser): { displayName: string; displayPosition: string } {
+  const rank = (user.rank || '').trim();
+  const fullName = (user.fullName || '').trim();
+  const position = (user.position || '').trim();
+
+  const hasRankPrefix =
+    Boolean(rank) &&
+    fullName.toLowerCase().startsWith(rank.toLowerCase()) &&
+    (fullName.length === rank.length || /[\s,.-]/.test(fullName.charAt(rank.length)));
+
+  const displayName = hasRankPrefix ? fullName : [rank, fullName].filter(Boolean).join(' ');
+  const displayPosition = position && (!rank || position.toLowerCase() !== rank.toLowerCase()) ? position : '';
+
+  return { displayName: displayName || user.username, displayPosition };
 }
 
 /** Assigned territory: a short list is shown in full; a commune-wide list folds behind a count. */
-const TerritorySummary: React.FC<{ ward?: string; hamlets: string[] }> = ({ ward, hamlets }) => {
+export const TerritorySummary: React.FC<{ ward?: string; hamlets: string[] }> = ({ ward, hamlets }) => {
   const label = [ward, hamlets.length > 3 ? `${hamlets.length} ấp được giao` : hamlets.join(', ')].filter(Boolean).join(' · ');
   if (hamlets.length <= 3) return <span className="min-w-0 break-words">{label}</span>;
   return (
@@ -70,8 +121,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
   onSwitchAccount,
   onOpenGuide,
+  theme = 'light',
+  onToggleTheme,
 }) => {
-  const [isTabletExpanded, setIsTabletExpanded] = useState(false);
+  const drawerOverlayId = useId();
+
+  useEffect(() => {
+    if (!isOpenMobile || !onCloseMobile) return undefined;
+    pushOverlay(drawerOverlayId);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (event.key === 'Escape' && isTopOverlay(drawerOverlayId)) {
+        event.preventDefault();
+        event.stopPropagation();
+        onCloseMobile();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      popOverlay(drawerOverlayId);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpenMobile, onCloseMobile, drawerOverlayId]);
 
   // Map icon names to icon components
   const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -165,46 +236,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
   };
 
-  // Role styling helper
-  const getRoleBadge = () => {
-    switch (currentUser.role) {
-      case 'superadmin':
-        return {
-          label: 'Quản trị hệ thống',
-          bg: 'bg-red-950/80 text-red-300 border-red-700/60',
-          indicator: 'bg-red-500',
-        };
-      case 'admin':
-        return {
-          label: 'Trưởng Công an xã',
-          bg: 'bg-amber-950/80 text-amber-300 border-amber-700/60',
-          indicator: 'bg-amber-500',
-        };
-      case 'sub-admin':
-        return {
-          label: 'Công an phụ trách ấp',
-          bg: 'bg-blue-950/80 text-blue-300 border-blue-700/60',
-          indicator: 'bg-blue-500',
-        };
-      case 'officer':
-      default:
-        return {
-          label: 'Công an viên địa bàn',
-          bg: 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60',
-          indicator: 'bg-emerald-500',
-        };
-    }
-  };
-
-  const roleInfo = getRoleBadge();
+  const roleInfo = getRoleBadge(currentUser.role);
+  const { displayName, displayPosition } = getOfficerDisplayInfo(currentUser);
+  const brandSubtitle =
+    currentUser.unit ||
+    currentUser.assignedWard ||
+    (currentUser.assignedHamlets?.length === 1 ? currentUser.assignedHamlets[0] : '') ||
+    'Quản lý địa bàn';
 
   const renderSidebarContent = (isMobileDrawer = false) => (
-    <div className="gis-sidebar flex flex-col h-full w-full bg-[var(--gis-sidebar-background,#122e35)] text-[var(--gis-sidebar-text,#f1f7f5)] select-none">
+    <div className="gis-sidebar flex flex-col h-full w-full bg-[var(--gis-sidebar-background,#ffffff)] text-[var(--gis-sidebar-text,#172c35)] select-none">
       {/* Brand Header */}
-      <div className="gis-sidebar-brand px-3.5 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div className="gis-sidebar-brand h-14 px-3.5 border-b border-[var(--gis-sidebar-border,#dce3e6)] flex items-center justify-between gap-2 shrink-0">
         <Link
           to="/dashboard?tab=overview"
-          className="gis-sidebar-brand-link flex items-center gap-3 group hover:opacity-90 transition-opacity cursor-pointer min-w-0"
+          className="gis-sidebar-brand-link flex items-center gap-2.5 group hover:opacity-90 transition-opacity cursor-pointer min-w-0"
           title="Về Tổng quan"
         >
           <div
@@ -214,27 +260,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="gis-sidebar-brand-text min-w-0">
-            <div id="brand-name" className="text-sm font-bold text-white flex items-center gap-1.5 transition-colors">
+            <div id="brand-name" className="text-sm font-bold text-[var(--gis-sidebar-text,#172c35)] leading-tight">
               QLĐB AN NINH
             </div>
-            <div id="brand-subtitle" className="text-xs font-medium text-slate-400 leading-snug mt-0.5 whitespace-normal break-words">
-              {currentUser.unit || currentUser.assignedWard || 'Quản lý địa bàn'}
+            <div
+              id="brand-subtitle"
+              className="text-xs font-medium text-[var(--gis-sidebar-muted,#526170)] leading-snug truncate"
+              title={brandSubtitle}
+            >
+              {brandSubtitle}
             </div>
           </div>
         </Link>
-
-        {/* Tablet rail expand/collapse button */}
-        {!isMobileDrawer && (
-          <button
-            type="button"
-            aria-label={isTabletExpanded ? 'Thu gọn thanh điều hướng' : 'Mở rộng thanh điều hướng'}
-            title={isTabletExpanded ? 'Thu gọn thành thanh biểu tượng' : 'Mở rộng nhãn điều hướng'}
-            onClick={() => setIsTabletExpanded(prev => !prev)}
-            className="gis-tablet-rail-toggle hidden lg:inline-flex xl:hidden h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
-          >
-            {isTabletExpanded ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-          </button>
-        )}
 
         {/* Mobile close button */}
         {isMobileDrawer && onCloseMobile && (
@@ -242,7 +279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             aria-label="Đóng menu"
             onClick={onCloseMobile}
-            className="lg:hidden h-11 w-11 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors shrink-0"
+            className="lg:hidden h-11 w-11 flex items-center justify-center text-[var(--gis-sidebar-muted,#526170)] hover:text-[var(--gis-sidebar-text,#172c35)] rounded-lg hover:bg-[var(--gis-sidebar-surface,#f1f5f3)] transition-colors shrink-0 cursor-pointer"
             title="Đóng menu"
           >
             <X aria-hidden="true" className="h-5 w-5" />
@@ -250,72 +287,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Officer card: role, rank and name, position, badge number, switch account, assigned area. The only sign-out
-          button in the app lives here. */}
-      <div id="account-card" className="gis-account-card p-3 sm:p-3.5 mx-2.5 my-2 rounded-xl border border-slate-750">
-        <div className="gis-account-header flex items-start justify-between gap-2">
-          <div className="gis-account-details min-w-0">
-            <span className={`gis-role-badge inline-block text-xs font-bold px-1.5 py-0.5 rounded border mb-1 ${roleInfo.bg}`}>
-              {roleInfo.label}
-            </span>
-            <div id="officer-name" className="text-sm font-semibold text-white leading-snug break-words">
-              {currentUser.rank} {currentUser.fullName}
-            </div>
-            {currentUser.position && <div className="text-xs text-slate-400 mt-0.5 break-words">{currentUser.position}</div>}
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            aria-label="Đăng xuất khỏi hệ thống"
-            className="gis-account-logout h-10 w-10 rounded-lg text-slate-400 hover:text-red-300 hover:bg-slate-800 transition-colors shrink-0 flex items-center justify-center"
-            title="Đăng xuất khỏi hệ thống"
-          >
-            <LogOut aria-hidden="true" className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="gis-account-meta mt-2 pt-2 border-t border-slate-750 flex items-center justify-between gap-2 text-xs">
-          {/* Only facts the profile actually has: no empty "SH:" or bare location pin. */}
-          {currentUser.badgeNumber ? (
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${roleInfo.indicator}`} />
-              <span className="text-slate-300 tabular-nums truncate" title={`Số hiệu: ${currentUser.badgeNumber}`}>
-                Số hiệu: {currentUser.badgeNumber}
-              </span>
-            </div>
-          ) : (
-            <span />
-          )}
-          <button
-            type="button"
-            onClick={onSwitchAccount}
-            className="min-h-[36px] text-xs text-amber-300 hover:underline flex items-center gap-1 shrink-0"
-            title="Chuyển tài khoản khác"
-          >
-            <RefreshCw aria-hidden="true" className="w-3 h-3" />
-            Đổi tài khoản
-          </button>
-        </div>
-        {(currentUser.assignedWard || currentUser.assignedHamlets?.length > 0) && (
-          <div className="gis-sidebar-territory mt-2 text-xs text-slate-400 flex items-start gap-1.5">
-            <MapPin aria-hidden="true" className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-            <TerritorySummary ward={currentUser.assignedWard} hamlets={currentUser.assignedHamlets ?? []} />
-          </div>
-        )}
-      </div>
-
       {/* Navigation Links */}
-      <nav aria-label="Menu điều hành" className="gis-sidebar-nav flex-1 min-h-0 px-2.5 py-1 space-y-0.5 overflow-y-auto">
+      <nav aria-label="Menu điều hành" className="gis-sidebar-nav flex-1 min-h-0 px-2 py-1 space-y-px overflow-y-auto">
         {groupedMenus.map((item, index) => {
           const Icon = iconMap[item.id] || LayoutDashboard;
           const isActive = activeTab === item.id;
-          // Administration entries stand out (amber, framed) so they are not mistaken for daily work.
+          // Administration entries stand out (subtle amber) so they are not mistaken for daily work.
           const isSpecial = item.id === 'superadmin-hub' || item.id === 'subadmin-delegation';
           const badgeVal = item.id === 'overview' || item.id === 'documents' ? warningCount : undefined;
 
           return (
             <React.Fragment key={item.id}>
               {(index === 0 || menuGroup(groupedMenus[index - 1].id) !== menuGroup(item.id)) && (
-                <div className="gis-menu-group px-3 pt-3 pb-1 text-xs font-semibold text-slate-400">{menuGroup(item.id)}</div>
+                <div
+                  className={`gis-menu-group px-2.5 ${index === 0 ? 'pt-1 pb-0.5' : 'pt-2 pb-0.5'} text-xs font-semibold text-[var(--gis-sidebar-muted,#526170)]`}
+                >
+                  {menuGroup(item.id)}
+                </div>
               )}
               <button
                 type="button"
@@ -323,22 +311,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 id={`nav-${item.id}`}
                 title={item.label}
                 onClick={() => handleSelect(item.id)}
-                className={`gis-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] cursor-pointer ${
+                className={`gis-nav-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] lg:min-h-[38px] cursor-pointer ${
                   isActive
-                    ? 'bg-[var(--gis-sidebar-active,#e8f1ec)] text-[var(--gis-on-selected,#153c2c)]'
+                    ? 'bg-[var(--gis-sidebar-active,#e8f1ec)] text-[var(--gis-sidebar-active-text,#153c2c)] border-l-[3px] border-l-[var(--gis-primary,#1c4e3a)] dark:border-l-[var(--gis-accent-text,#a7dfbd)] font-bold'
                     : isSpecial
-                      ? 'gis-nav-special text-amber-300 hover:bg-slate-800/80 bg-slate-900/40 border border-amber-500/40'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      ? 'gis-nav-special bg-amber-50/70 text-amber-900 border border-amber-300/80 hover:bg-amber-100/70 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-500/40 dark:hover:bg-amber-950/50'
+                      : 'text-[var(--gis-sidebar-text,#172c35)] hover:bg-[var(--gis-sidebar-surface,#f1f5f3)]'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0 text-left">
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : isSpecial ? 'text-amber-400' : 'text-slate-400'}`} />
+                <div className="flex items-center gap-2 min-w-0 text-left">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive
+                        ? 'text-[var(--gis-sidebar-active-text,#153c2c)]'
+                        : isSpecial
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-[var(--gis-sidebar-muted,#526170)]'
+                    }`}
+                  />
                   <span className="gis-nav-item-label whitespace-normal break-words leading-snug">{item.label}</span>
                 </div>
                 {badgeVal !== undefined && badgeVal > 0 && (
                   <span
                     className={`gis-nav-item-badge px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums shrink-0 ${
-                      isActive ? 'bg-amber-400 text-amber-950' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      isActive
+                        ? 'bg-[var(--gis-primary,#1c4e3a)] text-white dark:bg-amber-400 dark:text-slate-950'
+                        : 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-500/40'
                     }`}
                   >
                     {badgeVal}
@@ -356,19 +354,97 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onOpenGuide();
               if (onCloseMobile) onCloseMobile();
             }}
-            className="gis-nav-guide gis-nav-item w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] cursor-pointer text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="gis-nav-guide gis-nav-item w-full flex items-center px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] lg:min-h-[38px] cursor-pointer text-[var(--gis-sidebar-text,#172c35)] hover:bg-[var(--gis-sidebar-surface,#f1f5f3)]"
             title="Cẩm nang hướng dẫn sử dụng các chức năng"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BookOpen className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-2 min-w-0">
+              <BookOpen className="w-4 h-4 text-[var(--gis-sidebar-muted,#526170)] shrink-0" />
               <span className="gis-nav-item-label truncate">Hướng dẫn sử dụng</span>
             </div>
           </button>
         )}
       </nav>
 
-      {/* Footer: connection status only (the officer card sits at the top). */}
-      <div className="gis-sidebar-footer px-3.5 py-2.5 border-t border-slate-800 text-xs">
+      {/* Compact Officer Profile Card: mobile & tablet drawer only (desktop uses Header account popover). */}
+      {isMobileDrawer && (
+        <div
+          id="account-card"
+          className="gis-account-card p-3 mx-2.5 my-2 rounded-xl border border-[var(--gis-sidebar-border,#dce3e6)] bg-[var(--gis-sidebar-surface,#f1f5f3)] shrink-0 max-h-[42dvh] overflow-y-auto"
+        >
+          <div className="gis-account-header flex items-start justify-between gap-2">
+            <div className="gis-account-details min-w-0">
+              <span className={`gis-role-badge inline-block text-xs font-bold px-1.5 py-0.5 rounded border mb-1 ${roleInfo.bg}`}>
+                {roleInfo.label}
+              </span>
+              <div id="officer-name" className="text-sm font-semibold text-[var(--gis-sidebar-text,#172c35)] leading-snug break-words">
+                {displayName}
+              </div>
+              {displayPosition && (
+                <div className="text-xs text-[var(--gis-sidebar-muted,#526170)] mt-0.5 break-words">{displayPosition}</div>
+              )}
+            </div>
+          </div>
+
+          {currentUser.badgeNumber && (
+            <div className="gis-account-meta mt-2 pt-2 border-t border-[var(--gis-sidebar-border,#dce3e6)] flex items-center gap-1.5 text-xs">
+              <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${roleInfo.indicator}`} />
+              <span className="text-[var(--gis-sidebar-text,#172c35)] tabular-nums break-words">Số hiệu: {currentUser.badgeNumber}</span>
+            </div>
+          )}
+
+          {(currentUser.assignedWard || currentUser.assignedHamlets?.length > 0) && (
+            <div className="gis-sidebar-territory mt-2 text-xs text-[var(--gis-sidebar-muted,#526170)] flex items-start gap-1.5">
+              <MapPin aria-hidden="true" className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+              <TerritorySummary ward={currentUser.assignedWard} hamlets={currentUser.assignedHamlets ?? []} />
+            </div>
+          )}
+
+          <div className="mt-2.5 pt-2 border-t border-[var(--gis-sidebar-border,#dce3e6)] flex flex-wrap items-center justify-between gap-1.5">
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--gis-sidebar-border,#dce3e6)] bg-[var(--gis-sidebar-background,#ffffff)] text-xs font-medium text-[var(--gis-sidebar-text,#172c35)] flex items-center gap-1.5 cursor-pointer"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <Sun aria-hidden="true" className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Giao diện sáng</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon aria-hidden="true" className="w-3.5 h-3.5" />
+                    <span>Giao diện tối</span>
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onSwitchAccount}
+              className="min-h-[44px] px-2 rounded-lg text-xs font-semibold text-[var(--gis-primary,#1c4e3a)] dark:text-amber-300 hover:bg-[var(--gis-sidebar-background,#ffffff)] flex items-center gap-1 shrink-0 cursor-pointer"
+              title="Chuyển tài khoản khác"
+            >
+              <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
+              <span>Đổi tài khoản</span>
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              aria-label="Đăng xuất khỏi hệ thống"
+              className="gis-account-logout min-h-[44px] px-2.5 rounded-lg text-xs font-semibold text-[var(--gis-error,#b42318)] dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer"
+              title="Đăng xuất khỏi hệ thống"
+            >
+              <LogOut aria-hidden="true" className="w-3.5 h-3.5" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Footer: connection status */}
+      <div className="gis-sidebar-footer px-3.5 py-2 border-t border-[var(--gis-sidebar-border,#dce3e6)] text-xs shrink-0">
         <span
           id="sidebar-status"
           title={
@@ -378,11 +454,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 ? 'Mất kết nối máy chủ'
                 : 'Đang kiểm tra máy chủ'
           }
-          className={`flex items-center gap-1.5 font-semibold ${backendStatus === 'online' ? 'text-emerald-400' : 'text-amber-400'}`}
+          className={`flex items-center gap-1.5 font-semibold ${
+            backendStatus === 'online' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-800 dark:text-amber-300'
+          }`}
         >
           <span
             aria-hidden="true"
-            className={`h-2 w-2 rounded-full inline-block shrink-0 ${backendStatus === 'online' ? 'bg-emerald-500' : 'bg-amber-400'}`}
+            className={`h-2 w-2 rounded-full inline-block shrink-0 ${backendStatus === 'online' ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-amber-500 dark:bg-amber-400'}`}
           />
           <span className="gis-sidebar-footer-label">
             {backendStatus === 'online'
@@ -398,17 +476,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Full Sidebar (>=1280px) & Tablet Navigation Rail (768px-1279px) */}
+      {/* Desktop Collapsible Sidebar (>=1024px) */}
       {isOpenDesktop && (
         <aside
           id="gis-desktop-sidebar"
-          className={`hidden lg:flex ${isTabletExpanded ? 'lg:w-64 gis-sidebar--tablet-expanded' : 'lg:w-[4.5rem] gis-sidebar--rail-tablet'} xl:w-64 h-full shrink-0 border-r border-slate-800 overflow-hidden`}
+          className="hidden lg:flex w-60 h-full shrink-0 border-r border-[var(--gis-sidebar-border,#dce3e6)] overflow-hidden"
         >
           {renderSidebarContent(false)}
         </aside>
       )}
 
-      {/* Mobile Drawer Backdrop & Panel (<768px) */}
+      {/* Mobile & Tablet Drawer (<1024px) */}
       {isOpenMobile && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           {/* Backdrop */}
@@ -420,7 +498,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
 
           {/* Drawer Panel */}
-          <div className="gis-mobile-drawer relative w-72 max-w-[85vw] h-full z-10 animate-in slide-in-from-left duration-200">
+          <div className="gis-mobile-drawer relative w-72 max-w-[min(300px,85vw)] h-full z-10 animate-in slide-in-from-left duration-200">
             {renderSidebarContent(true)}
           </div>
         </div>

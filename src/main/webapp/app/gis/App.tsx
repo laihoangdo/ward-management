@@ -9,7 +9,7 @@ import { DocumentCommand, saveLegalDocument } from './services/documentLifecycle
 import { matchesHouseholdSearch } from './utils/householdSearch';
 import { loadOperationalData, OPERATIONAL_DATA_LABELS } from './utils/operationalData';
 import { useDeferredOperationalData } from './utils/useDeferredOperationalData';
-import { LayoutDashboard, Map, Users, UserCheck, FileText, Menu } from 'lucide-react';
+import { LayoutDashboard, Map, Users, UserCheck, Boxes, Menu } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { ServerOverviewTab } from './components/ServerOverviewTab';
@@ -87,6 +87,116 @@ import { bindHamletScope } from '../roster/hamletScope';
 
 /** Menus temporarily hidden from navigation and direct URL access; code is kept for later reuse. */
 const HIDDEN_MENU_IDS: NavigationTab[] = ['advanced-map'];
+const SIDEBAR_OPEN_STORAGE_KEY = 'gis.sidebar.open';
+
+function formatScopeLabel(user: AppUser): string {
+  const hamlets = user.assignedHamlets ?? [];
+  const ward = user.assignedWard?.trim();
+  const unit = user.unit?.trim();
+  if (hamlets.length === 1) return hamlets[0];
+  if (hamlets.length > 1 && hamlets.length <= 3) return hamlets.join(', ');
+  if (hamlets.length > 3) return ward ? `${ward} (${hamlets.length} ấp)` : `${hamlets.length} ấp được giao`;
+  return ward || unit || '';
+}
+
+interface MobileBottomNavProps {
+  activeTab: NavigationTab;
+  canOpenMenu: (id: NavigationTab) => boolean;
+  isMobileSidebarOpen: boolean;
+  onSelectTab: (tab: NavigationTab) => void;
+  onOpenMenu: () => void;
+}
+
+/** Fixed 5-item bottom navigation bar on mobile (<768px). */
+const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMenu, isMobileSidebarOpen, onSelectTab, onOpenMenu }) => {
+  const mobileMapTab: NavigationTab | null = canOpenMenu('field-3d-map') ? 'field-3d-map' : canOpenMenu('area-map') ? 'area-map' : null;
+  const primaryMobileTabs: NavigationTab[] = ['overview', 'households', 'residents', ...(mobileMapTab ? [mobileMapTab] : [])];
+  const isSecondaryTabActive = !primaryMobileTabs.includes(activeTab);
+  const mobileNavBtn = (isActive: boolean) =>
+    `flex flex-col items-center justify-center flex-1 py-1 px-1.5 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
+      isActive
+        ? 'text-[var(--gis-accent-text,#1c4e3a)] font-bold bg-[var(--gis-selected,#e8f1ec)]'
+        : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+    }`;
+
+  return (
+    <nav
+      aria-label="Điều hướng nhanh trên thiết bị di động"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--gis-surface,#ffffff)] border-t border-[var(--gis-border,#dce3e6)] px-1.5 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around gap-1"
+    >
+      {canOpenMenu('overview') && (
+        <button
+          type="button"
+          onClick={() => onSelectTab('overview')}
+          aria-current={activeTab === 'overview' ? 'page' : undefined}
+          className={mobileNavBtn(activeTab === 'overview')}
+        >
+          <LayoutDashboard aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Tổng quan</span>
+        </button>
+      )}
+
+      {canOpenMenu('households') && (
+        <button
+          type="button"
+          onClick={() => onSelectTab('households')}
+          aria-current={activeTab === 'households' ? 'page' : undefined}
+          className={mobileNavBtn(activeTab === 'households')}
+        >
+          <Users aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Hộ dân</span>
+        </button>
+      )}
+
+      {mobileMapTab === 'field-3d-map' && (
+        <button
+          type="button"
+          onClick={() => onSelectTab('field-3d-map')}
+          aria-current={activeTab === 'field-3d-map' ? 'page' : undefined}
+          className={mobileNavBtn(activeTab === 'field-3d-map')}
+        >
+          <Boxes aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Bản đồ 3D</span>
+        </button>
+      )}
+
+      {mobileMapTab === 'area-map' && (
+        <button
+          type="button"
+          onClick={() => onSelectTab('area-map')}
+          aria-current={activeTab === 'area-map' ? 'page' : undefined}
+          className={mobileNavBtn(activeTab === 'area-map')}
+        >
+          <Map aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Sơ đồ</span>
+        </button>
+      )}
+
+      {canOpenMenu('residents') && (
+        <button
+          type="button"
+          onClick={() => onSelectTab('residents')}
+          aria-current={activeTab === 'residents' ? 'page' : undefined}
+          className={mobileNavBtn(activeTab === 'residents')}
+        >
+          <UserCheck aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Nhân khẩu</span>
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        aria-expanded={isMobileSidebarOpen}
+        aria-current={isSecondaryTabActive ? 'page' : undefined}
+        className={mobileNavBtn(isSecondaryTabActive || isMobileSidebarOpen)}
+      >
+        <Menu aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+        <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Menu</span>
+      </button>
+    </nav>
+  );
+};
 
 export default function App() {
   const dispatch = useAppDispatch();
@@ -254,9 +364,26 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   // Connection & Backend status
   const [backendStatus, setBackendStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
-  // Mobile sidebar drawer state
+  // Mobile sidebar drawer & persisted desktop sidebar state
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(SIDEBAR_OPEN_STORAGE_KEY);
+      if (saved === 'false') return false;
+      if (saved === 'true') return true;
+    } catch {
+      // ignore storage errors
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_OPEN_STORAGE_KEY, String(isDesktopSidebarOpen));
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDesktopSidebarOpen]);
 
   // Search filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -992,6 +1119,8 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
           onLogout={handleLogout}
           onSwitchAccount={handleSwitchAccount}
           onOpenGuide={() => setIsGuideOpen(true)}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
       )}
 
@@ -1020,6 +1149,16 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
             }}
             currentUser={currentUser}
             onLogout={handleLogout}
+            onSwitchAccount={handleSwitchAccount}
+            onOpenSettings={
+              canOpenMenu('settings')
+                ? () => {
+                    if (isMapFullscreen) setIsMapFullscreen(false);
+                    setActiveTab('settings');
+                  }
+                : undefined
+            }
+            scopeLabel={formatScopeLabel(currentUser)}
             onOpenGuide={() => setIsGuideOpen(true)}
           />
         )}
@@ -1031,8 +1170,8 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
             isMapFullscreen
               ? 'w-full h-full p-0 overflow-hidden flex flex-col'
               : activeTab === 'field-3d-map'
-                ? 'w-full h-full p-0 pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0 overflow-hidden flex flex-col'
-                : 'overflow-y-auto p-2.5 sm:p-4 lg:p-5 pb-20 md:pb-6 scroll-smooth'
+                ? 'w-full h-full p-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0 overflow-hidden flex flex-col'
+                : 'overflow-y-auto px-2.5 pt-2.5 sm:px-4 sm:pt-4 lg:px-5 lg:pt-5 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-6 scroll-smooth'
           }`}
         >
           {deniedMenu && !isMapFullscreen && (
@@ -1349,124 +1488,15 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
           )}
         </main>
 
-        {/* Mobile Bottom Navigation Bar (Fixed for quick thumb access on phones) */}
+        {/* Mobile Bottom Navigation Bar (5 clear items for thumb access on phones) */}
         {!isMapFullscreen && (
-          <nav
-            aria-label="Điều hướng nhanh trên thiết bị di động"
-            className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-1.5 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around"
-          >
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              style={{ display: canOpenMenu('overview') ? undefined : 'none' }}
-              aria-current={activeTab === 'overview' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
-                activeTab === 'overview'
-                  ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <LayoutDashboard
-                className={`w-4.5 h-4.5 ${activeTab === 'overview' ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300' : 'text-slate-400'}`}
-              />
-              <span className="text-[12px] mt-0.5 leading-tight">Tổng quan</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('area-map')}
-              style={{ display: canOpenMenu('area-map') ? undefined : 'none' }}
-              aria-current={activeTab === 'area-map' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
-                activeTab === 'area-map'
-                  ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <Map
-                className={`w-4.5 h-4.5 ${activeTab === 'area-map' ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300' : 'text-slate-400'}`}
-              />
-              <span className="text-[12px] mt-0.5 leading-tight">Sơ đồ</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('households')}
-              style={{ display: canOpenMenu('households') ? undefined : 'none' }}
-              aria-current={activeTab === 'households' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
-                activeTab === 'households'
-                  ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <Users
-                className={`w-4.5 h-4.5 ${activeTab === 'households' ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300' : 'text-slate-400'}`}
-              />
-              <span className="text-[12px] mt-0.5 leading-tight">Hộ dân</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('residents')}
-              style={{ display: canOpenMenu('residents') ? undefined : 'none' }}
-              aria-current={activeTab === 'residents' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
-                activeTab === 'residents'
-                  ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <UserCheck
-                className={`w-4.5 h-4.5 ${activeTab === 'residents' ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300' : 'text-slate-400'}`}
-              />
-              <span className="text-[12px] mt-0.5 leading-tight">Nhân khẩu</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('documents')}
-              style={{ display: canOpenMenu('documents') ? undefined : 'none' }}
-              aria-current={activeTab === 'documents' ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors min-w-[54px] min-h-[44px] relative ${
-                activeTab === 'documents'
-                  ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-              }`}
-            >
-              <FileText
-                className={`w-4.5 h-4.5 ${activeTab === 'documents' ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300' : 'text-slate-400'}`}
-              />
-              <span className="text-[12px] mt-0.5 leading-tight">Hồ sơ</span>
-              {warningCount > 0 && <span className="absolute top-0.5 right-2 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />}
-            </button>
-
-            {(() => {
-              const isSecondaryTabActive = !['overview', 'area-map', 'households', 'residents', 'documents'].includes(activeTab);
-              return (
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSidebarOpen(true)}
-                  aria-expanded={isMobileSidebarOpen}
-                  aria-current={isSecondaryTabActive ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center py-1 px-2 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
-                    isSecondaryTabActive || isMobileSidebarOpen
-                      ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 font-bold bg-emerald-50/70 dark:bg-emerald-950/40'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  <Menu
-                    className={`w-4.5 h-4.5 ${
-                      isSecondaryTabActive || isMobileSidebarOpen
-                        ? 'text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300'
-                        : 'text-slate-400'
-                    }`}
-                  />
-                  <span className="text-[12px] mt-0.5 leading-tight">Thêm</span>
-                </button>
-              );
-            })()}
-          </nav>
+          <MobileBottomNav
+            activeTab={activeTab}
+            canOpenMenu={canOpenMenu}
+            isMobileSidebarOpen={isMobileSidebarOpen}
+            onSelectTab={setActiveTab}
+            onOpenMenu={() => setIsMobileSidebarOpen(true)}
+          />
         )}
       </div>
 
