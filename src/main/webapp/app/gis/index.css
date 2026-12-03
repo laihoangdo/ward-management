@@ -1076,8 +1076,7 @@ html.dark :is(#__page-root, .gis-login) {
   border-radius: 6px;
 }
 #__page-root .gis-header-search {
-  min-width: 260px;
-  max-width: 380px;
+  width: 270px;
 }
 #__page-root .gis-header-search input {
   height: 40px;
@@ -1454,8 +1453,44 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 #__page-root .gis-household-dialog :is(input, select, textarea) {
   border-color: var(--gis-control-border);
 }
-@container gis-workspace (max-width: 790px) {
-  .gis-header-scope {
+@container gis-workspace (min-width: 640px) {
+  #__page-root .gis-header-title {
+    min-width: min(100%, 150px);
+    flex: 0 1 auto;
+  }
+  #__page-root .gis-header-scope {
+    flex: 0 99 auto;
+    min-width: 0;
+  }
+}
+@container gis-workspace (min-width: 1320px) {
+  #__page-root .gis-header-search {
+    width: 320px;
+  }
+}
+@container gis-workspace (max-width: 1120px) {
+  #__page-root .gis-clock-date {
+    display: none;
+  }
+  #__page-root .gis-header-search {
+    width: 260px;
+  }
+}
+@media (min-width: 1024px) {
+  @container gis-workspace (max-width: 1120px) {
+    #__page-root .gis-header-account-name,
+    #__page-root .gis-header-scope {
+      display: none;
+    }
+  }
+}
+@container gis-workspace (max-width: 860px) {
+  #__page-root .gis-header-search {
+    width: 190px;
+  }
+}
+@container gis-workspace (max-width: 780px) {
+  #__page-root .gis-header-scope {
     display: none;
   }
 }
@@ -1475,12 +1510,22 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
     min-height: 44px;
   }
 }
+@media (pointer: coarse) {
+  @container gis-workspace (max-width: 860px) {
+    #__page-root .gis-header-search {
+      width: 172px;
+    }
+  }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  #__page-root .gis-header input,
+  #__page-root .gis-header-search input {
+    font-size: 16px;
+  }
+}
 @media (max-width: 767px) {
   #__page-root .gis-header-title {
     font-size: 14px !important;
-  }
-  #__page-root .gis-header input {
-    font-size: 16px;
   }
   #__page-root .gis-header-actions {
     gap: 4px;

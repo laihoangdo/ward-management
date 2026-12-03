@@ -135,7 +135,7 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
         className="gis-header-account-trigger inline-flex items-center gap-1.5 h-11 lg:h-10 px-2.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] transition-colors cursor-pointer"
       >
         <User aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
-        <span className="hidden md:inline lg:hidden xl:inline text-sm font-medium max-w-[120px] xl:max-w-[150px] truncate">
+        <span className="gis-header-account-name text-sm font-medium max-w-[96px] xl:max-w-[110px] 2xl:max-w-[140px] truncate">
           {currentUser.fullName || currentUser.username}
         </span>
         <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-muted,#526170)] shrink-0" />
@@ -257,10 +257,9 @@ export const Header: React.FC<HeaderProps> = ({
     backendStatus === 'online' ? 'Máy chủ trực tuyến' : backendStatus === 'offline' ? 'Mất kết nối máy chủ' : 'Đang kiểm tra máy chủ';
 
   const resolvedScopeLabel = (scopeLabel ?? (currentUser ? currentUser.unit || currentUser.assignedWard || '' : '')).trim();
-  const openSettingsHandler = onOpenSettings ?? (onTabChange ? () => onTabChange('settings') : undefined);
 
   return (
-    <header className="gis-header h-14 bg-[var(--gis-surface,#ffffff)] border-b border-[var(--gis-border,#dce3e6)] px-2 sm:px-3.5 lg:px-4 flex items-center justify-between gap-2 sticky top-0 z-20 shrink-0 w-full transition-colors select-none">
+    <header className="gis-header h-14 bg-[var(--gis-surface,#ffffff)] border-b border-[var(--gis-border,#dce3e6)] px-2 sm:px-3.5 lg:px-3 xl:px-4 flex items-center justify-between gap-2 sticky top-0 z-20 shrink-0 w-full transition-colors select-none">
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
         {onToggleDesktopSidebar && (
           <button
@@ -325,8 +324,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      <div className="gis-header-actions flex items-center gap-1 sm:gap-1.5 xl:gap-2 shrink-0">
-        <div className="gis-header-search relative hidden lg:block w-[280px] xl:w-80 min-w-[260px] max-w-[380px] shrink-0">
+      <div className="gis-header-actions flex items-center gap-1 sm:gap-1.5 2xl:gap-2 shrink-0">
+        <div className="gis-header-search relative hidden lg:block shrink-0">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
           <input
             type="search"
@@ -447,7 +446,7 @@ export const Header: React.FC<HeaderProps> = ({
         {currentUser && (
           <OfficerAccountMenu
             currentUser={currentUser}
-            onOpenSettings={openSettingsHandler}
+            onOpenSettings={onOpenSettings}
             onSwitchAccount={onSwitchAccount}
             onLogout={onLogout}
           />

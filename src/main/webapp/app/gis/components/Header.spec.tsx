@@ -225,3 +225,69 @@ it('keeps single clear button and closes mobile search on Escape without duplica
   fireEvent.keyDown(mobileSearch.querySelector('input')!, { key: 'Escape' });
   expect(view.container.querySelector('#gis-mobile-search')).toBeNull();
 });
+
+it('does not render settings action in account popover when onOpenSettings is undefined even if onTabChange is passed', () => {
+  const onTabChange = vi.fn();
+  const currentUser: AppUser = {
+    id: 'officer-no-settings',
+    username: 'cskv_no_settings',
+    fullName: 'Trần Văn Bình',
+    role: 'officer',
+    rank: 'Đại úy',
+    position: 'Công an viên',
+    unit: 'Công an Xã Bà Điểm',
+    badgeNumber: '2222-3333',
+    phone: '',
+    assignedWard: 'Xã Bà Điểm',
+    assignedHamlets: ['Ấp Đông Lân'],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-10-29',
+  };
+
+  render(
+    <MemoryRouter>
+      <Header {...minimalProps()} currentUser={currentUser} onTabChange={onTabChange} onSwitchAccount={vi.fn()} onLogout={vi.fn()} />
+    </MemoryRouter>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: /Tài khoản.*Trần Văn Bình/i }));
+  expect(document.querySelector('.gis-account-popover')).not.toBeNull();
+  expect(screen.queryByRole('button', { name: 'Cài đặt & Tài khoản' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Đổi tài khoản' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Đăng xuất khỏi hệ thống' })).toBeDefined();
+  expect(onTabChange).not.toHaveBeenCalled();
+});
+
+it('delegates header search and account name sizing to container rules so h1 is never crushed', () => {
+  const currentUser: AppUser = {
+    id: 'officer-layout',
+    username: 'cskv_layout',
+    fullName: 'Nguyễn Văn Thành',
+    role: 'officer',
+    rank: 'Trung tá',
+    position: 'CSKV',
+    unit: 'Công an Xã Bà Điểm',
+    badgeNumber: '1111-1111',
+    phone: '',
+    assignedWard: 'Xã Bà Điểm',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-10-29',
+  };
+
+  const view = render(
+    <MemoryRouter>
+      <Header {...minimalProps()} title="Trung tâm quản trị tối cao" currentUser={currentUser} scopeLabel="Ấp Trung Chánh 2" />
+    </MemoryRouter>,
+  );
+
+  const searchBox = view.container.querySelector('.gis-header-search') as HTMLElement;
+  expect(searchBox.className.split(/\s+/)).not.toContain('xl:w-80');
+  expect(searchBox.className.split(/\s+/)).not.toContain('min-w-[260px]');
+
+  const accountName = view.container.querySelector('.gis-header-account-name') as HTMLElement;
+  expect(accountName).not.toBeNull();
+  expect(accountName.className.split(/\s+/)).not.toContain('lg:hidden');
+});
