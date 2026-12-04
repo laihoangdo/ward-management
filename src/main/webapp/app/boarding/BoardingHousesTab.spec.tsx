@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import axios from 'axios';
+import { stubViewport } from '../shared/ui/stubViewport';
 import BoardingHousesTab from './BoardingHousesTab';
 import BoardingHouseDetail from './BoardingHouseDetail';
 
@@ -102,7 +103,10 @@ describe('Boarding houses tab', () => {
       return Promise.resolve({ data: { items: [house], total: 1, page: 0, pageSize: 30 } });
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('lists boarding houses with occupancy and warnings', async () => {
     renderTab();
@@ -183,7 +187,20 @@ describe('Boarding houses tab', () => {
     expect(within(tiles).getByText(/hết hạn ở/i)).toBeTruthy();
   });
 
+  it('shows the boarding house detail beside the list on desktop (≥ 1024px)', async () => {
+    stubViewport(true);
+    const { container } = renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhà trọ Bình An' }));
+    const pane = await screen.findByRole('complementary', { name: 'Nhà trọ Bình An' });
+    expect(pane.classList.contains('roster-detail-pane')).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Nhà trọ Bình An' })).toBeNull();
+    expect(container.querySelector('.roster-workspace')?.classList.contains('has-selection')).toBe(true);
+    fireEvent.click(within(pane).getByRole('button', { name: 'Đóng chi tiết' }));
+    expect(screen.queryByRole('complementary', { name: 'Nhà trọ Bình An' })).toBeNull();
+  });
+
   it('opens row detail inside DetailDrawer with pinned close button and opens phone filter sheet', async () => {
+    stubViewport(false);
     renderTab();
     fireEvent.click(await screen.findByRole('button', { name: 'Nhà trọ Bình An' }));
     const drawer = await screen.findByRole('dialog', { name: 'Nhà trọ Bình An' });

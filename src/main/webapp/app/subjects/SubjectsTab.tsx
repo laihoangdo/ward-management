@@ -21,7 +21,7 @@ import {
 } from './subjectModel';
 import { useHamletScope } from '../roster/HamletScopePicker';
 import { usePhoneFilters } from '../roster/usePhoneFilters';
-import { DetailDrawer, PageHeader, StatTiles } from '../shared/ui';
+import { DetailDrawer, DetailPane, PageHeader, StatTiles, useWideScreen } from '../shared/ui';
 
 type Due = '' | 'MANAGEMENT' | 'SUMMON';
 
@@ -60,6 +60,8 @@ function SubjectsList({
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(30);
   const [selected, setSelected] = useState<Row | null>(null);
+  // Desktop (≥ 1024px): list and detail side by side like Danh sách hộ dân; tablet/phone keep the drawer.
+  const wide = useWideScreen();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -112,6 +114,7 @@ function SubjectsList({
     loadSummary();
     void load();
   };
+  const closeDetail = () => setSelected(null);
   const pick = (next: { category?: string; due?: Due }) => {
     if (next.category !== undefined) setCategory(next.category);
     if (next.due !== undefined) setDue(next.due);
@@ -156,6 +159,19 @@ function SubjectsList({
         </div>
       )}
     </>
+  );
+  const detailTitle = selected?.full_name ?? 'Hồ sơ đối tượng';
+  const detailSubtitle = selected ? `${categoryLabel(selected.category)}${selected.subgroup ? ` · ${selected.subgroup}` : ''}` : undefined;
+  const detailBadge = selected ? <DueBadges subject={selected} /> : undefined;
+  const detailBody = selected && (
+    <SubjectDetail
+      subject={selected}
+      canManage={canManage}
+      canRevealIdentity={canReveal}
+      political={political}
+      onChanged={changed}
+      inDrawer
+    />
   );
 
   return (
@@ -220,7 +236,7 @@ function SubjectsList({
         ))}
         {!political && <span className="subject-summary-note">Hệ chính trị được ẩn vì tài khoản chưa có quyền riêng.</span>}
       </div>
-      <div className="roster-workspace roster-workspace--drawer">
+      <div className={`roster-workspace${wide ? '' : ' roster-workspace--drawer'}${wide && selected ? ' has-selection' : ''}`}>
         <div className="roster-list-pane" aria-label="Danh sách đối tượng">
           <section>
             <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
@@ -342,29 +358,27 @@ function SubjectsList({
             </div>
           </section>
         </div>
+        {wide && selected && (
+          <DetailPane recordKey={selected.id} title={detailTitle} subtitle={detailSubtitle} badge={detailBadge} onClose={closeDetail}>
+            {detailBody}
+          </DetailPane>
+        )}
       </div>
 
-      <DetailDrawer
-        open={Boolean(selected)}
-        mode="modal"
-        onClose={() => setSelected(null)}
-        title={selected?.full_name ?? 'Hồ sơ đối tượng'}
-        subtitle={selected ? `${categoryLabel(selected.category)}${selected.subgroup ? ` · ${selected.subgroup}` : ''}` : undefined}
-        badge={selected ? <DueBadges subject={selected} /> : undefined}
-        closeLabel="Đóng chi tiết"
-        className="roster-detail-drawer"
-      >
-        {selected && (
-          <SubjectDetail
-            subject={selected}
-            canManage={canManage}
-            canRevealIdentity={canReveal}
-            political={political}
-            onChanged={changed}
-            inDrawer
-          />
-        )}
-      </DetailDrawer>
+      {!wide && (
+        <DetailDrawer
+          open={Boolean(selected)}
+          mode="modal"
+          onClose={closeDetail}
+          title={detailTitle}
+          subtitle={detailSubtitle}
+          badge={detailBadge}
+          closeLabel="Đóng chi tiết"
+          className="roster-detail-drawer"
+        >
+          {detailBody}
+        </DetailDrawer>
+      )}
 
       {creating && (
         <SubjectForm

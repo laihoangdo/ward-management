@@ -8,7 +8,7 @@ import { LicenseBadges } from '../facilities/FacilityDetail';
 import { ListExportActions } from '../roster/ListExport';
 import { useHamletScope } from '../roster/HamletScopePicker';
 import { usePhoneFilters } from '../roster/usePhoneFilters';
-import { DetailDrawer, PageHeader, StatTiles } from '../shared/ui';
+import { DetailDrawer, DetailPane, PageHeader, StatTiles, useWideScreen } from '../shared/ui';
 import BoardingHouseDetail from './BoardingHouseDetail';
 import {
   DUE_FILTERS,
@@ -50,6 +50,8 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(30);
   const [selected, setSelected] = useState<Row | null>(null);
+  // Desktop (≥ 1024px): list and detail side by side like Danh sách hộ dân; tablet/phone keep the drawer.
+  const wide = useWideScreen();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -139,6 +141,31 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
       {exportControls}
     </>
   );
+  const detailTitle = selected?.business_name || 'Nhà trọ chưa có tên';
+  const detailSubtitle = selected?.raw_address;
+  const detailBadge = selected ? (
+    <>
+      <span className="roster-badge roster-badge--muted">
+        {selected.room_count} phòng · {selected.tenant_count}/{selected.capacity_total} người
+      </span>
+      {selected.undeclared_count > 0 && (
+        <span className="roster-badge roster-badge--warn">{selected.undeclared_count} người chưa khai báo</span>
+      )}
+      {selected.over_capacity_rooms > 0 && (
+        <span className="roster-badge subject-badge--danger">{selected.over_capacity_rooms} phòng vượt số người</span>
+      )}
+      <LicenseBadges facility={selected} />
+    </>
+  ) : undefined;
+  const detailBody = selected && (
+    <BoardingHouseDetail
+      house={selected}
+      canManage={selected.canManage ?? summary?.canManage ?? false}
+      onChanged={changed}
+      onOpenFacility={openFacility}
+      inDrawer
+    />
+  );
 
   return (
     <div className="roster-page roster-embedded boarding-page">
@@ -202,7 +229,7 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
         })}
       </div>
       <p className="facility-hint">Thêm nhà trọ mới ở Danh sách hộ dân, chọn loại hình “Nhà trọ / cơ sở lưu trú”.</p>
-      <div className="roster-workspace roster-workspace--drawer">
+      <div className={`roster-workspace${wide ? '' : ' roster-workspace--drawer'}${wide && selected ? ' has-selection' : ''}`}>
         <div className="roster-list-pane" aria-label="Danh sách nhà trọ">
           <section>
             <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
@@ -342,43 +369,27 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
             </div>
           </section>
         </div>
+        {wide && selected && (
+          <DetailPane recordKey={selected.id} title={detailTitle} subtitle={detailSubtitle} badge={detailBadge} onClose={closeDetail}>
+            {detailBody}
+          </DetailPane>
+        )}
       </div>
 
-      <DetailDrawer
-        open={Boolean(selected)}
-        mode="modal"
-        onClose={closeDetail}
-        title={selected?.business_name || 'Nhà trọ chưa có tên'}
-        subtitle={selected?.raw_address}
-        badge={
-          selected ? (
-            <>
-              <span className="roster-badge roster-badge--muted">
-                {selected.room_count} phòng · {selected.tenant_count}/{selected.capacity_total} người
-              </span>
-              {selected.undeclared_count > 0 && (
-                <span className="roster-badge roster-badge--warn">{selected.undeclared_count} người chưa khai báo</span>
-              )}
-              {selected.over_capacity_rooms > 0 && (
-                <span className="roster-badge subject-badge--danger">{selected.over_capacity_rooms} phòng vượt số người</span>
-              )}
-              <LicenseBadges facility={selected} />
-            </>
-          ) : undefined
-        }
-        closeLabel="Đóng chi tiết"
-        className="roster-detail-drawer"
-      >
-        {selected && (
-          <BoardingHouseDetail
-            house={selected}
-            canManage={selected.canManage ?? summary?.canManage ?? false}
-            onChanged={changed}
-            onOpenFacility={openFacility}
-            inDrawer
-          />
-        )}
-      </DetailDrawer>
+      {!wide && (
+        <DetailDrawer
+          open={Boolean(selected)}
+          mode="modal"
+          onClose={closeDetail}
+          title={detailTitle}
+          subtitle={detailSubtitle}
+          badge={detailBadge}
+          closeLabel="Đóng chi tiết"
+          className="roster-detail-drawer"
+        >
+          {detailBody}
+        </DetailDrawer>
+      )}
     </div>
   );
 }

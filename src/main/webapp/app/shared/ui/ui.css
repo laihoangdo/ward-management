@@ -925,3 +925,50 @@ html.dark .ui-menu-popover .ui-menu-item.ui-menu-item--danger:hover:not(:disable
     transition: none;
   }
 }
+
+/* Desktop split view (list | detail) for Đối tượng, Cơ sở kinh doanh, Nhà trọ — mirrors the Danh sách hộ dân pane. */
+.ui-detail-pane .ui-detail-pane-toolbar {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.ui-detail-pane .ui-detail-pane-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ui-detail-pane .ui-detail-pane-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--roster-text, var(--gis-text, #172c35));
+  overflow-wrap: break-word;
+}
+.ui-detail-pane .ui-detail-pane-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--roster-muted, var(--gis-muted, #526170));
+  cursor: pointer;
+}
+.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close:hover {
+  background: var(--roster-soft, var(--gis-surface-soft, #f1f5f3));
+  color: var(--roster-text, var(--gis-text, #172c35));
+}
+.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close:focus-visible {
+  outline: 2px solid var(--roster-primary, var(--gis-primary, #15803d));
+  outline-offset: 2px;
+}

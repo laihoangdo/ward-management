@@ -2,6 +2,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import axios from 'axios';
+import { stubViewport } from '../shared/ui/stubViewport';
 import SubjectsTab from './SubjectsTab';
 import SubjectDetail from './SubjectDetail';
 import ResidentSubjects from './ResidentSubjects';
@@ -64,7 +65,10 @@ describe('Subjects tab', () => {
       return Promise.resolve({ data: { items: [subject], total: 1, page: 0, pageSize: 30 } });
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('lists subjects with due warnings and hides the political category without its permission', async () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
@@ -172,6 +176,7 @@ describe('Subjects tab', () => {
   });
 
   it('opens the detail with resident facts and photos', async () => {
+    stubViewport(false);
     render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Nguyễn Văn Mẫu' }));
     const drawer = await screen.findByRole('dialog', { name: 'Nguyễn Văn Mẫu' });
@@ -181,6 +186,20 @@ describe('Subjects tab', () => {
     await waitFor(() => expect(axios.get).toHaveBeenCalledWith('/api/roster/residents/r1/photos'));
     fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng chi tiết' }));
     expect(screen.queryByRole('dialog', { name: 'Nguyễn Văn Mẫu' })).toBeNull();
+  });
+
+  it('shows the detail beside the list on desktop (≥ 1024px) instead of a drawer', async () => {
+    stubViewport(true);
+    const { container } = render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nguyễn Văn Mẫu' }));
+    const pane = await screen.findByRole('complementary', { name: 'Nguyễn Văn Mẫu' });
+    expect(pane.classList.contains('roster-detail-pane')).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Nguyễn Văn Mẫu' })).toBeNull();
+    expect(container.querySelector('.roster-workspace')?.classList.contains('has-selection')).toBe(true);
+    expect(within(pane).getByRole('region', { name: 'Hồ sơ đối tượng Nguyễn Văn Mẫu' })).toBeTruthy();
+    fireEvent.click(within(pane).getByRole('button', { name: 'Đóng chi tiết' }));
+    expect(screen.queryByRole('complementary', { name: 'Nguyễn Văn Mẫu' })).toBeNull();
+    expect(container.querySelector('.roster-workspace')?.classList.contains('has-selection')).toBe(false);
   });
 
   it('opens SubjectForm inside ResponsiveDialog and marks secondary columns with roster-col-desktop', async () => {

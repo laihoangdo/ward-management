@@ -17,7 +17,7 @@ import {
 } from './facilityModel';
 import { useHamletScope } from '../roster/HamletScopePicker';
 import { usePhoneFilters } from '../roster/usePhoneFilters';
-import { DetailDrawer, PageHeader, StatTiles } from '../shared/ui';
+import { DetailDrawer, DetailPane, PageHeader, StatTiles, useWideScreen } from '../shared/ui';
 
 /**
  * "Cơ sở kinh doanh & DN": conditional business lines (CSKD có điều kiện về ANTT) and the other businesses and enterprises of
@@ -57,6 +57,8 @@ function FacilitiesList({
   const [total, setTotal] = useState(0);
   const [pageSize, setPageSize] = useState(30);
   const [selected, setSelected] = useState<Row | null>(null);
+  // Desktop (≥ 1024px): list and detail side by side like Danh sách hộ dân; tablet/phone keep the drawer.
+  const wide = useWideScreen();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -159,6 +161,27 @@ function FacilitiesList({
       </div>
     </>
   );
+  const detailTitle = selected?.business_name || 'Chưa có tên cơ sở';
+  const detailSubtitle = selected
+    ? `${typeLabel(selected.type)}${selected.business_category ? ` · ${selected.business_category}` : ''}`
+    : undefined;
+  const detailBadge = selected ? (
+    <>
+      {selected.is_conditional && <span className="roster-badge roster-badge--ok">Ngành nghề có điều kiện về ANTT</span>}
+      <LicenseBadges facility={selected} />
+    </>
+  ) : undefined;
+  const detailBody = selected && (
+    <FacilityDetail
+      facility={selected}
+      canManage={summary?.canManage ?? false}
+      canEditHousehold={summary?.canEditHousehold ?? false}
+      onChanged={changed}
+      onEditHousehold={editHousehold}
+      onOpenBoarding={openBoarding}
+      inDrawer
+    />
+  );
 
   return (
     <div className="roster-page roster-embedded facilities-page">
@@ -209,7 +232,7 @@ function FacilitiesList({
         }}
       />
       <p className="facility-hint">Thêm cơ sở mới ở Danh sách hộ dân, chọn loại hình cơ sở.</p>
-      <div className="roster-workspace roster-workspace--drawer">
+      <div className={`roster-workspace${wide ? '' : ' roster-workspace--drawer'}${wide && selected ? ' has-selection' : ''}`}>
         <div className="roster-list-pane" aria-label="Danh sách cơ sở">
           <section>
             <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
@@ -350,39 +373,27 @@ function FacilitiesList({
             </div>
           </section>
         </div>
+        {wide && selected && (
+          <DetailPane recordKey={selected.id} title={detailTitle} subtitle={detailSubtitle} badge={detailBadge} onClose={closeDetail}>
+            {detailBody}
+          </DetailPane>
+        )}
       </div>
 
-      <DetailDrawer
-        open={Boolean(selected)}
-        mode="modal"
-        onClose={closeDetail}
-        title={selected?.business_name || 'Chưa có tên cơ sở'}
-        subtitle={
-          selected ? `${typeLabel(selected.type)}${selected.business_category ? ` · ${selected.business_category}` : ''}` : undefined
-        }
-        badge={
-          selected ? (
-            <>
-              {selected.is_conditional && <span className="roster-badge roster-badge--ok">Ngành nghề có điều kiện về ANTT</span>}
-              <LicenseBadges facility={selected} />
-            </>
-          ) : undefined
-        }
-        closeLabel="Đóng chi tiết"
-        className="roster-detail-drawer"
-      >
-        {selected && (
-          <FacilityDetail
-            facility={selected}
-            canManage={summary?.canManage ?? false}
-            canEditHousehold={summary?.canEditHousehold ?? false}
-            onChanged={changed}
-            onEditHousehold={editHousehold}
-            onOpenBoarding={openBoarding}
-            inDrawer
-          />
-        )}
-      </DetailDrawer>
+      {!wide && (
+        <DetailDrawer
+          open={Boolean(selected)}
+          mode="modal"
+          onClose={closeDetail}
+          title={detailTitle}
+          subtitle={detailSubtitle}
+          badge={detailBadge}
+          closeLabel="Đóng chi tiết"
+          className="roster-detail-drawer"
+        >
+          {detailBody}
+        </DetailDrawer>
+      )}
     </div>
   );
 }

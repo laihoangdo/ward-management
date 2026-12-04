@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import axios from 'axios';
+import { stubViewport } from '../shared/ui/stubViewport';
 import FacilitiesTab from './FacilitiesTab';
 import FacilityDetail from './FacilityDetail';
 
@@ -64,7 +65,10 @@ describe('Facilities tab', () => {
       return Promise.resolve({ data: { items: [facility], total: 1, page: 0, pageSize: 30 } });
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('starts on conditional businesses and shows licence warnings', async () => {
     renderTab();
@@ -138,6 +142,7 @@ describe('Facilities tab', () => {
   });
 
   it('renders non-empty placeholder on search input, shows "Tạo từ Hộ dân →" CTA, and opens row detail inside DetailDrawer', async () => {
+    stubViewport(false);
     const onOpenHouseholds = vi.fn();
     renderTab({ onOpenHouseholds });
     await screen.findByText('Nhà trọ Bình An');
@@ -155,6 +160,18 @@ describe('Facilities tab', () => {
     expect(drawer.classList.contains('ui-drawer')).toBe(true);
     fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng chi tiết' }));
     expect(screen.queryByRole('dialog', { name: 'Nhà trọ Bình An' })).toBeNull();
+  });
+
+  it('shows the facility detail beside the list on desktop (≥ 1024px)', async () => {
+    stubViewport(true);
+    const { container } = renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhà trọ Bình An' }));
+    const pane = await screen.findByRole('complementary', { name: 'Nhà trọ Bình An' });
+    expect(pane.classList.contains('roster-detail-pane')).toBe(true);
+    expect(screen.queryByRole('dialog', { name: 'Nhà trọ Bình An' })).toBeNull();
+    expect(container.querySelector('.roster-workspace')?.classList.contains('has-selection')).toBe(true);
+    fireEvent.click(within(pane).getByRole('button', { name: 'Đóng chi tiết' }));
+    expect(screen.queryByRole('complementary', { name: 'Nhà trọ Bình An' })).toBeNull();
   });
 
   it('opens phone filter sheet inside ResponsiveDialog without duplicate controls', async () => {
