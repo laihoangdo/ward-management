@@ -50,7 +50,14 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [confirmReminderDoc, setConfirmReminderDoc] = useState<DocumentRecord | null>(null);
+  const [confirmReminderId, setConfirmReminderId] = useState<string | null>(null);
+  const confirmReminderDoc = canRemind && confirmReminderId ? (documents.find(d => d.id === confirmReminderId) ?? null) : null;
+
+  useEffect(() => {
+    if (confirmReminderId && !confirmReminderDoc) {
+      setConfirmReminderId(null);
+    }
+  }, [confirmReminderId, confirmReminderDoc]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -284,7 +291,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setConfirmReminderDoc(doc)}
+                          onClick={() => setConfirmReminderId(doc.id)}
                           disabled={!canRemind}
                           className={`flex-1 sm:flex-initial px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                             isExpiring
@@ -351,7 +358,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
 
       <ResponsiveDialog
         open={Boolean(confirmReminderDoc)}
-        onClose={() => setConfirmReminderDoc(null)}
+        onClose={() => setConfirmReminderId(null)}
         size="sm"
         title="Xác nhận gửi đôn đốc"
         closeLabel="Đóng xác nhận"
@@ -359,7 +366,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setConfirmReminderDoc(null)}
+              onClick={() => setConfirmReminderId(null)}
               className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] px-4 py-2 text-sm font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
             >
               Hủy
@@ -369,7 +376,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
               onClick={() => {
                 if (!confirmReminderDoc) return;
                 onSendReminder(confirmReminderDoc.id);
-                setConfirmReminderDoc(null);
+                setConfirmReminderId(null);
               }}
               className="rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white px-4 py-2 text-sm font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
             >

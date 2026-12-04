@@ -7,6 +7,7 @@ export const RECORD_SHELL_TABS: NavigationTab[] = [
   'subjects',
   'facilities',
   'boarding-houses',
+  'documents',
   'guidance',
   'areas',
   'logs',

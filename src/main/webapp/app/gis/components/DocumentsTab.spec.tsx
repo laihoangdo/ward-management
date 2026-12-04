@@ -96,3 +96,30 @@ it('formats ISO date and UUID actor cleanly inside DocumentHistoryDialog', async
   expect(screen.queryByText(/123e4567-e89b-12d3-a456-426614174000/)).toBeNull();
   expect(screen.queryByText(/2026-11-08T13:42:22\.830Z/)).toBeNull();
 });
+
+it('closes the confirmation dialog automatically if the pending document disappears or canRemind becomes false', () => {
+  const onSendReminder = vi.fn();
+  const doc = sampleDoc({ id: '101' });
+
+  const { rerender } = render(
+    <DocumentsTab documents={[doc]} canRemind={true} onRenewDocument={vi.fn()} onSendReminder={onSendReminder} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Đôn đốc/ }));
+  expect(screen.getByRole('dialog', { name: 'Xác nhận gửi đôn đốc' })).toBeTruthy();
+
+  rerender(<DocumentsTab documents={[]} canRemind={true} onRenewDocument={vi.fn()} onSendReminder={onSendReminder} />);
+  expect(screen.queryByRole('dialog', { name: 'Xác nhận gửi đôn đốc' })).toBeNull();
+
+  rerender(<DocumentsTab documents={[doc]} canRemind={true} onRenewDocument={vi.fn()} onSendReminder={onSendReminder} />);
+  expect(screen.queryByRole('dialog', { name: 'Xác nhận gửi đôn đốc' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: /Đôn đốc/ }));
+  expect(screen.getByRole('dialog', { name: 'Xác nhận gửi đôn đốc' })).toBeTruthy();
+
+  rerender(<DocumentsTab documents={[doc]} canRemind={false} onRenewDocument={vi.fn()} onSendReminder={onSendReminder} />);
+  expect(screen.queryByRole('dialog', { name: 'Xác nhận gửi đôn đốc' })).toBeNull();
+
+  rerender(<DocumentsTab documents={[doc]} canRemind={true} onRenewDocument={vi.fn()} onSendReminder={onSendReminder} />);
+  expect(screen.queryByRole('dialog', { name: 'Xác nhận gửi đôn đốc' })).toBeNull();
+  expect(onSendReminder).not.toHaveBeenCalled();
+});
