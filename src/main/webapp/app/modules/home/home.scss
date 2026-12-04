@@ -1,77 +1,105 @@
 /* ==========================================================================
 Portal home page styles (scoped inside body.jhipster-shell; municipal green)
 ========================================================================== */
-.home-portal-shell {
-  background-color: #f4f7f6;
-  border: 1px solid #dce3e6;
-}
-
-.home-portal-title {
-  color: #172c35;
-  font-weight: 700;
-}
-
-.home-hero {
-  background-color: #1c4e3a;
-  border: 1px solid #153c2c;
-}
-
-.home-hero-subtitle {
-  color: #d7ebe0;
-  font-weight: 600;
-}
-
-.home-hero-desc {
-  color: #eef7f2;
-}
-
-.home-hero-cta {
-  background-color: #ffffff;
-  color: #1c4e3a;
-  border: 1px solid #ffffff;
-  min-height: 44px;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-
-  &:hover,
-  &:active {
-    background-color: #e8f1ec;
-    border-color: #e8f1ec;
-    color: #153c2c;
+body.jhipster-shell {
+  .home-portal-shell {
+    background-color: #f4f7f6;
+    border: 1px solid #dce3e6;
   }
 
-  &:focus-visible {
-    outline: 3px solid #93c5fd;
-    outline-offset: 2px;
+  h1.home-portal-title {
+    color: #172c35;
+    font-weight: 700;
   }
-}
 
-.home-status-alert {
-  border-width: 1px;
-  box-shadow: none;
-}
+  .home-hero {
+    background-color: #1c4e3a;
+    border: 1px solid #153c2c;
+  }
 
-.home-login-btn {
-  background-color: #1c4e3a;
-  border: 1px solid #1c4e3a;
-  color: #ffffff;
-  font-weight: 600;
-  min-height: 44px;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+  .home-hero-subtitle {
+    color: #d7ebe0;
+    font-weight: 600;
+  }
 
-  &:hover,
-  &:active {
-    background-color: #153c2c;
-    border-color: #153c2c;
+  .home-hero-desc {
+    color: #eef7f2;
+  }
+
+  .btn.home-hero-cta {
+    --bs-btn-bg: #ffffff;
+    --bs-btn-color: #1c4e3a;
+    --bs-btn-border-color: #ffffff;
+    --bs-btn-hover-bg: #e8f1ec;
+    --bs-btn-hover-color: #153c2c;
+    --bs-btn-hover-border-color: #e8f1ec;
+    --bs-btn-active-bg: #dcebe3;
+    --bs-btn-active-color: #153c2c;
+    --bs-btn-active-border-color: #dcebe3;
+    background-color: #ffffff;
+    color: #1c4e3a;
+    border: 1px solid #ffffff;
+    min-height: 44px;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
+
+    &:hover,
+    &:active {
+      background-color: #e8f1ec;
+      border-color: #e8f1ec;
+      color: #153c2c;
+    }
+
+    &:focus-visible {
+      background-color: #ffffff;
+      border-color: #ffffff;
+      color: #1c4e3a;
+      outline: 3px solid #93c5fd;
+      outline-offset: 2px;
+      box-shadow: none;
+    }
+  }
+
+  .alert.home-status-alert {
+    border-width: 1px;
+    box-shadow: none;
+  }
+
+  .btn.home-login-btn {
+    --bs-btn-bg: #1c4e3a;
+    --bs-btn-color: #ffffff;
+    --bs-btn-border-color: #1c4e3a;
+    --bs-btn-hover-bg: #153c2c;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-border-color: #153c2c;
+    --bs-btn-active-bg: #113023;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-border-color: #113023;
+    background-color: #1c4e3a;
+    border: 1px solid #1c4e3a;
     color: #ffffff;
-  }
+    font-weight: 600;
+    min-height: 44px;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
 
-  &:focus-visible {
-    outline: 3px solid #2563eb;
-    outline-offset: 2px;
+    &:hover,
+    &:active {
+      background-color: #153c2c;
+      border-color: #153c2c;
+      color: #ffffff;
+    }
+
+    &:focus-visible {
+      background-color: #1c4e3a;
+      border-color: #1c4e3a;
+      color: #ffffff;
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+      box-shadow: none;
+    }
   }
 }

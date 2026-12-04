@@ -1146,7 +1146,7 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) h2 {
+#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) h2:not(.ui-page-title) {
   font-size: 18px;
   line-height: 1.4;
   font-weight: 600;
@@ -1171,9 +1171,9 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
   color: #edf3f7;
 }
 /*
- * Admin tabs (Trung tâm Quản trị, Phân quyền CB & CAV) are authored with dark slate utilities.
- * In light mode they follow the shared administrative surface instead of forming a dark island.
- * Mapping only; dark mode keeps the authored classes. Status hues stay, at light-surface contrast.
+ * Legacy sub-panels inside admin tabs (PermissionGroupsPanel, SecurityAlertsChart, AdministrativeDirectory)
+ * are authored with dark slate utilities. Exact token selectors ([class~='...']) remap only non-prefixed
+ * legacy classes in light mode without ever hijacking dark:* or hover:* utilities on migrated components.
  */
 html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) {
   --admin-tint-red: #fef2f2;
@@ -1182,11 +1182,11 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   --admin-tint-amber: #fffbeb;
   color: var(--gis-text);
 }
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-slate-900, [class*='bg-slate-900/']) {
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) .bg-slate-900 {
   background-color: var(--gis-surface) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-slate-950, [class*='bg-slate-950/'], .bg-slate-800, [class*='bg-slate-800/']) { /* taste-skill-ignore: nền phụ một bậc, không shadow */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-slate-950, [class~='bg-slate-950/60'], [class~='bg-slate-950/80'], [class~='bg-slate-950/90'], .bg-slate-800) { /* taste-skill-ignore: nền phụ một bậc, không shadow */
   background-color: var(--gis-surface-soft) !important;
 }
 html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(input, textarea, select) {
@@ -1198,11 +1198,11 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   color: var(--gis-muted) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='hover:bg-slate-7']:hover, [class*='hover:bg-slate-8']:hover, [class*='hover:bg-slate-9']:hover) { /* taste-skill-ignore: hover đổi tông nền */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) [class~='hover:bg-slate-800']:hover { /* taste-skill-ignore: hover đổi tông nền */
   background-color: var(--gis-selected) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='border-slate-7'], [class*='border-slate-8'], [class*='border-slate-9']) { /* taste-skill-ignore: viền 1px theo token */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.border-slate-600, .border-slate-700, .border-slate-800, [class~='border-slate-800/80']) { /* taste-skill-ignore: viền 1px theo token */
   border-color: var(--gis-border) !important;
 }
 /* prettier-ignore */
@@ -1211,52 +1211,47 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 }
 /* Kept at the same specificity as the filled-control rule below, which follows it and wins. */
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='hover:text-white'], [class*='hover:text-slate-200']):not(.bg-blue-600):hover { /* taste-skill-ignore: hover chữ chính */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class~='hover:text-white'], [class~='hover:text-slate-200']):not(.bg-blue-600):hover { /* taste-skill-ignore: hover chữ chính */
   color: var(--gis-text) !important;
 }
 html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.text-slate-400, .text-slate-500, .text-slate-600) {
   color: var(--gis-muted) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='text-amber-2'], [class*='text-amber-3'], [class*='text-amber-4']) { /* taste-skill-ignore: giữ hue cảnh báo, đủ tương phản */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class~='text-amber-100'], [class~='text-amber-200'], [class~='text-amber-300'], [class~='text-amber-400']) { /* taste-skill-ignore: giữ hue cảnh báo, đủ tương phản */
   color: #92400e !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='text-blue-2'], [class*='text-blue-3'], [class*='text-blue-4']) { /* taste-skill-ignore: giữ hue thông tin, đủ tương phản */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class~='text-blue-200'], [class~='text-blue-300'], [class~='text-blue-400']) { /* taste-skill-ignore: giữ hue thông tin, đủ tương phản */
   color: var(--gis-info) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='text-red-2'], [class*='text-red-3'], [class*='text-red-4'], [class*='text-rose-2'], [class*='text-rose-3'], [class*='text-rose-4']) { /* taste-skill-ignore: giữ hue lỗi, đủ tương phản */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class~='text-red-200'], [class~='text-red-300'], [class~='text-red-400'], [class~='text-red-400/70'], [class~='text-rose-200'], [class~='text-rose-300'], [class~='text-rose-400'], [class~='text-rose-400/70']) { /* taste-skill-ignore: giữ hue lỗi, đủ tương phản */
   color: var(--gis-error) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='text-emerald-2'], [class*='text-emerald-3'], [class*='text-emerald-4']) { /* taste-skill-ignore: giữ hue thành công, đủ tương phản */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class~='text-emerald-200'], [class~='text-emerald-300'], [class~='text-emerald-400'], [class~='text-emerald-400/70']) { /* taste-skill-ignore: giữ hue thành công, đủ tương phản */
   color: var(--gis-success) !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class*='bg-red-9'], [class*='bg-red-95'], [class*='bg-rose-9']) { /* taste-skill-ignore: pill nhạt cùng hue */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is([class~='bg-red-900/60'], .bg-red-950, [class~='bg-red-950/20'], [class~='bg-rose-950/20']) { /* taste-skill-ignore: pill nhạt cùng hue */
   background-color: var(--admin-tint-red) !important;
   border-color: #fecaca !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) [class*='bg-blue-9'] { /* taste-skill-ignore: pill nhạt cùng hue */
-  background-color: var(--admin-tint-blue) !important;
-  border-color: #bfdbfe !important;
-}
-/* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) [class*='bg-emerald-9'] { /* taste-skill-ignore: pill nhạt cùng hue */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) [class~='bg-emerald-950/20'] { /* taste-skill-ignore: pill nhạt cùng hue */
   background-color: var(--admin-tint-green) !important;
   border-color: #a7f3d0 !important;
 }
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) [class*='bg-amber-9'] { /* taste-skill-ignore: pill nhạt cùng hue */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) [class~='bg-amber-950/40'] { /* taste-skill-ignore: pill nhạt cùng hue */
   background-color: var(--admin-tint-amber) !important;
   border-color: #fde68a !important;
 }
 /* Filled controls keep white text over their own fill, including icons and nested labels. */
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-emerald-400, .bg-amber-400, .bg-amber-500), /* taste-skill-ignore: chữ trắng trên nút đặc */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600) * {
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-amber-600, .bg-emerald-400, .bg-amber-400, .bg-amber-500), /* taste-skill-ignore: chữ trắng trên nút đặc */
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-amber-600) * {
   color: #ffffff !important;
 }
 html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-emerald-400, .bg-amber-400, .bg-amber-500) {

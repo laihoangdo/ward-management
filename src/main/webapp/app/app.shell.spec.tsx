@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import React from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -132,5 +134,17 @@ describe('app shell Bootstrap isolation', () => {
 
     view.unmount();
     expect(document.body.classList.contains('jhipster-shell')).toBe(false);
+  });
+
+  it('scopes home.scss CTA and login buttons inside body.jhipster-shell with Bootstrap button custom properties', () => {
+    const homeScss = readFileSync(resolve(__dirname, 'modules/home/home.scss'), 'utf-8');
+    expect(homeScss).toMatch(/body\.jhipster-shell\s*\{/);
+    expect(homeScss).toContain('.btn.home-hero-cta');
+    expect(homeScss).toContain('.btn.home-login-btn');
+    expect(homeScss).toContain('h1.home-portal-title');
+    expect(homeScss).toContain('--bs-btn-bg:');
+    expect(homeScss).toContain('--bs-btn-color:');
+    expect(homeScss).toContain('--bs-btn-hover-bg:');
+    expect(homeScss).toContain('--bs-btn-active-bg:');
   });
 });

@@ -51,6 +51,44 @@ const normalizeHamletKey = (value?: string): string =>
     .replace(/^ấp\s+/u, '')
     .replace(/\s+/g, ' ');
 
+interface RbacAreaItem {
+  id: number;
+  hamletId: number;
+  communeId: number;
+  name: string;
+  hamletName: string;
+}
+
+const filterScopedAreas = (areas: RbacAreaItem[], user: AppUser): RbacAreaItem[] => {
+  if (user.role !== 'sub-admin') return areas;
+  const assignedHamletKeys = new Set((user.assignedHamlets ?? []).map(normalizeHamletKey).filter(Boolean));
+  const assignedHamletIdSet = new Set(user.hamletIds ?? []);
+  if (assignedHamletKeys.size === 0 && assignedHamletIdSet.size === 0) return areas;
+  return areas.filter(
+    area =>
+      assignedHamletIdSet.has(area.hamletId) ||
+      assignedHamletIdSet.has(area.id) ||
+      assignedHamletKeys.has(normalizeHamletKey(area.hamletName)) ||
+      assignedHamletKeys.has(normalizeHamletKey(area.name)),
+  );
+};
+
+const getRoadStatusMessage = (
+  roadsLoaded: boolean,
+  roadsError: boolean,
+  availableRoadCount: number,
+  selectedHamletCount: number,
+): string => {
+  if (!roadsLoaded) return 'Đang tải tuyến đường từ DB...';
+  if (roadsError) return 'Không thể tải tuyến đường từ máy chủ. Phân công hiện tại được giữ nguyên.';
+  if (availableRoadCount === 0) {
+    return selectedHamletCount === 0
+      ? 'Chọn ít nhất một ấp để xem danh sách tuyến đường/hẻm.'
+      : 'Chưa có tuyến đường/hẻm nào trong hồ sơ hộ dân của các ấp đã chọn.';
+  }
+  return `${availableRoadCount} tuyến đường/hẻm có trong hồ sơ hộ dân của các địa bàn đã chọn.`;
+};
+
 /** Multi-choice list with visible checkboxes; the result keeps the option order, like a multi-select. */
 const AssignmentChecklist: React.FC<{
   label: string;
@@ -99,7 +137,7 @@ const AssignmentChecklist: React.FC<{
 };
 
 export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ currentUser, usersList, onShowToast }) => {
-  const [areas, setAreas] = useState<{ id: number; hamletId: number; communeId: number; name: string; hamletName: string }[]>([]);
+  const [areas, setAreas] = useState<RbacAreaItem[]>([]);
   const [areasLoaded, setAreasLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -161,18 +199,9 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
   const isSubAdmin = currentUser.role === 'sub-admin';
 
   // Scope selectable hamlets strictly to currentUser's assigned hamlets for sub-admin role.
-  const assignedHamletKeys = new Set((currentUser.assignedHamlets ?? []).map(normalizeHamletKey).filter(Boolean));
-  const assignedHamletIdSet = new Set(currentUser.hamletIds ?? []);
-  const shouldScopeHamlets = isSubAdmin && (assignedHamletKeys.size > 0 || assignedHamletIdSet.size > 0);
-  const scopedAreas = shouldScopeHamlets
-    ? areas.filter(
-        area =>
-          assignedHamletIdSet.has(area.hamletId) ||
-          assignedHamletIdSet.has(area.id) ||
-          assignedHamletKeys.has(normalizeHamletKey(area.hamletName)) ||
-          assignedHamletKeys.has(normalizeHamletKey(area.name)),
-      )
-    : areas;
+  const scopedAreas = filterScopedAreas(areas, currentUser);
+  const areasReadyForSave = areasLoaded && !loadError;
+  const scopedAreaIds = new Set(scopedAreas.map(area => area.id));
 
   // Hamlet filter for Admin and Super Admin
   const [hamletDelegationFilter, setHamletDelegationFilter] = useState<string>('all');
@@ -288,11 +317,37 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
     }));
   };
 
+  const outOfScopeHamletIds = areasReadyForSave ? selectedHamletIds.filter(id => !scopedAreaIds.has(id)) : [];
+
+  const handleClearOutOfScopeHamlets = () => {
+    const nextIds = selectedHamletIds.filter(id => scopedAreaIds.has(id));
+    setSelectedHamletIds(nextIds);
+    setAssignedHamletsInput(
+      scopedAreas
+        .filter(area => nextIds.includes(area.id))
+        .map(area => area.hamletName)
+        .join(', '),
+    );
+    setSaveError('');
+  };
+
   const handleSaveDelegation = async () => {
     if (!selectedOfficer || saving) return;
     setSaveError('');
-    if (selectedHamletIds.some(id => !scopedAreas.some(area => area.id === id))) {
-      const msg = 'Phân công cũ chưa liên kết với ấp thuộc phạm vi quản lý. Hãy chọn lại các ấp hành chính trước khi lưu.';
+    if (!areasLoaded) {
+      const msg = 'Đang tải danh mục địa bàn, vui lòng chờ hoàn tất trước khi lưu.';
+      setSaveError(msg);
+      onShowToast(msg);
+      return;
+    }
+    if (loadError) {
+      const msg = 'Không thể lưu phân quyền khi chưa tải được danh mục địa bàn. Hãy bấm Thử lại.';
+      setSaveError(msg);
+      onShowToast(msg);
+      return;
+    }
+    if (outOfScopeHamletIds.length > 0) {
+      const msg = `Cán bộ đang có ${outOfScopeHamletIds.length} mã ấp cũ hoặc ngoài phạm vi quản lý. Bấm "Bỏ các ấp ngoài phạm vi để lưu" trước khi lưu.`;
       setSaveError(msg);
       onShowToast(msg);
       return;
@@ -444,15 +499,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
   const subAdminCount = subordinates.filter(u => u.role === 'sub-admin').length;
   const officerCount = subordinates.filter(u => u.role === 'officer').length;
   const filteredScopedAreas = scopedAreas.filter(area => selectedCommuneId === null || area.communeId === selectedCommuneId);
-  const roadStatusMessage = !roadsLoaded
-    ? 'Đang tải tuyến đường từ DB...'
-    : roadsError
-      ? 'Không thể tải tuyến đường từ máy chủ. Phân công hiện tại được giữ nguyên.'
-      : availableRoads.length === 0
-        ? selectedHamletIds.length === 0
-          ? 'Chọn ít nhất một ấp để xem danh sách tuyến đường/hẻm.'
-          : 'Chưa có tuyến đường/hẻm nào trong hồ sơ hộ dân của các ấp đã chọn.'
-        : `${availableRoads.length} tuyến đường/hẻm có trong hồ sơ hộ dân của các địa bàn đã chọn.`;
+  const roadStatusMessage = getRoadStatusMessage(roadsLoaded, roadsError, availableRoads.length, selectedHamletIds.length);
 
   return (
     <div id="subadmin-delegation-tab" className="space-y-5">
@@ -463,7 +510,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
           <button
             type="button"
             id="btn-save-delegation"
-            disabled={!selectedOfficer || saving}
+            disabled={!selectedOfficer || saving || !areasReadyForSave}
             onClick={handleSaveDelegation}
             className="gis-btn-primary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]"
           >
@@ -699,6 +746,23 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                   onChange={values => setSelectedHamletIds(values.map(Number))}
                   emptyText={areasLoaded ? 'Chưa có ấp nào trong phạm vi quản lý.' : 'Đang tải danh sách ấp từ DB...'}
                 />
+                {outOfScopeHamletIds.length > 0 && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+                  >
+                    <span className="tabular-nums">
+                      Cán bộ đang có {outOfScopeHamletIds.length} mã ấp cũ hoặc ngoài phạm vi quản lý của bạn nên chưa thể lưu.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearOutOfScopeHamlets}
+                      className="gis-btn-secondary min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] px-2.5 py-1 text-xs font-semibold"
+                    >
+                      Bỏ các ấp ngoài phạm vi để lưu
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Assignment of Streets and Alleys */}
@@ -823,7 +887,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
               <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:static z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[var(--gis-surface,#ffffff)] border-t border-[var(--gis-border,#dce3e6)] flex justify-end">
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || !areasReadyForSave}
                   onClick={handleSaveDelegation}
                   className="gis-btn-primary w-full sm:w-auto min-h-[44px] py-2.5 px-6 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
                 >

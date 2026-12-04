@@ -257,3 +257,56 @@ it('allows admin role to view all commune hamlets and clears road loading messag
   expect(screen.queryByText('Đang tải tuyến đường từ DB...')).toBeNull();
   expect(screen.getByRole('status').textContent).toContain('Chưa có tuyến đường/hẻm');
 });
+
+it('disables save when areas fail to load and lets sub-admin clear out-of-scope legacy hamletIds to save', async () => {
+  const officerWithLegacy = {
+    id: 'officer-legacy',
+    role: 'officer',
+    fullName: 'Công an viên cũ',
+    assignedHamlets: ['Ấp Trung Chánh 2', 'Ấp cũ không còn'],
+    hamletIds: [10, 99],
+    assignedStreets: [],
+  } as AppUser;
+  const subAdminUser = {
+    id: 'subadmin-1',
+    role: 'sub-admin',
+    fullName: 'Cán bộ quản lý ấp',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    assignedStreets: [],
+  } as AppUser;
+
+  // 1) Load failure disables save buttons instead of showing a misleading out-of-scope error.
+  vi.mocked(fetchRbacAreas).mockRejectedValueOnce(new Error('network error'));
+  vi.mocked(fetchDelegationRoads).mockResolvedValue([]);
+
+  const { unmount } = render(<SubAdminDelegationTab currentUser={subAdminUser} usersList={[officerWithLegacy]} onShowToast={vi.fn()} />);
+
+  await waitFor(() => expect(screen.getByText(/Không thể tải danh mục địa bàn/)).toBeTruthy());
+  const topSaveFailed = screen.getByRole('button', { name: /Lưu cấu hình phân quyền/ }) as HTMLButtonElement;
+  const bottomSaveFailed = screen.getByRole('button', { name: /Xác nhận & cập nhật quyền hạn/ }) as HTMLButtonElement;
+  expect(topSaveFailed.disabled).toBe(true);
+  expect(bottomSaveFailed.disabled).toBe(true);
+  expect(saveDelegation).not.toHaveBeenCalled();
+  unmount();
+
+  // 2) Loaded areas with an out-of-scope/legacy hamletId surface an explicit recovery action.
+  vi.mocked(fetchRbacAreas).mockResolvedValue([
+    { id: 10, hamletId: 10, communeId: 1, name: 'Khu vực Trung Chánh 2', hamletName: 'Ấp Trung Chánh 2' },
+    { id: 11, hamletId: 11, communeId: 1, name: 'Khu vực Bắc Lân', hamletName: 'Ấp Bắc Lân' },
+  ]);
+  vi.mocked(saveDelegation).mockResolvedValue({ ...officerWithLegacy, hamletIds: [10] });
+
+  render(<SubAdminDelegationTab currentUser={subAdminUser} usersList={[officerWithLegacy]} onShowToast={vi.fn()} />);
+
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Ấp Trung Chánh 2' })).toBeTruthy());
+  expect(screen.getByText(/1 mã ấp cũ hoặc ngoài phạm vi/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình phân quyền/ }));
+  expect(saveDelegation).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Bỏ các ấp ngoài phạm vi để lưu' }));
+  expect(screen.queryByText(/mã ấp cũ hoặc ngoài phạm vi/)).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình phân quyền/ }));
+  await waitFor(() => expect(saveDelegation).toHaveBeenCalledWith(expect.objectContaining({ hamletIds: [10] })));
+});
