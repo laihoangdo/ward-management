@@ -533,4 +533,26 @@ describe('Responsive overlay CSS contracts', () => {
     expect(rosterCss).toContain(':where(.ui-dialog.roster-entry-dialog)');
     expect(rosterCss).toMatch(/@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-entry-dialog[\s\S]*?min-height:\s*44px/);
   });
+
+  it('defines light-mode --gis-* tokens (including --gis-primary and --gis-focus) on portaled overlay scrims and explicit fallbacks', () => {
+    const gisCss = fs.readFileSync(path.resolve(__dirname, '../../gis/index.css'), 'utf8');
+
+    const tokenBlockMatch = gisCss.match(
+      /#__page-root,\s*\.gis-login,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim,\s*\.ui-menu,\s*\.ui-kbd\s*\{([^}]+)\}/,
+    );
+    expect(tokenBlockMatch).not.toBeNull();
+    const tokenBlock = tokenBlockMatch?.[1] ?? '';
+    expect(tokenBlock).toContain('--gis-primary:');
+    expect(tokenBlock).toContain('--gis-focus:');
+
+    expect(gisCss).toMatch(
+      /:is\(#__page-root,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim\)\s*:is\(button,\s*a\)\.bg-blue-600\s*\{[^}]*var\(--gis-primary,\s*#1c4e3a\)\s*!important[^}]*var\(--gis-on-primary,\s*#ffffff\)/,
+    );
+    expect(gisCss).toMatch(
+      /:is\(#__page-root,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim\)\s*:is\(button,\s*a\)\.bg-blue-600:hover\s*\{[^}]*var\(--gis-primary-hover,\s*#153c2c\)\s*!important/,
+    );
+    expect(gisCss).toContain('border-color: var(--gis-control-border, #84939c);');
+    expect(gisCss).toContain('accent-color: var(--gis-primary, #1c4e3a);');
+    expect(gisCss).toContain('outline: 3px solid var(--gis-focus, #2563eb);');
+  });
 });

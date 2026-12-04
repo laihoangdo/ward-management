@@ -18,13 +18,16 @@ interface WarningDetailModalProps {
   onIpBlacklisted?: (ip: string) => void;
 }
 
+const EMPTY_ALERTS: SecurityAlert[] = [];
+const EMPTY_DOCUMENTS: DocumentRecord[] = [];
+
 export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
   isOpen,
   onClose,
   households,
   onSelectHousehold,
-  securityAlerts = [],
-  documents = [],
+  securityAlerts = EMPTY_ALERTS,
+  documents = EMPTY_DOCUMENTS,
   onOpenExpiringDocuments,
   currentUser,
   onAlertResolved,
@@ -74,9 +77,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
   }, [localAlerts, alertPage, alertPageSize]);
 
   React.useEffect(() => {
-    if (securityAlerts && securityAlerts.length > 0) {
-      setLocalAlerts(securityAlerts);
-    }
+    setLocalAlerts(prev => (prev.length === 0 && securityAlerts.length === 0 ? prev : securityAlerts));
   }, [securityAlerts]);
 
   const handleRemind = (id: string) => {

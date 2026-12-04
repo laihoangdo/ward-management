@@ -255,10 +255,10 @@ Thiết kế: `docs/superpowers/specs/2026-12-03-chuan-hoa-dashboard-icivic-desi
 - **Hồ sơ, Quản trị, Cài đặt & Trang chủ (`/`):** `Hộ dân` & `Nhân khẩu` giữ split-pane Desktop (Quyết định 2A), gộp 9 → 4 cột rộng trên Tablet `820px`, mobile BottomSheet `Bộ lọc`, cuộn tự nhiên 1 tầng `< 1024px` hết che nút `Trang sau`, chuyển `+ Thêm nhân khẩu` lên `PageHeader`, định dạng số `vi-VN`, bỏ dấu `·` treo; 4 màn bảng (`Đối tượng`, `Cơ sở KD`, `Nhà trọ` rút đúng 4 `StatTiles`, `Văn bản hướng dẫn`) mở chi tiết bằng `DetailDrawer`; `Giấy tờ & ANTT` có 4 `StatTiles`, hộp thoại xác nhận `Đôn đốc`, ngày giờ `Asia/Ho_Chi_Minh` & nhãn cán bộ gọn; `Nhật ký` ẩn raw UUID vào chi tiết kỹ thuật; `SELF_FETCHING_TABS` chặn dải `"Đang tải dữ liệu địa bàn…"` bị kẹt; `Cài đặt` hiện đúng địa bàn thực tế, ẩn ô `Đơn vị` trống và bỏ 2 control disabled giả; `Phân quyền CAV` giới hạn danh sách ấp theo `assignedHamlets` của `sub-admin`; Trang chủ `/` đồng bộ xanh hành chính `#1c4e3a` dưới `body.jhipster-shell`.
 - **Bản đồ 3D & Không gian:** Bảo toàn 100% MapLibre + Three.js, giới hạn 20 tầng/70 m, tile offline và basemap online opt-in; gộp `.field-three-banner` vào `Layer & bộ lọc`, giữ bộ chọn `Phạm vi ấp` cho cấp xã; thanh công cụ `< 1280px` gọn còn 4 nút chính + `Công cụ` (`ActionMenu`), `Layer & bộ lọc` đóng mặc định `< 1280px` và hết cắt chú giải ở `900px`; sửa đè `.roster-map-tools` với la bàn MapLibre trên `390px`; sửa tràn/cắt chip lọc `Sơ đồ khu vực` và bỏ dấu `—` treo ở `Khu vực & Tuyến`.
 
-### Kiểm tra tự động (sau bản vá cuối `9fd3dbb`)
+### Kiểm tra tự động (sau vòng sửa lỗi cuối)
 
 - `tsc --noEmit`: **0 lỗi** (`exit 0`).
-- **Vitest toàn frontend** (`vitest.cmd run` qua cấu hình fs-allow worktree): **117/117 file, 731/731 test đạt** (baseline trước đợt 640/640; thêm **+91 test mới**).
+- **Vitest toàn frontend** (`vitest.cmd run` qua cấu hình fs-allow worktree): **117/117 file, 738/738 test đạt** (baseline trước đợt 640/640; thêm **+98 test mới**).
 - **ESLint trên toàn bộ 89 file TS/TSX thay đổi của nhánh:** **0 lỗi** (14 cảnh báo `complexity` có sẵn trên các component lớn).
 - **Prettier trên toàn bộ file thay đổi:** **100% đạt**.
 - **Production build (`vite build`) & hiệu năng tải chunk:**

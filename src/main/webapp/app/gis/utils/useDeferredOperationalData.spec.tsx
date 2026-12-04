@@ -79,3 +79,17 @@ it('forwards includeSecurityAlerts option to loadOperationalData', async () => {
   await waitFor(() => expect(result.current.hasLoaded).toBe(true));
   expect(loadOperationalData).toHaveBeenCalledWith({ includeSecurityAlerts: false });
 });
+
+it('forwards includeDocuments without re-fetching when option flags change after initial load', async () => {
+  vi.mocked(loadOperationalData).mockResolvedValue(results);
+  const apply = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ includeDocuments }) => useDeferredOperationalData(true, apply, vi.fn(), { includeSecurityAlerts: false, includeDocuments }),
+    { initialProps: { includeDocuments: false } },
+  );
+  await waitFor(() => expect(result.current.hasLoaded).toBe(true));
+  expect(loadOperationalData).toHaveBeenCalledWith({ includeSecurityAlerts: false, includeDocuments: false });
+
+  rerender({ includeDocuments: true });
+  expect(loadOperationalData).toHaveBeenCalledOnce();
+});

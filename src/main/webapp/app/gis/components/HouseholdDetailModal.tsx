@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { DiscardChangesDialog } from './DiscardChangesDialog';
 import { useUnsavedPageGuard } from '../utils/useUnsavedPageGuard';
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import axios from 'axios';
 import {
   X,
@@ -21,6 +22,7 @@ import {
   Navigation,
 } from 'lucide-react';
 import { DetailDrawer } from '../../shared/ui';
+import { useOverlaySurface } from '../../shared/ui/overlayStack';
 import { HouseholdFacility, InspectionPhoto, AppUser } from '../types';
 import { getHouseholdResidenceType, RESIDENCE_TYPE_CONFIG } from '../utils/residenceUtils';
 import { getEffectiveResidentsList } from '../utils/residentRosterUtils';
@@ -101,6 +103,13 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const [isOcrModalOpen, setIsOcrModalOpen] = useState(false);
   const [selectedPhotoForView, setSelectedPhotoForView] = useState<InspectionPhoto | null>(null);
+  const lightboxContainer = selectedPhotoForView && typeof document !== 'undefined' ? document.fullscreenElement || document.body : null;
+  const lightboxRef = useOverlaySurface({
+    open: Boolean(selectedPhotoForView),
+    modal: true,
+    onClose: () => setSelectedPhotoForView(null),
+    ownerDocument: lightboxContainer?.ownerDocument,
+  });
   const [isDeletingPhotoId, setIsDeletingPhotoId] = useState<string | null>(null);
   const [photos, setPhotos] = useState<InspectionPhoto[]>(household.inspectionPhotos || []);
   useEffect(() => {
@@ -475,7 +484,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
       collapsed={drawer && collapsed}
       collapseDisabled={locked}
       onToggleCollapse={() => setCollapsed(value => !value)}
-      preventClose={isSaving || showDiscard}
+      preventClose={isSaving || showDiscard || Boolean(selectedPhotoForView)}
       closeDisabled={isSaving}
       closeLabel="Đóng hồ sơ"
       portalContainer={document.fullscreenElement || document.body}
@@ -1085,81 +1094,95 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
       />
 
       {/* FULLSIZE PHOTO VIEWER MODAL */}
-      {selectedPhotoForView && (
-        <div
-          className="fixed inset-0 z-[11000] bg-black/90 flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150"
-          onClick={() => setSelectedPhotoForView(null)}
-        >
+      {selectedPhotoForView &&
+        lightboxContainer &&
+        createPortal(
           <div
-            className="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl flex flex-col max-h-[92vh]"
-            onClick={e => e.stopPropagation()}
+            className="fixed inset-0 z-[11000] bg-black/90 flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150"
+            onClick={e => {
+              e.stopPropagation();
+              if (e.target === e.currentTarget) {
+                setSelectedPhotoForView(null);
+              }
+            }}
           >
-            {/* Viewer Header */}
-            <div className="p-3 sm:p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-white">
-              <div>
-                <h4 className="font-bold text-sm text-white">{selectedPhotoForView.caption || 'Ảnh kiểm tra hiện trạng thực tế'}</h4>
-                <div className="text-[12px] text-slate-400 flex items-center gap-2 mt-0.5">
-                  <span>Chụp lúc: {selectedPhotoForView.timestamp}</span>
-                  <span>•</span>
-                  <span>Người chụp: {selectedPhotoForView.takenBy}</span>
+            <div
+              ref={lightboxRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Xem ảnh kiểm tra hiện trạng"
+              data-ui-overlay="true"
+              tabIndex={-1}
+              className="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl flex flex-col max-h-[92vh] outline-none"
+              onClick={e => e.stopPropagation()}
+            >
+              {/* Viewer Header */}
+              <div className="p-3 sm:p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between text-white">
+                <div>
+                  <h4 className="font-bold text-sm text-white">{selectedPhotoForView.caption || 'Ảnh kiểm tra hiện trạng thực tế'}</h4>
+                  <div className="text-[12px] text-slate-400 flex items-center gap-2 mt-0.5">
+                    <span>Chụp lúc: {selectedPhotoForView.timestamp}</span>
+                    <span>•</span>
+                    <span>Người chụp: {selectedPhotoForView.takenBy}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePhoto(selectedPhotoForView.id)}
+                    className="px-3 py-2 bg-rose-600/80 hover:bg-rose-600 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1 min-h-[40px] cursor-pointer"
+                    title="Xóa ảnh này"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xóa ảnh</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label="Đóng ảnh"
+                    onClick={() => setSelectedPhotoForView(null)}
+                    className="p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleDeletePhoto(selectedPhotoForView.id)}
-                  className="px-3 py-2 bg-rose-600/80 hover:bg-rose-600 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1 min-h-[40px] cursor-pointer"
-                  title="Xóa ảnh này"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Xóa ảnh</span>
-                </button>
+              {/* Viewer Image Display */}
+              <div className="flex-1 bg-black flex items-center justify-center p-2 overflow-hidden min-h-[300px]">
+                {viewerImage.src ? (
+                  <img
+                    src={viewerImage.src}
+                    alt={selectedPhotoForView.caption || 'Ảnh kiểm tra hiện trạng'}
+                    className="max-w-full max-h-[70vh] object-contain rounded-lg"
+                  />
+                ) : (
+                  <span role="status" className="text-sm text-slate-400">
+                    {viewerImage.failed ? 'Không tải được ảnh.' : 'Đang tải ảnh…'}
+                  </span>
+                )}
+              </div>
 
-                <button
-                  type="button"
-                  aria-label="Đóng ảnh"
-                  onClick={() => setSelectedPhotoForView(null)}
-                  className="p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+              {/* Viewer Footer */}
+              <div className="p-3 bg-slate-950 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+                <span className="font-mono text-[12px]">
+                  Hồ sơ: {household.code} - {household.houseNumber} {household.street}
+                </span>
+                {viewerImage.src && (
+                  <a
+                    href={viewerImage.src}
+                    download={`hien_trang_${household.code}_${selectedPhotoForView.id}.${viewerImage.src.startsWith('data:image/png') ? 'png' : 'jpg'}`}
+                    className="text-blue-400 hover:underline font-semibold"
+                  >
+                    Tải ảnh gốc về máy
+                  </a>
+                )}
               </div>
             </div>
-
-            {/* Viewer Image Display */}
-            <div className="flex-1 bg-black flex items-center justify-center p-2 overflow-hidden min-h-[300px]">
-              {viewerImage.src ? (
-                <img
-                  src={viewerImage.src}
-                  alt={selectedPhotoForView.caption || 'Ảnh kiểm tra hiện trạng'}
-                  className="max-w-full max-h-[70vh] object-contain rounded-lg"
-                />
-              ) : (
-                <span role="status" className="text-sm text-slate-400">
-                  {viewerImage.failed ? 'Không tải được ảnh.' : 'Đang tải ảnh…'}
-                </span>
-              )}
-            </div>
-
-            {/* Viewer Footer */}
-            <div className="p-3 bg-slate-950 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
-              <span className="font-mono text-[12px]">
-                Hồ sơ: {household.code} - {household.houseNumber} {household.street}
-              </span>
-              {viewerImage.src && (
-                <a
-                  href={viewerImage.src}
-                  download={`hien_trang_${household.code}_${selectedPhotoForView.id}.${viewerImage.src.startsWith('data:image/png') ? 'png' : 'jpg'}`}
-                  className="text-blue-400 hover:underline font-semibold"
-                >
-                  Tải ảnh gốc về máy
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          lightboxContainer,
+        )}
     </DetailDrawer>
   );
 };

@@ -212,4 +212,30 @@ describe('WarningDetailModal role gating and security actions (Decision 3A)', ()
     fireEvent.click(screen.getByRole('button', { name: 'Mở Giấy tờ & ANTT' }));
     expect(onOpenExpiringDocuments).toHaveBeenCalledOnce();
   });
+
+  it('clears previously displayed security alerts when securityAlerts rerenders as empty', () => {
+    const view = render(
+      <WarningDetailModal
+        isOpen
+        onClose={vi.fn()}
+        households={[]}
+        onSelectHousehold={vi.fn()}
+        securityAlerts={[alert]}
+        currentUser={superAdminUser}
+      />,
+    );
+    expect(screen.getByText(alert.title)).toBeTruthy();
+
+    view.rerender(
+      <WarningDetailModal
+        isOpen
+        onClose={vi.fn()}
+        households={[]}
+        onSelectHousehold={vi.fn()}
+        securityAlerts={[]}
+        currentUser={superAdminUser}
+      />,
+    );
+    expect(screen.queryByText(alert.title)).toBeNull();
+  });
 });

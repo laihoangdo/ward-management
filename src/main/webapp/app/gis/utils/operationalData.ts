@@ -23,3 +23,11 @@ export function loadOperationalData(options: LoadOperationalDataOptions = {}) {
 }
 
 export const OPERATIONAL_DATA_LABELS = ['Hộ dân và nhân khẩu', 'Hồ sơ giấy tờ', 'Nhật ký tuần tra', 'Cảnh báo an ninh'];
+
+export function collectRefreshFailures(results: Awaited<ReturnType<typeof loadOperationalData>>, docsRefreshFailed: boolean): string[] {
+  const failed = results.flatMap((result, index) => (result.status === 'rejected' ? [OPERATIONAL_DATA_LABELS[index]] : []));
+  if (docsRefreshFailed && !failed.includes(OPERATIONAL_DATA_LABELS[1]) && !failed.includes('Giấy tờ & ANTT')) {
+    failed.push('Giấy tờ & ANTT');
+  }
+  return failed;
+}

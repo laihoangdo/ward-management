@@ -332,3 +332,75 @@ it('closes mobile drawer when Escape is pressed and deduplicates rank with mobil
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(onCloseMobile).toHaveBeenCalledOnce();
 });
+
+it('closes the mobile drawer when the viewport crosses to desktop (>= 1024px)', () => {
+  const onCloseMobile = vi.fn();
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener(_type: string, cb: (event: MediaQueryListEvent) => void) {
+          if (query === '(min-width: 1024px)') listeners.add(cb);
+        },
+        removeEventListener(_type: string, cb: (event: MediaQueryListEvent) => void) {
+          listeners.delete(cb);
+        },
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }) as unknown as MediaQueryList,
+  );
+  const user: AppUser = {
+    id: 'synthetic-resize',
+    username: 'synthetic-resize',
+    fullName: 'Cán bộ thử nghiệm',
+    role: 'officer',
+    rank: '',
+    position: '',
+    unit: '',
+    badgeNumber: '',
+    phone: '',
+    assignedWard: '',
+    assignedHamlets: [],
+    assignedStreets: [],
+    status: 'active',
+    createdAt: '2026-12-04',
+  };
+
+  try {
+    render(
+      <MemoryRouter>
+        <Sidebar
+          activeTab="overview"
+          onTabChange={vi.fn()}
+          officer={DEFAULT_OFFICER}
+          currentUser={user}
+          dynamicMenus={INITIAL_DYNAMIC_MENUS}
+          warningCount={0}
+          isOpenMobile={true}
+          onCloseMobile={onCloseMobile}
+          onLogout={vi.fn()}
+          onSwitchAccount={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(onCloseMobile).not.toHaveBeenCalled();
+    expect(listeners.size).toBe(1);
+
+    for (const listener of listeners) {
+      listener({ matches: false, media: '(min-width: 1024px)' } as MediaQueryListEvent);
+    }
+    expect(onCloseMobile).not.toHaveBeenCalled();
+
+    for (const listener of listeners) {
+      listener({ matches: true, media: '(min-width: 1024px)' } as MediaQueryListEvent);
+    }
+    expect(onCloseMobile).toHaveBeenCalledOnce();
+  } finally {
+    matchMediaSpy.mockRestore();
+  }
+});

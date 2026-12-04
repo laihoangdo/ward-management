@@ -137,10 +137,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
         onCloseMobile();
       }
     };
+    const desktopQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)') : null;
+    const handleDesktopBreakpoint = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        onCloseMobile();
+      }
+    };
+    if (desktopQuery) {
+      if (typeof desktopQuery.addEventListener === 'function') {
+        desktopQuery.addEventListener('change', handleDesktopBreakpoint);
+      } else if (typeof desktopQuery.addListener === 'function') {
+        desktopQuery.addListener(handleDesktopBreakpoint);
+      }
+    }
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       popOverlay(drawerOverlayId);
       window.removeEventListener('keydown', handleKeyDown);
+      if (desktopQuery) {
+        if (typeof desktopQuery.removeEventListener === 'function') {
+          desktopQuery.removeEventListener('change', handleDesktopBreakpoint);
+        } else if (typeof desktopQuery.removeListener === 'function') {
+          desktopQuery.removeListener(handleDesktopBreakpoint);
+        }
+      }
     };
   }, [isOpenMobile, onCloseMobile, drawerOverlayId]);
 

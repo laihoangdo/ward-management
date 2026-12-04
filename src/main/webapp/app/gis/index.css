@@ -767,7 +767,11 @@ html.dark .gis-hh-panel {
 /* Project conventions, not a claim of official identity or certification.
    Geometry/branding changes do not recolor geographic symbols or semantic states. */
 #__page-root,
-.gis-login {
+.gis-login,
+.ui-dialog-scrim,
+.ui-drawer-scrim,
+.ui-menu,
+.ui-kbd {
   --gis-primary: #1c4e3a;
   --gis-primary-hover: #153c2c;
   --gis-on-primary: #ffffff;
@@ -795,7 +799,11 @@ html.dark .gis-hh-panel {
   --gis-sidebar-active: #e8f1ec;
   --gis-sidebar-active-text: #153c2c;
   --gis-on-selected: #153c2c;
+  --gis-focus: #2563eb; /* taste-skill-ignore: focus ring chức năng */
   --gis-shadow: 0 1px 3px rgb(15 35 30 / 7%);
+}
+#__page-root,
+.gis-login {
   font-size: 14px;
   line-height: 1.5;
 }
@@ -841,12 +849,12 @@ html.dark :is(#__page-root, .gis-login) {
   border: 1px solid #74978a;
 }
 :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(button, a).bg-blue-600 {
-  background-color: var(--gis-primary) !important;
-  border-color: var(--gis-primary) !important;
-  color: var(--gis-on-primary);
+  background-color: var(--gis-primary, #1c4e3a) !important;
+  border-color: var(--gis-primary, #1c4e3a) !important;
+  color: var(--gis-on-primary, #ffffff);
 }
 :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(button, a).bg-blue-600:hover {
-  background-color: var(--gis-primary-hover) !important;
+  background-color: var(--gis-primary-hover, #153c2c) !important;
 }
 :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
   border-radius: 6px;
@@ -1346,7 +1354,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   min-height: 40px;
 }
 :is(.gis-household-create-dialog, .gis-hh-panel) :is(input, select, textarea) {
-  border-color: var(--gis-control-border);
+  border-color: var(--gis-control-border, #84939c);
 }
 @container gis-workspace (min-width: 640px) {
   #__page-root .gis-header-title {
@@ -1494,7 +1502,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 /* Native choice controls take the brand accent. Tailwind text-* colours on a checkbox have no effect
    (no forms plugin), so without this every checkbox, radio and slider showed the browser's blue. */
 :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
-  accent-color: var(--gis-primary);
+  accent-color: var(--gis-primary, #1c4e3a);
 }
 html.dark :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
   accent-color: var(--gis-accent-text);
@@ -1544,7 +1552,7 @@ html.dark :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) .gis-control {
   padding-inline-start: 20px;
 }
 .gis-form-summary:focus-visible {
-  outline: 3px solid var(--gis-focus);
+  outline: 3px solid var(--gis-focus, #2563eb);
   outline-offset: 2px;
 }
 html.dark .gis-form-summary {

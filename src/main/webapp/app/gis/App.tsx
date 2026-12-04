@@ -7,7 +7,7 @@ import { RenewDocumentDialog } from './components/RenewDocumentDialog';
 import { DocumentHistoryDialog } from './components/DocumentHistoryDialog';
 import { DocumentCommand, saveLegalDocument } from './services/documentLifecycle';
 import { matchesHouseholdSearch } from './utils/householdSearch';
-import { loadOperationalData, OPERATIONAL_DATA_LABELS } from './utils/operationalData';
+import { collectRefreshFailures, loadOperationalData, OPERATIONAL_DATA_LABELS } from './utils/operationalData';
 import { useDeferredOperationalData } from './utils/useDeferredOperationalData';
 import { LayoutDashboard, Map, Users, UserCheck, Boxes, Menu } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
@@ -1007,7 +1007,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
             setDocuments(records);
             setDocumentsLoaded(true);
             setDocumentsError('');
-            setDataErrors(errors => errors.filter(label => label !== OPERATIONAL_DATA_LABELS[1]));
+            setDataErrors(errors => errors.filter(label => label !== OPERATIONAL_DATA_LABELS[1] && label !== 'Giấy tờ & ANTT'));
           }
           return records;
         })
@@ -1062,7 +1062,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   const needsFullData = requiresFullOperationalData(activeTab, isWarningModalOpen);
   const { load: ensureFullData } = useDeferredOperationalData(needsFullData, applyOperationalData, setIsLoading, {
     includeSecurityAlerts: canViewSecurityAlerts,
-    includeDocuments: !documentsLoaded,
+    includeDocuments: canAccessDocuments && !documentsLoaded && !documentsLoading,
   });
   const householdWarningCount = hasCompleteHouseholds
     ? households.filter(h => h.status === 'warning').length
@@ -1110,12 +1110,20 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
     setIsLoading(true);
     const hadCachedDocuments = documentsLoadedRef.current;
     try {
-      const [results] = await Promise.all([
+      const [results, refreshedDocs] = await Promise.all([
         ensureFullData(),
-        hadCachedDocuments && canAccessDocuments ? loadDocumentsCached(true) : Promise.resolve(null),
+        hadCachedDocuments && canAccessDocuments ? loadDocumentsCached(true) : Promise.resolve<DocumentRecord[] | null>([]),
       ]);
-      const failed = results.filter(result => result.status === 'rejected');
-      showToast(failed.length ? 'Một số dữ liệu chưa cập nhật. Xem thông báo để thử lại.' : 'Đã cập nhật đầy đủ dữ liệu địa bàn.');
+      const docsFailed = hadCachedDocuments && canAccessDocuments && refreshedDocs === null;
+      const failed = collectRefreshFailures(results, docsFailed);
+      if (docsFailed) {
+        setDataErrors(errors => [...new Set([...errors, 'Giấy tờ & ANTT'])]);
+      }
+      showToast(
+        failed.length
+          ? `Một số dữ liệu chưa cập nhật (${failed.join(', ')}). Xem thông báo để thử lại.`
+          : 'Đã cập nhật đầy đủ dữ liệu địa bàn.',
+      );
     } finally {
       setIsLoading(false);
     }

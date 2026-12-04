@@ -273,4 +273,47 @@ describe('Household save feedback', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ thay đổi' }));
     expect(close).toHaveBeenCalledOnce();
   });
+
+  it('opens the inspection photo lightbox as a modal dialog and closes only the lightbox on Escape or backdrop click', () => {
+    const close = vi.fn();
+    const view = render(
+      <HouseholdDetailModal
+        household={{
+          ...household,
+          inspectionPhotos: [
+            {
+              id: 'photo-1',
+              url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+              caption: 'Ảnh mặt tiền nhà',
+              timestamp: '04/12/2026 10:00',
+              takenBy: 'Cán bộ kiểm thử',
+            },
+          ],
+        }}
+        currentUser={{ role: 'superadmin' } as AppUser}
+        onClose={close}
+        onUpdateNotes={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem ảnh lớn' }));
+
+    const lightbox = screen.getByRole('dialog', { name: 'Xem ảnh kiểm tra hiện trạng' });
+    expect(lightbox.getAttribute('aria-modal')).toBe('true');
+    expect(lightbox.getAttribute('data-ui-overlay')).toBe('true');
+    expect(document.body.contains(lightbox)).toBe(true);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Xem ảnh kiểm tra hiện trạng' })).toBeNull();
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xem ảnh lớn' }));
+    const reopenedLightbox = screen.getByRole('dialog', { name: 'Xem ảnh kiểm tra hiện trạng' });
+    fireEvent.click(reopenedLightbox.parentElement as HTMLElement);
+    expect(screen.queryByRole('dialog', { name: 'Xem ảnh kiểm tra hiện trạng' })).toBeNull();
+    expect(close).not.toHaveBeenCalled();
+
+    view.unmount();
+  });
 });
