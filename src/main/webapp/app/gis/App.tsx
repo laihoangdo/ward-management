@@ -128,16 +128,16 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
   const primaryMobileTabs: NavigationTab[] = ['overview', 'households', 'residents', ...(mobileMapTab ? [mobileMapTab] : [])];
   const isSecondaryTabActive = !primaryMobileTabs.includes(activeTab);
   const mobileNavBtn = (isActive: boolean) =>
-    `flex flex-col items-center justify-center flex-1 py-1 px-1.5 rounded-lg transition-colors min-w-[54px] min-h-[44px] ${
+    `flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-lg transition-colors min-w-0 min-h-[44px] ${
       isActive
-        ? 'text-[var(--gis-accent-text,#1c4e3a)] font-bold bg-[var(--gis-selected,#e8f1ec)]'
+        ? 'text-[var(--gis-accent-text,#1c4e3a)] font-semibold bg-[var(--gis-selected,#e8f1ec)]'
         : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
     }`;
 
   return (
     <nav
       aria-label="Điều hướng nhanh trên thiết bị di động"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--gis-surface,#ffffff)] border-t border-[var(--gis-border,#dce3e6)] px-1.5 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around gap-1"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--gis-surface,#ffffff)] border-t border-[var(--gis-border,#dce3e6)] px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around gap-0.5"
     >
       {canOpenMenu('overview') && (
         <button
@@ -147,7 +147,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
           className={mobileNavBtn(activeTab === 'overview')}
         >
           <LayoutDashboard aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
-          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Tổng quan</span>
+          <span className="text-[12px] tracking-tight whitespace-nowrap mt-0.5 leading-tight">Tổng quan</span>
         </button>
       )}
 
@@ -159,7 +159,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
           className={mobileNavBtn(activeTab === 'households')}
         >
           <Users aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
-          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Hộ dân</span>
+          <span className="text-[12px] tracking-tight whitespace-nowrap mt-0.5 leading-tight">Hộ dân</span>
         </button>
       )}
 
@@ -171,7 +171,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
           className={mobileNavBtn(activeTab === 'field-3d-map')}
         >
           <Boxes aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
-          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Bản đồ 3D</span>
+          <span className="text-[12px] tracking-tight whitespace-nowrap mt-0.5 leading-tight">Bản đồ 3D</span>
         </button>
       )}
 
@@ -183,7 +183,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
           className={mobileNavBtn(activeTab === 'area-map')}
         >
           <Map aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
-          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Sơ đồ</span>
+          <span className="text-[12px] tracking-tight whitespace-nowrap mt-0.5 leading-tight">Sơ đồ</span>
         </button>
       )}
 
@@ -195,7 +195,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
           className={mobileNavBtn(activeTab === 'residents')}
         >
           <UserCheck aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
-          <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Nhân khẩu</span>
+          <span className="text-[12px] tracking-tight whitespace-nowrap mt-0.5 leading-tight">Nhân khẩu</span>
         </button>
       )}
 
@@ -207,7 +207,7 @@ const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ activeTab, canOpenMen
         className={mobileNavBtn(isSecondaryTabActive || isMobileSidebarOpen)}
       >
         <Menu aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
-        <span className="text-[12px] mt-0.5 leading-tight truncate max-w-full">Menu</span>
+        <span className="text-[12px] tracking-tight whitespace-nowrap mt-0.5 leading-tight">Menu</span>
       </button>
     </nav>
   );

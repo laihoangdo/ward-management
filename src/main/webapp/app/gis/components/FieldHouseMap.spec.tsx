@@ -1157,4 +1157,11 @@ describe('compact toolbar and collapsed three banner', () => {
     expect(css).toMatch(/@media \(pointer: coarse\)[\s\S]*?\.field-layer-check[\s\S]*?min-height:\s*44px/);
     expect(css).toMatch(/\.field-legend\s*\{[^}]*border:\s*1px solid var\(--field-border,\s*var\(--gis-border,\s*#cbd2d9\)\)/);
   });
+
+  it('avoids duplicate mobile bottom padding and keeps phone header compact so 3D canvas maximizes height', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, 'FieldHouseMap.css'), 'utf8');
+    expect(css).not.toMatch(/\.field-house-map\s*\{[^}]*padding-bottom:\s*calc\(54px/);
+    expect(css).toMatch(/@media \(max-width: 639\.98px\)[\s\S]*?\.field-header-brand\s*\{[^}]*display:\s*none/);
+    expect(css).toMatch(/@media \(max-width: 639\.98px\)[\s\S]*?\.field-house-map > header\s*\{[^}]*padding:\s*4px 6px/);
+  });
 });

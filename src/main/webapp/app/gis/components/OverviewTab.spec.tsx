@@ -216,4 +216,46 @@ describe('OverviewTab VNPT iCivic 3-tier layout and Decision 1A', () => {
     expect(within(attention).getByRole('button', { name: /Chủ hộ cảnh báo 12 · HK-W-12/ })).toBeDefined();
     expect(within(attention).queryByRole('button', { name: /Chủ hộ cảnh báo 1 · HK-W-1\b/ })).toBeNull();
   });
+
+  it('sanitizes raw custom-<uuid> identifiers and formats actor/timestamp in RecentActivitySection', () => {
+    const rawUuid = 'fd9b7519-1234-4abc-9def-0123456789ab';
+    const logs = [
+      {
+        id: 'LOG-3D-1',
+        timestamp: '2026-12-04T07:15:00Z',
+        createdAt: 2000,
+        actionType: 'map_3d' as const,
+        actionLabel: 'Bản đồ 3D: Lưu công trình',
+        officerName: 'Trung tá Nguyễn Văn Thành',
+        officerBadge: '1111-1111',
+        targetType: 'area' as const,
+        targetCode: `custom-${rawUuid}`,
+        targetTitle: `custom-${rawUuid}`,
+        details: `Bản đồ 3D: Lưu công trình custom-${rawUuid}`,
+      },
+      {
+        id: 'LOG-3D-2',
+        timestamp: '2026-12-04T08:00:00Z',
+        createdAt: 1999,
+        actionType: 'map_3d' as const,
+        actionLabel: '',
+        officerName: `custom-${rawUuid}`,
+        officerBadge: '',
+        targetType: 'area' as const,
+        targetCode: rawUuid,
+        targetTitle: '',
+        details: `Bản đồ 3D: Lưu công trình custom-${rawUuid}`,
+      },
+    ];
+
+    render(<OverviewTab households={[]} onNavigateTab={vi.fn()} onSelectHousehold={vi.fn()} recentLogs={logs} />);
+    const activity = screen.getByRole('heading', { name: 'Hoạt động địa bàn gần đây' }).closest('section') as HTMLElement;
+
+    expect(activity.textContent).toContain('Bản đồ 3D: Lưu công trình');
+    expect(activity.textContent).toContain('Trung tá Nguyễn Văn Thành');
+    expect(activity.textContent).toContain('Cán bộ (mã fd9b7519)');
+    expect(activity.textContent).toContain('04/12/2026 14:15');
+    expect(activity.textContent).not.toContain(rawUuid);
+    expect(activity.textContent).not.toContain(`custom-${rawUuid}`);
+  });
 });

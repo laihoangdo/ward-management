@@ -70,16 +70,24 @@ function isUuidLike(value: string): boolean {
   return EMBEDDED_UUID_RE.test(value);
 }
 
-function cleanHumanTargetTitle(value: string): string {
-  if (RAW_UUID_RE.test(value)) return '';
+/**
+ * Strips raw RFC 4122 UUIDs and `custom-<uuid>` tokens from human-facing log text.
+ */
+export function stripEmbeddedUuids(value?: string | null): string {
+  const trimmed = typeof value === 'string' ? value.trim() : '';
+  if (!trimmed || RAW_UUID_RE.test(trimmed)) return '';
   EMBEDDED_UUID_RE.lastIndex = 0;
-  const cleaned = value
+  return trimmed
     .replace(EMBEDDED_UUID_RE, '')
     .replace(/\[\s*\]/g, '')
     .replace(/\(\s*\)/g, '')
     .replace(/^[\s·\-:]+|[\s·\-:]+$/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
+}
+
+function cleanHumanTargetTitle(value: string): string {
+  const cleaned = stripEmbeddedUuids(value);
   return cleaned.length >= 2 ? cleaned : '';
 }
 

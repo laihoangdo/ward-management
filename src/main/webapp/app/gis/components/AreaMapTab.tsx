@@ -616,7 +616,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
           <div
             role="group"
             aria-label="Chế độ lọc"
-            className="flex flex-nowrap items-center gap-1.5 p-1 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-xl w-full md:w-fit max-w-full overflow-x-auto min-w-0"
+            className="flex flex-nowrap items-center gap-1 p-1 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-xl w-full md:w-fit max-w-full overflow-x-auto min-w-0"
           >
             <button
               id="mode-filter-all"
@@ -627,7 +627,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 setSelectedGroup('all');
                 setSelectedAlley('all');
               }}
-              className={`shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
                 filterMode === 'all'
                   ? 'bg-[var(--gis-surface,#ffffff)] text-[var(--gis-accent-text,#1c4e3a)] border border-[var(--gis-border,#dce3e6)]'
                   : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
@@ -641,7 +641,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               type="button"
               aria-pressed={filterMode === 'group' || selectedGroup !== 'all'}
               onClick={() => setFilterMode('group')}
-              className={`shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
                 filterMode === 'group' || selectedGroup !== 'all'
                   ? 'bg-blue-600 text-white'
                   : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
@@ -656,7 +656,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               type="button"
               aria-pressed={filterMode === 'alley' || selectedAlley !== 'all'}
               onClick={() => setFilterMode('alley')}
-              className={`shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 ${
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
                 filterMode === 'alley' || selectedAlley !== 'all'
                   ? ALLEY_ACTIVE_PILL
                   : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
@@ -669,7 +669,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
           </div>
 
           {/* Search Box */}
-          <div className="relative w-full md:w-72 shrink-0">
+          <div className="relative w-full md:w-56 lg:w-72 shrink-0">
             <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
             <input
               type="text"

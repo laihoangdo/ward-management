@@ -123,6 +123,8 @@ it('keeps filter mode pills readable without fade clipping and omits empty phone
   modeButtons.forEach(button => {
     expect(button.className).toContain('whitespace-nowrap');
     expect(button.className).toContain('shrink-0');
+    expect(button.className).toContain('px-2.5');
+    expect(button.className).not.toContain('px-3');
   });
   expect(document.getElementById('btn-call-household-owner')).toBeNull();
 });

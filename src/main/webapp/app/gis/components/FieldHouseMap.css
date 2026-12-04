@@ -781,9 +781,6 @@ html.dark .field-house-map button[aria-pressed='true'] {
   }
 }
 @media (max-width: 767px), (max-height: 600px) and (pointer: coarse) {
-  .field-house-map {
-    padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px));
-  }
   .field-house-map > header {
     padding: 4px 8px;
     gap: 4px 6px;
@@ -839,14 +836,12 @@ html.dark .field-house-map button[aria-pressed='true'] {
   }
 }
 @media (max-width: 639.98px) {
-  .field-header-brand {
-    width: 100%;
-    justify-content: space-between;
-    gap: 6px;
+  .field-house-map > header {
+    padding: 4px 6px;
+    gap: 4px;
   }
-  .field-header-brand strong {
-    font-size: 13px;
-    line-height: 1.2;
+  .field-header-brand {
+    display: none;
   }
   .field-quick-search {
     flex: 1 1 100%;

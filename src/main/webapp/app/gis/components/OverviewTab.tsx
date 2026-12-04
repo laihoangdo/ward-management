@@ -14,6 +14,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { AuditLogEntry, DocumentRecord, HouseholdFacility, NavigationTab } from '../types';
+import { formatActorLabel, formatLogActionLabel, formatLogHeading, formatVnDateTime, stripEmbeddedUuids } from '../utils/formatters';
 import { getEffectiveResidentsList } from '../utils/residentRosterUtils';
 import { Pagination } from './Pagination';
 import { OverviewSummary } from '../services/overviewApi';
@@ -443,21 +444,31 @@ const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({ logs, loa
   } else {
     body = (
       <ul className="m-0 p-0 list-none divide-y divide-[var(--gis-border,#dce3e6)]">
-        {visibleLogs.map(log => (
-          <li key={log.id} className="py-2.5 px-1 flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium text-[var(--gis-text,#172c35)] truncate">
-                {log.actionLabel || log.details || log.actionType}
+        {visibleLogs.map(log => {
+          const heading = formatLogHeading(log);
+          const cleanedAction = stripEmbeddedUuids(log.actionLabel);
+          const fallbackAction = formatLogActionLabel(log.actionType, cleanedAction);
+          const primaryTitle = cleanedAction ? fallbackAction : stripEmbeddedUuids(log.details) || fallbackAction;
+          const cleanedHeadingTitle = stripEmbeddedUuids(heading.title);
+          const targetPart =
+            cleanedHeadingTitle && cleanedHeadingTitle !== primaryTitle && cleanedHeadingTitle !== fallbackAction
+              ? cleanedHeadingTitle
+              : '';
+          const subtitle = [targetPart, heading.badge, formatActorLabel(log.officerName)].filter(Boolean).join(' · ');
+          const timeLabel = log.timestamp ? formatVnDateTime(log.timestamp) : '';
+
+          return (
+            <li key={log.id} className="py-2.5 px-1 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium text-[var(--gis-text,#172c35)] truncate">{primaryTitle}</div>
+                <div className="text-xs text-[var(--gis-muted,#526170)] truncate">{subtitle}</div>
               </div>
-              <div className="text-xs text-[var(--gis-muted,#526170)] truncate">
-                {[log.targetTitle, log.officerName || 'Hệ thống'].filter(Boolean).join(' · ')}
-              </div>
-            </div>
-            {log.timestamp && (
-              <span className="text-xs tabular-nums text-[var(--gis-muted,#526170)] shrink-0 whitespace-nowrap">{log.timestamp}</span>
-            )}
-          </li>
-        ))}
+              {timeLabel && (
+                <span className="text-xs tabular-nums text-[var(--gis-muted,#526170)] shrink-0 whitespace-nowrap">{timeLabel}</span>
+              )}
+            </li>
+          );
+        })}
       </ul>
     );
   }

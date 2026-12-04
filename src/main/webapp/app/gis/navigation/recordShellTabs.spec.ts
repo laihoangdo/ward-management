@@ -26,9 +26,10 @@ describe('showsTerritoryBar', () => {
     expect(showsTerritoryBar('boarding-houses')).toBe(false);
   });
 
-  it('keeps it on the maps', () => {
+  it('keeps it only on the 2D area map, hiding it on full-height 3D maps', () => {
     expect(showsTerritoryBar('area-map')).toBe(true);
-    expect(showsTerritoryBar('field-3d-map')).toBe(true);
+    expect(showsTerritoryBar('field-3d-map')).toBe(false);
+    expect(showsTerritoryBar('bando-3d')).toBe(false);
   });
 });
 

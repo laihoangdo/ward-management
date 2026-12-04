@@ -38,7 +38,9 @@ export const showsGuideBanner = (tab: NavigationTab) =>
   tab !== 'overview' && tab !== 'field-3d-map' && tab !== 'bando-3d' && !RECORD_SHELL_TABS.includes(tab);
 
 /**
- * Whether the territory line of a field officer shows above a screen. Overview and shell screens already show the
- * territory in the header scope pill, page header and sidebar card, so the line would only repeat them there.
+ * Whether the territory line of a field officer shows above a screen. Overview, shell screens, and full-height 3D
+ * maps already show the territory in the header scope pill, sidebar card, or map filters, so the line would only
+ * repeat them there.
  */
-export const showsTerritoryBar = (tab: NavigationTab) => tab !== 'overview' && !RECORD_SHELL_TABS.includes(tab);
+export const showsTerritoryBar = (tab: NavigationTab) =>
+  tab !== 'overview' && tab !== 'field-3d-map' && tab !== 'bando-3d' && !RECORD_SHELL_TABS.includes(tab);

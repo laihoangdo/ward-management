@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatActorLabel, formatLogHeading, formatVnDateTime } from './formatters';
+import { formatActorLabel, formatLogHeading, formatVnDateTime, stripEmbeddedUuids } from './formatters';
 
 describe('formatVnDateTime', () => {
   it('converts ISO UTC timestamp to DD/MM/YYYY HH:mm in Asia/Ho_Chi_Minh', () => {
@@ -76,5 +76,13 @@ describe('formatLogHeading', () => {
         details: '',
       }),
     ).toEqual({ title: 'Nhà trọ Bình An', badge: undefined });
+  });
+});
+
+describe('stripEmbeddedUuids', () => {
+  it('removes raw UUID and custom-UUID tokens from summary text without leaving stray punctuation', () => {
+    expect(stripEmbeddedUuids('Bản đồ 3D: Lưu công trình custom-fd9b7519-1234-4abc-9def-0123456789ab')).toBe('Bản đồ 3D: Lưu công trình');
+    expect(stripEmbeddedUuids('custom-fd9b7519-1234-4abc-9def-0123456789ab')).toBe('');
+    expect(stripEmbeddedUuids('Công trình [fd9b7519-1234-4abc-9def-0123456789ab] (2 tầng)')).toBe('Công trình (2 tầng)');
   });
 });
