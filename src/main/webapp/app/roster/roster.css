@@ -1479,10 +1479,6 @@ html.dark .jh-card:has(.roster-page) {
   padding: 6px 10px;
   margin-bottom: 6px;
 }
-.roster-page.roster-embedded .roster-filters {
-  gap: 6px;
-  margin-bottom: 6px;
-}
 @media (pointer: coarse) {
   .roster-page
     :is(
@@ -1975,25 +1971,6 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
   font-weight: 700;
   line-height: 1.4;
   margin: 18px 0 10px;
-}
-.roster-detail-drawer button.roster-btn-sm {
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 12px;
-}
-.roster-detail-drawer button.roster-row-link {
-  min-height: 28px;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--roster-accent);
-  font-weight: 700;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.roster-detail-drawer button.roster-row-link:hover:not(:disabled) {
-  text-decoration: underline;
 }
 .roster-detail-drawer input[type='file']::file-selector-button {
   margin-inline-end: 10px;

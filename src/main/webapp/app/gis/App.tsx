@@ -100,6 +100,20 @@ function formatScopeLabel(user: AppUser): string {
   return ward || unit || '';
 }
 
+function formatAssignedTerritory(user: AppUser): string {
+  const hamlets = (user.assignedHamlets ?? []).map(h => h.trim()).filter(Boolean);
+  const ward = user.assignedWard?.trim() ?? '';
+  if (hamlets.length === 0) return ward;
+  if (hamlets.length > 3) return ward ? `${ward} (${hamlets.length} ấp)` : `${hamlets.length} ấp được giao`;
+  const parts = [...hamlets];
+  if (ward) {
+    const normalizedWard = ward.normalize('NFC').toLowerCase();
+    const alreadyIncludesWard = hamlets.some(h => h.normalize('NFC').toLowerCase().includes(normalizedWard));
+    if (!alreadyIncludesWard) parts.push(ward);
+  }
+  return parts.join(', ');
+}
+
 interface MobileBottomNavProps {
   activeTab: NavigationTab;
   canOpenMenu: (id: NavigationTab) => boolean;
@@ -1591,6 +1605,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
               {activeTab === 'settings' && (
                 <SettingsTab
                   officer={officer}
+                  assignedTerritory={formatAssignedTerritory(currentUser)}
                   onUpdateOfficer={handleUpdateOfficer}
                   backendStatus={backendStatus}
                   theme={theme}

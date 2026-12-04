@@ -22,52 +22,56 @@ export const Home = () => {
   });
 
   return (
-    <Row>
+    <Row className="home-portal">
       <Col lg="10" className="mx-auto">
-        <h1 className="h2">Quản lý địa bàn và dân cư</h1>
-        <div className="p-4 mb-4 rounded-3 text-white" style={{ background: '#122e35' }}>
-          <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-            <div>
-              <p className="small mb-2 text-light">Hệ thống an ninh địa bàn</p>
-              <h2 className="h3 fw-bold mb-1">Không gian làm việc địa bàn</h2>
-              <p className="mb-0 text-light" style={{ opacity: 0.9 }}>
-                Tra cứu hộ dân, nhân khẩu và hồ sơ; xem vị trí trên bản đồ và ghi nhận kiểm tra trong phạm vi được phân công.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn fw-bold px-4 py-2 text-nowrap"
-              style={{ backgroundColor: '#ffffff', color: '#122e35', borderColor: '#ffffff', minHeight: '44px' }}
-              onClick={() => navigate('/dashboard')}
-            >
-              Mở không gian làm việc
-            </button>
-          </div>
-        </div>
-
-        {account?.login ? (
-          <div>
-            <Alert variant="success">Bạn đang đăng nhập bằng tài khoản &quot;{account.login}&quot;.</Alert>
-          </div>
-        ) : (
-          <div>
-            <Alert variant="warning">
-              Đăng nhập bằng tài khoản được cấp để truy cập dữ liệu địa bàn.
+        <div className="home-portal-shell p-3 p-md-4 rounded-3">
+          <h1 className="h2 home-portal-title mb-3">Quản lý địa bàn và dân cư</h1>
+          <div className="home-hero p-4 mb-4 rounded-3 text-white">
+            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+              <div>
+                <p className="home-hero-subtitle small mb-2">Hệ thống an ninh địa bàn</p>
+                <h2 className="h3 fw-bold mb-1 text-white">Không gian làm việc địa bàn</h2>
+                <p className="home-hero-desc mb-0">
+                  Tra cứu hộ dân, nhân khẩu và hồ sơ; xem vị trí trên bản đồ và ghi nhận kiểm tra trong phạm vi được phân công.
+                </p>
+              </div>
               <button
                 type="button"
-                className="btn btn-primary d-block mt-3"
+                className="btn home-hero-cta fw-bold px-4 py-2 text-nowrap"
                 style={{ minHeight: '44px' }}
-                onClick={() =>
-                  navigate(getLoginUrl(), {
-                    state: { from: pageLocation },
-                  })
-                }
+                onClick={() => navigate('/dashboard')}
               >
-                Đăng nhập
+                Mở không gian làm việc
               </button>
-            </Alert>
+            </div>
           </div>
-        )}
+
+          {account?.login ? (
+            <div>
+              <Alert variant="success" className="home-status-alert mb-0">
+                Bạn đang đăng nhập bằng tài khoản &quot;{account.login}&quot;.
+              </Alert>
+            </div>
+          ) : (
+            <div>
+              <Alert variant="warning" className="home-status-alert mb-0">
+                Đăng nhập bằng tài khoản được cấp để truy cập dữ liệu địa bàn.
+                <button
+                  type="button"
+                  className="btn home-login-btn d-block mt-3"
+                  style={{ minHeight: '44px' }}
+                  onClick={() =>
+                    navigate(getLoginUrl(), {
+                      state: { from: pageLocation },
+                    })
+                  }
+                >
+                  Đăng nhập
+                </button>
+              </Alert>
+            </div>
+          )}
+        </div>
       </Col>
     </Row>
   );

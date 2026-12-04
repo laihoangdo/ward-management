@@ -170,3 +170,90 @@ it('uses the shared page heading with the save action beside it', async () => {
   expect(header.textContent).toContain('Lưu cấu hình phân quyền');
   await waitFor(() => expect(fetchRbacAreas).toHaveBeenCalled());
 });
+
+it('scopes selectable hamlets to currentUser.assignedHamlets for sub-admin role', async () => {
+  const fiveAreas = [
+    { id: 10, hamletId: 10, communeId: 1, name: 'Khu vực Trung Chánh 2', hamletName: 'Ấp Trung Chánh 2' },
+    { id: 11, hamletId: 11, communeId: 1, name: 'Khu vực Bắc Lân', hamletName: 'Ấp Bắc Lân' },
+    { id: 12, hamletId: 12, communeId: 1, name: 'Khu vực Nam Lân', hamletName: 'Ấp Nam Lân' },
+    { id: 13, hamletId: 13, communeId: 1, name: 'Khu vực Đông Lân', hamletName: 'Ấp Đông Lân' },
+    { id: 14, hamletId: 14, communeId: 1, name: 'Khu vực Hậu Lân', hamletName: 'Ấp Hậu Lân' },
+  ];
+  const officer = {
+    id: 'officer-1',
+    role: 'officer',
+    fullName: 'Công an viên 1',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    hamletIds: [10],
+    assignedStreets: [],
+  } as AppUser;
+  vi.mocked(fetchRbacAreas).mockResolvedValue(fiveAreas);
+  vi.mocked(fetchDelegationRoads).mockResolvedValue([]);
+
+  render(
+    <SubAdminDelegationTab
+      currentUser={
+        {
+          id: 'subadmin-1',
+          role: 'sub-admin',
+          fullName: 'Cán bộ quản lý ấp',
+          assignedHamlets: ['Trung Chánh 2'],
+          assignedStreets: [],
+        } as AppUser
+      }
+      usersList={[officer]}
+      onShowToast={vi.fn()}
+    />,
+  );
+
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Ấp Trung Chánh 2' })).toBeTruthy());
+  expect(screen.getByText('Đã chọn 1/1')).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Ấp Bắc Lân' })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: 'Ấp Nam Lân' })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: 'Ấp Đông Lân' })).toBeNull();
+  expect(screen.queryByRole('checkbox', { name: 'Ấp Hậu Lân' })).toBeNull();
+});
+
+it('allows admin role to view all commune hamlets and clears road loading message after fetch completes', async () => {
+  const fiveAreas = [
+    { id: 10, hamletId: 10, communeId: 1, name: 'Khu vực Trung Chánh 2', hamletName: 'Ấp Trung Chánh 2' },
+    { id: 11, hamletId: 11, communeId: 1, name: 'Khu vực Bắc Lân', hamletName: 'Ấp Bắc Lân' },
+    { id: 12, hamletId: 12, communeId: 1, name: 'Khu vực Nam Lân', hamletName: 'Ấp Nam Lân' },
+    { id: 13, hamletId: 13, communeId: 1, name: 'Khu vực Đông Lân', hamletName: 'Ấp Đông Lân' },
+    { id: 14, hamletId: 14, communeId: 1, name: 'Khu vực Hậu Lân', hamletName: 'Ấp Hậu Lân' },
+  ];
+  const officer = {
+    id: 'officer-2',
+    role: 'officer',
+    fullName: 'Công an viên 2',
+    assignedHamlets: ['Ấp Trung Chánh 2'],
+    hamletIds: [10],
+    assignedStreets: [],
+  } as AppUser;
+  vi.mocked(fetchRbacAreas).mockResolvedValue(fiveAreas);
+  vi.mocked(fetchDelegationRoads).mockResolvedValue([]);
+
+  render(
+    <SubAdminDelegationTab
+      currentUser={
+        {
+          id: 'admin-1',
+          role: 'admin',
+          fullName: 'Trưởng CAX',
+          assignedHamlets: ['Ấp Trung Chánh 2'],
+          assignedStreets: [],
+        } as AppUser
+      }
+      usersList={[officer]}
+      onShowToast={vi.fn()}
+    />,
+  );
+
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Ấp Hậu Lân' })).toBeTruthy());
+  expect(screen.getByText('Đã chọn 1/5')).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Ấp Bắc Lân' })).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Ấp Nam Lân' })).toBeTruthy();
+  expect(screen.getByRole('checkbox', { name: 'Ấp Đông Lân' })).toBeTruthy();
+  expect(screen.queryByText('Đang tải tuyến đường từ DB...')).toBeNull();
+  expect(screen.getByRole('status').textContent).toContain('Chưa có tuyến đường/hẻm');
+});

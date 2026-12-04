@@ -43,6 +43,14 @@ interface AssignmentOption {
   label: string;
 }
 
+const normalizeHamletKey = (value?: string): string =>
+  (value ?? '')
+    .normalize('NFC')
+    .trim()
+    .toLowerCase()
+    .replace(/^ấp\s+/u, '')
+    .replace(/\s+/g, ' ');
+
 /** Multi-choice list with visible checkboxes; the result keeps the option order, like a multi-select. */
 const AssignmentChecklist: React.FC<{
   label: string;
@@ -63,17 +71,17 @@ const AssignmentChecklist: React.FC<{
   return (
     <fieldset disabled={disabled} className="min-w-0">
       <legend className="sr-only">{label}</legend>
-      <div className="mb-1 text-xs text-slate-400 tabular-nums">
+      <div className="mb-1 text-xs text-[var(--gis-muted,#526170)] tabular-nums">
         Đã chọn {count}/{options.length}
       </div>
-      <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-700 bg-slate-900 p-1">
+      <div className="max-h-56 overflow-y-auto rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] p-1">
         {options.length === 0 ? (
-          <p className="px-2 py-2 text-xs text-slate-400">{emptyText}</p>
+          <p className="px-2 py-2 text-xs text-[var(--gis-muted,#526170)]">{emptyText}</p>
         ) : (
           options.map(option => (
             <label
               key={option.value}
-              className="gis-assignment-option min-h-[40px] cursor-pointer rounded-md px-2 py-1.5 text-sm text-slate-200 transition-colors hover:bg-slate-800"
+              className="gis-assignment-option min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer rounded-md px-2 py-1.5 text-sm text-[var(--gis-text,#172c35)] transition-colors hover:bg-[var(--gis-surface-soft,#f1f5f3)]"
             >
               <input
                 type="checkbox"
@@ -92,15 +100,20 @@ const AssignmentChecklist: React.FC<{
 
 export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ currentUser, usersList, onShowToast }) => {
   const [areas, setAreas] = useState<{ id: number; hamletId: number; communeId: number; name: string; hamletName: string }[]>([]);
+  const [areasLoaded, setAreasLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [selectedHamletIds, setSelectedHamletIds] = useState<number[]>([]);
   const [selectedCommuneId, setSelectedCommuneId] = useState<number | null>(null);
   const [roads, setRoads] = useState<{ hamletId: number; name: string }[]>([]);
-  const [roadsLoading, setRoadsLoading] = useState(true);
+  const [roadsLoaded, setRoadsLoaded] = useState(false);
   const [roadsError, setRoadsError] = useState(false);
   useEffect(() => {
     let active = true;
+    setRoadsLoaded(false);
+    setRoadsError(false);
     void fetchDelegationRoads()
       .then(data => {
         if (active) setRoads(data);
@@ -109,12 +122,12 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
         if (active) setRoadsError(true);
       })
       .finally(() => {
-        if (active) setRoadsLoading(false);
+        if (active) setRoadsLoaded(true);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
   const [groups, setGroups] = useState<PermissionGroup[]>([]);
   useEffect(() => {
     void fetchPermissionGroups()
@@ -124,16 +137,42 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
       });
   }, [usersList]);
   useEffect(() => {
+    let active = true;
+    setAreasLoaded(false);
     void fetchRbacAreas()
-      .then(setAreas)
+      .then(data => {
+        if (active) setAreas(data);
+      })
       .catch(() => {
-        onShowToast('Không thể tải danh mục địa bàn.');
-        setLoadError('Không thể tải danh mục địa bàn. Kiểm tra quyền và kết nối.');
+        if (active) {
+          onShowToast('Không thể tải danh mục địa bàn.');
+          setLoadError('Không thể tải danh mục địa bàn. Kiểm tra quyền và kết nối.');
+        }
+      })
+      .finally(() => {
+        if (active) setAreasLoaded(true);
       });
+    return () => {
+      active = false;
+    };
   }, [reloadKey]);
   const isSuperAdmin = currentUser.role === 'superadmin';
   const isAdmin = currentUser.role === 'admin';
   const isSubAdmin = currentUser.role === 'sub-admin';
+
+  // Scope selectable hamlets strictly to currentUser's assigned hamlets for sub-admin role.
+  const assignedHamletKeys = new Set((currentUser.assignedHamlets ?? []).map(normalizeHamletKey).filter(Boolean));
+  const assignedHamletIdSet = new Set(currentUser.hamletIds ?? []);
+  const shouldScopeHamlets = isSubAdmin && (assignedHamletKeys.size > 0 || assignedHamletIdSet.size > 0);
+  const scopedAreas = shouldScopeHamlets
+    ? areas.filter(
+        area =>
+          assignedHamletIdSet.has(area.hamletId) ||
+          assignedHamletIdSet.has(area.id) ||
+          assignedHamletKeys.has(normalizeHamletKey(area.hamletName)) ||
+          assignedHamletKeys.has(normalizeHamletKey(area.name)),
+      )
+    : areas;
 
   // Hamlet filter for Admin and Super Admin
   const [hamletDelegationFilter, setHamletDelegationFilter] = useState<string>('all');
@@ -147,7 +186,9 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
   const [roleFilter, setRoleFilter] = useState<'all' | 'sub-admin' | 'officer'>('all');
   const displayedSubordinates = subordinates.filter(u => {
     const roleMatch = roleFilter === 'all' || u.role === roleFilter;
-    const hamletMatch = hamletDelegationFilter === 'all' || u.assignedHamlets?.some(h => h === hamletDelegationFilter);
+    const hamletMatch =
+      hamletDelegationFilter === 'all' ||
+      u.assignedHamlets?.some(h => normalizeHamletKey(h) === normalizeHamletKey(hamletDelegationFilter));
     return roleMatch && hamletMatch;
   });
 
@@ -195,6 +236,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
   }, [displayedSubordinates.length, roleFilter]);
 
   const handleSelectOfficer = (officer: AppUser) => {
+    setSaveError('');
     setSelectedHamletIds(officer.hamletIds || []);
     setSelectedOfficer(officer);
     setPermissions(
@@ -247,9 +289,12 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
   };
 
   const handleSaveDelegation = async () => {
-    if (!selectedOfficer) return;
-    if (selectedHamletIds.some(id => !areas.some(area => area.id === id))) {
-      onShowToast('Phân công cũ chưa liên kết với ấp mới. Hãy chọn lại các ấp hành chính trước khi lưu.');
+    if (!selectedOfficer || saving) return;
+    setSaveError('');
+    if (selectedHamletIds.some(id => !scopedAreas.some(area => area.id === id))) {
+      const msg = 'Phân công cũ chưa liên kết với ấp thuộc phạm vi quản lý. Hãy chọn lại các ấp hành chính trước khi lưu.';
+      setSaveError(msg);
+      onShowToast(msg);
       return;
     }
 
@@ -271,13 +316,18 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
       assignedHamlets: hamlets.length > 0 ? hamlets : selectedOfficer.assignedHamlets,
     };
 
+    setSaving(true);
     try {
       const saved = await saveDelegation(updatedOfficer);
       setSelectedOfficer(saved);
       onShowToast(`Đã lưu phân quyền & phân công địa bàn cho ${selectedOfficer.rank} ${selectedOfficer.fullName}.`);
     } catch (err: unknown) {
       const detail = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
-      alert('Lỗi lưu phân quyền: ' + (typeof detail === 'string' ? detail : err instanceof Error ? err.message : 'Không xác định'));
+      const errText = `Lỗi lưu phân quyền: ${typeof detail === 'string' ? detail : err instanceof Error ? err.message : 'Không xác định'}`;
+      setSaveError(errText);
+      onShowToast(errText);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -393,6 +443,16 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
 
   const subAdminCount = subordinates.filter(u => u.role === 'sub-admin').length;
   const officerCount = subordinates.filter(u => u.role === 'officer').length;
+  const filteredScopedAreas = scopedAreas.filter(area => selectedCommuneId === null || area.communeId === selectedCommuneId);
+  const roadStatusMessage = !roadsLoaded
+    ? 'Đang tải tuyến đường từ DB...'
+    : roadsError
+      ? 'Không thể tải tuyến đường từ máy chủ. Phân công hiện tại được giữ nguyên.'
+      : availableRoads.length === 0
+        ? selectedHamletIds.length === 0
+          ? 'Chọn ít nhất một ấp để xem danh sách tuyến đường/hẻm.'
+          : 'Chưa có tuyến đường/hẻm nào trong hồ sơ hộ dân của các ấp đã chọn.'
+        : `${availableRoads.length} tuyến đường/hẻm có trong hồ sơ hộ dân của các địa bàn đã chọn.`;
 
   return (
     <div id="subadmin-delegation-tab" className="space-y-5">
@@ -400,16 +460,22 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
         title={isAdmin ? 'Quản lý và phân quyền cán bộ' : isSubAdmin ? 'Phân quyền địa bàn' : 'Phân quyền nghiệp vụ'}
         count={[currentUser.position, currentUser.fullName].filter(Boolean).join(' · ') || undefined}
         actions={
-          <button type="button" id="btn-save-delegation" onClick={handleSaveDelegation} className="gis-btn-primary">
+          <button
+            type="button"
+            id="btn-save-delegation"
+            disabled={!selectedOfficer || saving}
+            onClick={handleSaveDelegation}
+            className="gis-btn-primary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]"
+          >
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            Lưu cấu hình phân quyền
+            {saving ? 'Đang lưu...' : 'Lưu cấu hình phân quyền'}
           </button>
         }
       />
       {loadError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-800 bg-rose-950/60 px-3 py-2 text-sm text-rose-100"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 px-3 py-2 text-sm text-rose-900 dark:text-rose-100"
         >
           <span>{loadError}</span>
           <button
@@ -418,10 +484,18 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
               setLoadError('');
               setReloadKey(key => key + 1);
             }}
-            className="rounded-md border border-rose-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-900"
+            className="gis-btn-secondary min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] px-2.5 py-1 text-xs font-semibold"
           >
             Thử lại
           </button>
+        </div>
+      )}
+      {saveError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 px-3 py-2 text-sm text-rose-900 dark:text-rose-100"
+        >
+          {saveError}
         </div>
       )}
 
@@ -430,7 +504,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
         {/* Left: Officer Selector */}
         <div className="lg:col-span-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="gis-admin-list-heading text-sm font-semibold text-slate-300 tabular-nums">
+            <h3 className="gis-admin-list-heading text-sm font-semibold text-[var(--gis-text,#172c35)] tabular-nums">
               Cán bộ cấp dưới thuộc thẩm quyền ({subordinates.length})
             </h3>
           </div>
@@ -438,12 +512,14 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
           {/* Filter by role for Admin & Super Admin */}
           {(isAdmin || isSuperAdmin) && (
             <div className="space-y-2">
-              <div className="flex items-center gap-1.5 p-1 bg-slate-900 rounded-xl border border-slate-800 text-xs">
+              <div className="flex items-center gap-1.5 p-1 bg-[var(--gis-surface,#ffffff)] rounded-xl border border-[var(--gis-border,#dce3e6)] text-xs">
                 <button
                   type="button"
                   onClick={() => setRoleFilter('all')}
-                  className={`flex-1 min-h-[36px] py-1.5 px-2 rounded-lg font-bold transition-colors text-[13px] tabular-nums ${
-                    roleFilter === 'all' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                  className={`flex-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] py-1.5 px-2 rounded-lg font-semibold transition-colors text-[13px] tabular-nums cursor-pointer ${
+                    roleFilter === 'all'
+                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
+                      : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)]'
                   }`}
                 >
                   Tất cả ({subordinates.length})
@@ -451,8 +527,10 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                 <button
                   type="button"
                   onClick={() => setRoleFilter('sub-admin')}
-                  className={`flex-1 min-h-[36px] py-1.5 px-2 rounded-lg font-bold transition-colors text-[13px] tabular-nums ${
-                    roleFilter === 'sub-admin' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                  className={`flex-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] py-1.5 px-2 rounded-lg font-semibold transition-colors text-[13px] tabular-nums cursor-pointer ${
+                    roleFilter === 'sub-admin'
+                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
+                      : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)]'
                   }`}
                 >
                   QL Ấp ({subAdminCount})
@@ -460,8 +538,10 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                 <button
                   type="button"
                   onClick={() => setRoleFilter('officer')}
-                  className={`flex-1 min-h-[36px] py-1.5 px-2 rounded-lg font-bold transition-colors text-[13px] tabular-nums ${
-                    roleFilter === 'officer' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                  className={`flex-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] py-1.5 px-2 rounded-lg font-semibold transition-colors text-[13px] tabular-nums cursor-pointer ${
+                    roleFilter === 'officer'
+                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
+                      : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)]'
                   }`}
                 >
                   CA Viên ({officerCount})
@@ -469,16 +549,16 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
               </div>
 
               {/* Filter by Hamlet: one select instead of ~50 small text buttons. */}
-              <label className="flex flex-col gap-1 text-xs text-slate-400">
+              <label className="flex flex-col gap-1 text-xs font-medium text-[var(--gis-muted,#526170)]">
                 <span>Lọc theo ấp</span>
                 <select
                   value={hamletDelegationFilter}
                   onChange={e => setHamletDelegationFilter(e.target.value)}
-                  className="min-h-[40px] rounded-lg border border-slate-500 bg-slate-900 px-2.5 text-sm text-slate-100"
+                  className="min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg border border-[var(--gis-control-border,#84939c)] bg-[var(--gis-surface,#ffffff)] px-2.5 text-sm [@media(pointer:coarse)]:text-base text-[var(--gis-text,#172c35)]"
                 >
                   {[
                     { id: 'all', label: 'Tất cả ấp' },
-                    ...Array.from(new Set(areas.map(a => a.hamletName).filter(Boolean))).map(name => ({ id: name, label: name })),
+                    ...Array.from(new Set(scopedAreas.map(a => a.hamletName).filter(Boolean))).map(name => ({ id: name, label: name })),
                   ].map(h => (
                     <option key={h.id} value={h.id}>
                       {h.label}
@@ -490,7 +570,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
           )}
 
           {displayedSubordinates.length === 0 ? (
-            <div className="p-6 text-center rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-400">
+            <div className="p-6 text-center rounded-xl bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)]">
               Không có cán bộ nào phù hợp với bộ lọc.
             </div>
           ) : (
@@ -502,31 +582,32 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                   <button
                     key={off.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectOfficer(off)}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-colors flex items-start justify-between cursor-pointer ${
+                    className={`w-full min-h-[44px] text-left p-3.5 rounded-xl border transition-colors flex items-start justify-between cursor-pointer ${
                       isSelected
-                        ? 'bg-slate-800 border-emerald-500 text-white'
-                        : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800 hover:border-slate-700'
+                        ? 'bg-[var(--gis-selected,#e8f1ec)] border-[var(--gis-primary,#1c4e3a)] dark:border-[var(--gis-accent-text,#a7dfbd)] text-[var(--gis-text,#172c35)]'
+                        : 'bg-[var(--gis-surface,#ffffff)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)]'
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-sm">
+                        <span className="font-bold text-sm text-[var(--gis-text,#172c35)]">
                           {off.rank} {off.fullName}
                         </span>
                         <span
-                          className={`text-[12px] px-1.5 py-0.5 rounded font-bold ${
+                          className={`text-xs px-1.5 py-0.5 rounded font-semibold border ${
                             isSubAdminRole
-                              ? 'bg-blue-900/80 text-blue-200 border border-blue-700'
-                              : 'bg-emerald-900/80 text-emerald-200 border border-emerald-700'
+                              ? 'bg-sky-50 dark:bg-sky-950/70 text-sky-900 dark:text-sky-200 border-sky-200 dark:border-sky-800'
+                              : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
                           }`}
                         >
                           {isSubAdminRole ? 'Cán bộ QL ấp' : 'Công an viên'}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400 mt-0.5">{off.position}</div>
+                      <div className="text-xs text-[var(--gis-muted,#526170)] mt-0.5">{off.position}</div>
                       {/* Only the facts the profile has: no empty "Số hiệu:" or bare separators. */}
-                      <div className="text-xs text-slate-400 mt-1">
+                      <div className="text-xs text-[var(--gis-muted,#526170)] mt-1">
                         {[
                           off.badgeNumber && `Số hiệu ${off.badgeNumber}`,
                           off.assignedWard,
@@ -542,7 +623,10 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                       {off.assignedStreets && off.assignedStreets.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1">
                           {off.assignedStreets.map((st, i) => (
-                            <span key={i} className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-[12px] text-slate-300">
+                            <span
+                              key={i}
+                              className="px-1.5 py-0.5 rounded bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-text,#172c35)]"
+                            >
                               {st}
                             </span>
                           ))}
@@ -559,26 +643,29 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
         {/* Right: Permission Checklist & Road Assignment */}
         <div className="lg:col-span-8">
           {selectedOfficer ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
+            <div className="bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] rounded-xl p-4 sm:p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[var(--gis-border,#dce3e6)] gap-3">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[12px] text-emerald-400 font-bold">Đang thiết lập thẩm quyền cho</span>
+                    <span className="text-xs text-[var(--gis-accent-text,#1c4e3a)] font-semibold">Đang thiết lập thẩm quyền cho</span>
                     <span
-                      className={`text-[12px] px-2 py-0.5 rounded font-bold ${
+                      className={`text-xs px-2 py-0.5 rounded font-semibold border ${
                         selectedOfficer.role === 'sub-admin'
-                          ? 'bg-blue-900/80 text-blue-200 border border-blue-700'
-                          : 'bg-emerald-900/80 text-emerald-200 border border-emerald-700'
+                          ? 'bg-sky-50 dark:bg-sky-950/70 text-sky-900 dark:text-sky-200 border-sky-200 dark:border-sky-800'
+                          : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800'
                       }`}
                     >
                       {selectedOfficer.role === 'sub-admin' ? 'Cán bộ quản lý ấp (sub-admin)' : 'Công an viên (officer)'}
                     </span>
                   </div>
-                  <h2 className="text-lg font-bold text-white flex items-center gap-2 mt-1 flex-wrap">
-                    <Award className="w-5 h-5 text-amber-400" />
+                  <h2 className="text-lg font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2 mt-1 flex-wrap">
+                    <Award aria-hidden="true" className="w-5 h-5 text-amber-600 dark:text-amber-300" />
                     {selectedOfficer.rank} {selectedOfficer.fullName}
                     {selectedOfficer.badgeNumber && (
-                      <span data-id className="text-xs px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-300 font-mono">
+                      <span
+                        data-id
+                        className="text-xs px-2 py-0.5 rounded bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] tabular-nums"
+                      >
                         Số hiệu {selectedOfficer.badgeNumber}
                       </span>
                     )}
@@ -586,61 +673,55 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                 </div>
 
                 {selectedOfficer.unit && (
-                  <div className="text-xs text-slate-400">
-                    Đơn vị: <strong className="text-slate-200">{selectedOfficer.unit}</strong>
+                  <div className="text-xs text-[var(--gis-muted,#526170)]">
+                    Đơn vị: <strong className="text-[var(--gis-text,#172c35)]">{selectedOfficer.unit}</strong>
                   </div>
                 )}
               </div>
 
               {/* Assignment of Hamlets (Địa bàn Ấp/Khu phố) */}
-              <div className="space-y-2 p-4 rounded-xl bg-slate-950 border border-slate-800">
-                <label className="block text-xs font-bold text-emerald-400 flex items-center gap-2">
-                  <Building2 className="w-4 h-4" />
+              <div className="space-y-2 p-4 rounded-xl bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)]">
+                <p className="m-0 text-sm font-semibold text-[var(--gis-accent-text,#1c4e3a)] flex items-center gap-2">
+                  <Building2 aria-hidden="true" className="w-4 h-4 shrink-0" />
                   {selectedOfficer.role === 'sub-admin'
                     ? 'Phân bổ địa bàn ấp / khu phố quản lý toàn diện:'
                     : 'Phân bổ ấp / khu phố trực thuộc thực nhiệm:'}
-                </label>
-                <p className="text-[12px] text-slate-400">
+                </p>
+                <p className="text-xs text-[var(--gis-muted,#526170)] m-0">
                   {selectedOfficer.role === 'sub-admin'
                     ? 'Chỉ định các ấp do cán bộ này trực tiếp quản lý dân cư và giám sát công an viên:'
                     : 'Chỉ định ấp mà công an viên này thực hiện tuần tra kiểm soát:'}
                 </p>
                 <AssignmentChecklist
                   label="Area assignments"
-                  options={areas
-                    .filter(area => selectedCommuneId === null || area.communeId === selectedCommuneId)
-                    .map(area => ({ value: String(area.id), label: area.hamletName }))}
+                  options={filteredScopedAreas.map(area => ({ value: String(area.id), label: area.hamletName }))}
                   selected={selectedHamletIds.map(String)}
                   onChange={values => setSelectedHamletIds(values.map(Number))}
-                  emptyText="Chưa có ấp nào trong đơn vị đã chọn."
+                  emptyText={areasLoaded ? 'Chưa có ấp nào trong phạm vi quản lý.' : 'Đang tải danh sách ấp từ DB...'}
                 />
               </div>
 
               {/* Assignment of Streets and Alleys */}
-              <div className="space-y-2 p-4 rounded-xl bg-slate-950 border border-slate-800">
-                <label className="block text-xs font-bold text-amber-400 flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
+              <div className="space-y-2 p-4 rounded-xl bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)]">
+                <p className="m-0 text-sm font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                  <MapPin aria-hidden="true" className="w-4 h-4 shrink-0" />
                   {selectedOfficer.role === 'sub-admin'
                     ? 'Tuyến đường trọng điểm & mạng lưới hẻm thuộc ấp:'
                     : 'Tuyến đường, đoạn phố & tuyến hẻm phụ trách tuần tra trực tiếp:'}
-                </label>
-                <p className="text-[12px] text-slate-400">
+                </p>
+                <p className="text-xs text-[var(--gis-muted,#526170)] m-0">
                   Giao cụ thể các tuyến đường hoặc hẻm thuộc ấp để thực hiện tuần tra, giám sát an ninh trật tự:
                 </p>
                 <AssignmentChecklist
                   label="Road assignments from database"
-                  disabled={roadsLoading || roadsError}
+                  disabled={!roadsLoaded || roadsError}
                   options={roadOptions.map(name => ({ value: name, label: name }))}
                   selected={assignedRoads}
                   onChange={values => setAssignedStreetsInput(values.join(', '))}
                   emptyText="Chưa có tuyến đường/hẻm trong các ấp đã chọn."
                 />
-                <p className="text-xs text-slate-400 tabular-nums" role="status">
-                  {roadsLoading
-                    ? 'Đang tải tuyến đường từ DB...'
-                    : roadsError
-                      ? 'Không thể tải tuyến đường. Phân công hiện tại được giữ nguyên.'
-                      : `${availableRoads.length} tuyến đường/hẻm có trong hồ sơ hộ dân của các địa bàn đã chọn.`}
+                <p className="text-xs text-[var(--gis-muted,#526170)] tabular-nums m-0" role="status">
+                  {roadStatusMessage}
                 </p>
               </div>
 
@@ -649,16 +730,16 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
               {/* Toggles for Feature permissions */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <h3 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                    <Sliders className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-semibold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+                    <Sliders aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)]" />
                     Bảng phân quyền tính năng nghiệp vụ
                   </h3>
-                  <span className="text-[12px] text-slate-400">Bật để cấp quyền, Tắt để khóa tính năng</span>
+                  <span className="text-xs text-[var(--gis-muted,#526170)]">Bật để cấp quyền, Tắt để khóa tính năng</span>
                 </div>
                 {selectedOfficer?.permissionGroupName && (
-                  <p className="text-[12px] text-slate-400">
-                    Nhóm quyền: <span className="font-semibold text-slate-200">{selectedOfficer.permissionGroupName}</span> (Super Admin đặt
-                    phạm vi được phép; quyền cụ thể do bạn chọn)
+                  <p className="text-xs text-[var(--gis-muted,#526170)]">
+                    Nhóm quyền: <span className="font-semibold text-[var(--gis-text,#172c35)]">{selectedOfficer.permissionGroupName}</span>{' '}
+                    (Super Admin đặt phạm vi được phép; quyền cụ thể do bạn chọn)
                   </p>
                 )}
                 {selectedOfficer && selectedGroup && (
@@ -671,7 +752,7 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                       setPermissions(next);
                       onShowToast('Đã điền quyền mặc định của nhóm. Bấm "Xác nhận & cập nhật quyền hạn" để lưu.');
                     }}
-                    className="py-2 px-3 rounded-lg border border-emerald-600/70 text-emerald-300 hover:bg-slate-800 text-xs font-semibold transition-colors cursor-pointer"
+                    className="gis-btn-secondary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                   >
                     Áp dụng mặc định của nhóm
                   </button>
@@ -698,30 +779,36 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                           }
                         }}
                         onClick={() => handleTogglePermission(item.key)}
-                        className={`p-3.5 rounded-xl border transition-colors flex items-start justify-between gap-3 ${
+                        className={`min-h-[44px] p-3.5 rounded-xl border transition-colors flex items-start justify-between gap-3 ${
                           locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-                        } ${isGranted ? 'bg-slate-800 border-emerald-600/70' : 'bg-slate-950 border-slate-800'}`}
+                        } ${
+                          isGranted
+                            ? 'bg-[var(--gis-selected,#e8f1ec)] border-[var(--gis-primary,#1c4e3a)] dark:border-[var(--gis-accent-text,#a7dfbd)]'
+                            : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] hover:border-[var(--gis-control-border,#84939c)]'
+                        }`}
                       >
-                        <div className="flex items-start gap-3">
-                          <div className="p-2 mt-0.5 text-slate-300">
-                            <IconComp className="w-4 h-4" />
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <div className="mt-0.5 text-[var(--gis-muted,#526170)] shrink-0">
+                            <IconComp aria-hidden="true" className="w-4 h-4" />
                           </div>
-                          <div>
-                            <div className="text-xs font-bold text-white">{item.title}</div>
-                            <div className="text-[12px] text-slate-400 mt-0.5 leading-relaxed">{item.desc}</div>
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-[var(--gis-text,#172c35)] leading-snug">{item.title}</div>
+                            <div className="text-xs text-[var(--gis-muted,#526170)] mt-0.5 leading-relaxed">{item.desc}</div>
                             {locked && (
-                              <div className="text-[12px] text-amber-300 mt-1 flex items-center gap-1">
-                                <Lock className="w-3 h-3" aria-hidden="true" />
-                                {locked}
+                              <div className="text-xs text-amber-800 dark:text-amber-300 mt-1 flex items-center gap-1">
+                                <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                                <span>{locked}</span>
                               </div>
                             )}
                           </div>
                         </div>
 
-                        <div className="shrink-0 mt-1">
+                        <div className="shrink-0 mt-0.5">
                           <div
                             className={`w-5 h-5 rounded-md flex items-center justify-center border transition-colors ${
-                              isGranted ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-700 bg-slate-900'
+                              isGranted
+                                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
+                                : 'border-[var(--gis-control-border,#84939c)] bg-[var(--gis-surface,#ffffff)]'
                             }`}
                           >
                             <Check className={`w-3.5 h-3.5 ${isGranted ? 'visible' : 'invisible'}`} aria-hidden="true" />
@@ -733,18 +820,19 @@ export const SubAdminDelegationTab: React.FC<SubAdminDelegationTabProps> = ({ cu
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-800 flex justify-end">
+              <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:static z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[var(--gis-surface,#ffffff)] border-t border-[var(--gis-border,#dce3e6)] flex justify-end">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={handleSaveDelegation}
-                  className="py-2.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="gis-btn-primary w-full sm:w-auto min-h-[44px] py-2.5 px-6 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
                 >
-                  Xác nhận & cập nhật quyền hạn
+                  {saving ? 'Đang lưu...' : 'Xác nhận & cập nhật quyền hạn'}
                 </button>
               </div>
             </div>
           ) : (
-            <div className="p-12 text-center rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-xs">
+            <div className="p-12 text-center rounded-xl bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-muted,#526170)] text-sm">
               Vui lòng chọn một cán bộ ở danh sách bên trái để phân quyền.
             </div>
           )}

@@ -19,30 +19,6 @@ textarea {
     sans-serif !important;
 }
 
-/* Header typography and alignment isolation from Bootstrap */
-header h1,
-header h2,
-header h3 {
-  font-size: inherit !important;
-  font-weight: inherit !important;
-  line-height: inherit !important;
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-header a {
-  text-decoration: none !important;
-}
-
-header a:hover {
-  text-decoration: none !important;
-}
-
-header button,
-header a {
-  white-space: nowrap !important;
-}
-
 /* Smooth transition for theme switching */
 html.dark {
   color-scheme: dark;
@@ -269,31 +245,12 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
     display: block;
   }
 }
-.gis-records > div {
-  border-radius: 6px;
-}
-.gis-records input {
-  min-height: 44px;
-  font-size: 14px;
-}
-.gis-records table th {
-  padding-top: 14px;
-  padding-bottom: 14px;
-  white-space: nowrap;
-}
-.gis-records table td {
-  padding-top: 14px;
-  padding-bottom: 14px;
-}
 .gis-pagination {
   flex-wrap: wrap;
 }
 @media (max-width: 767px) {
   .gis-header {
     gap: 6px;
-  }
-  .gis-records button {
-    min-height: 44px;
   }
   .gis-pagination button {
     min-height: 40px;
@@ -312,10 +269,10 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
   }
 }
 
-:where(.gis-household-dialog, .gis-hh-panel) :is(input, select, textarea) {
+:where(.gis-hh-panel) :is(input, select, textarea) {
   font-size: 14px;
 }
-:where(.gis-household-dialog, .gis-hh-panel) button {
+:where(.gis-hh-panel) button {
   min-height: 40px;
 }
 .gis-record-sections {
@@ -758,90 +715,12 @@ html.dark .gis-hh-panel {
   flex-shrink: 0;
 }
 
-/* Map panel: desktop 440 px and tablet 380 px on the right, under the app header; the map stays clickable. */
-.gis-household-dialog.gis-household-drawer {
-  top: 56px;
-  justify-content: flex-end;
-  align-items: stretch;
-  padding: 0;
-  background: transparent;
-  pointer-events: none;
-  backdrop-filter: none; /* taste-skill-ignore: tắt blur cho drawer */
-}
-:fullscreen .gis-household-dialog.gis-household-drawer {
-  top: 0;
-}
-.gis-household-drawer > * {
-  pointer-events: auto;
-}
-/* Unsaved edit or saving: the panel is modal again so a click on the map cannot drop the edit. */
-.gis-household-dialog.gis-household-drawer.is-locked {
-  background: rgb(15 23 42 / 18%);
-  pointer-events: auto;
-}
-.gis-household-drawer > .gis-hh-panel {
-  width: min(440px, 100%);
-  max-height: none;
-  margin: 0;
-  border-width: 0 0 0 1px;
-  border-radius: 0;
-  box-shadow: -6px 0 18px rgb(15 23 42 / 16%);
-}
-.gis-household-drawer.is-collapsed > .gis-hh-panel {
-  align-self: flex-start;
-  margin: 10px;
-  border-width: 1px;
-  border-radius: 8px;
-  box-shadow: 0 6px 18px rgb(15 23 42 / 18%);
-}
-.gis-household-drawer.is-collapsed .gis-hh-head {
-  border-bottom: 0;
-}
 @media (min-width: 768px) and (max-width: 1279px) {
-  .gis-household-drawer > .gis-hh-panel {
-    width: min(380px, 100%);
-  }
   .gis-hh-facts {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Phone: bottom sheet over the lower part of the screen; collapsing leaves only the title bar. */
 @media (max-width: 767px) {
-  .gis-household-dialog.gis-household-drawer {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .gis-household-drawer > .gis-hh-panel {
-    width: 100%;
-    height: 62dvh;
-    max-height: 62dvh;
-    border-width: 1px 0 0;
-    border-radius: 14px 14px 0 0;
-    padding-bottom: env(safe-area-inset-bottom);
-    box-shadow: 0 -6px 18px rgb(15 23 42 / 18%);
-  }
-  .gis-household-drawer.is-collapsed > .gis-hh-panel {
-    align-self: flex-end;
-    height: auto;
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 14px 14px 0 0;
-  }
-  .gis-household-drawer .gis-hh-head {
-    position: relative;
-    padding-top: 16px;
-  }
-  .gis-household-drawer .gis-hh-head::before {
-    content: '';
-    position: absolute;
-    top: 6px;
-    left: 50%;
-    width: 36px;
-    height: 4px;
-    margin-left: -18px;
-    border-radius: 2px;
-    background: var(--gis-border, #cbd2d9);
-  }
   /* Every action stays visible: two equal columns, labels may wrap. */
   .gis-hh-toolbar {
     display: grid;
@@ -975,25 +854,11 @@ html.dark :is(#__page-root, .gis-login) {
 #__page-root .gis-sidebar nav > button {
   font-size: 14px;
 }
-:where(
-    #__page-root .gis-records,
-    #__page-root [role='dialog'],
-    .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog),
-    .ui-drawer-scrim .ui-drawer
-  )
-  .text-xs {
+:where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer) .text-xs {
   font-size: 14px;
 }
 #__page-root .gis-header :is(.gis-clock-date, .gis-header-scope, .gis-header-badge) {
   font-size: 12px;
-}
-#__page-root .gis-records table {
-  font-size: 14px;
-  line-height: 1.5;
-}
-#__page-root .gis-records table :is(th, td) {
-  padding-top: 10px;
-  padding-bottom: 10px;
 }
 :where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer) label {
   font-size: 14px;
@@ -1096,7 +961,7 @@ html.dark :is(#__page-root, .gis-login) {
 #__page-root .gis-header-search input:not(:placeholder-shown) {
   padding-inline-end: 72px;
 }
-#__page-root :is(.gis-header, .gis-records) input::placeholder {
+#__page-root .gis-header input::placeholder {
   color: var(--gis-muted);
   opacity: 1;
 }
@@ -1181,9 +1046,6 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
 #__page-root .gis-mobile-drawer {
   box-shadow: 0 2px 8px rgb(15 23 42 / 16%); /* taste-skill-ignore: drawer mobile là overlay thật */
 }
-#__page-root .gis-overview-heading {
-  border-inline-start: 4px solid var(--gis-primary);
-}
 #__page-root .gis-overview h2 {
   font-size: 24px;
   line-height: 1.35;
@@ -1200,7 +1062,7 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
   color: var(--gis-muted) !important;
   opacity: 1;
 }
-#__page-root :is(#logs-title, #household-title, #area-title, #document-title, #settings-title, #map-title) {
+#__page-root #map-title {
   font-size: clamp(20px, 1.6vw, 24px);
   line-height: 1.35;
   font-weight: 700;
@@ -1284,17 +1146,17 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab, #superadmin-access-guard) h2 {
+#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) h2 {
   font-size: 18px;
   line-height: 1.4;
   font-weight: 600;
-  color: #edf3f7;
+  color: var(--gis-text);
 }
 #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(h3, h4) {
   font-size: 14px;
   line-height: 1.5;
   font-weight: 600;
-  color: #edf3f7;
+  color: var(--gis-text);
 }
 #__page-root #subadmin-delegation-tab .gis-admin-list-heading {
   color: var(--gis-text);
@@ -1302,14 +1164,11 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
 #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) button {
   box-shadow: none !important;
 }
-#__page-root #superadmin-hub-tab [class~='text-[12px]'] {
-  color: #b0c0cb;
-}
-#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) .gis-admin-title,
 #__page-root #superadmin-access-guard h2 {
   font-size: 24px;
   line-height: 1.35;
   font-weight: 700;
+  color: #edf3f7;
 }
 /*
  * Admin tabs (Trung tâm Quản trị, Phân quyền CB & CAV) are authored with dark slate utilities.
@@ -1428,13 +1287,6 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 #__page-root .gis-check-row input {
   margin: 0;
 }
-/* Title of a page section that holds several panels (e.g. "Cơ cấu nhân khẩu"). */
-#__page-root .gis-section-title {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.35;
-  font-weight: 700;
-}
 /* Title of one item inside a list card (a document, a record): one step above body text. */
 #__page-root .gis-item-title {
   margin: 0;
@@ -1498,8 +1350,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 #__page-root .gis-overview button {
   min-height: 40px;
 }
-#__page-root .gis-records :is(input, select, textarea),
-:is(.gis-household-dialog, .gis-household-create-dialog, .gis-hh-panel) :is(input, select, textarea) {
+:is(.gis-household-create-dialog, .gis-hh-panel) :is(input, select, textarea) {
   border-color: var(--gis-control-border);
 }
 @container gis-workspace (min-width: 640px) {
@@ -1594,24 +1445,24 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
     height: 52dvh;
     min-height: 260px;
   }
-  :is(.gis-household-dialog, .gis-household-create-dialog) {
+  .gis-household-create-dialog {
     overscroll-behavior: contain;
     padding-top: max(8px, env(safe-area-inset-top));
     padding-bottom: max(8px, env(safe-area-inset-bottom));
     padding-left: max(8px, env(safe-area-inset-left));
     padding-right: max(8px, env(safe-area-inset-right));
   }
-  :is(.gis-household-dialog, .gis-household-create-dialog) > div {
+  .gis-household-create-dialog > div {
     min-width: 0;
     max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
     overflow-wrap: anywhere;
   }
-  :is(.gis-household-dialog, .gis-household-create-dialog) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  .gis-household-create-dialog :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
     font-size: 16px;
     min-height: 44px;
     min-width: 0;
   }
-  :is(.gis-household-dialog, .gis-household-create-dialog) button {
+  .gis-household-create-dialog button {
     min-height: 44px;
     touch-action: manipulation;
   }
