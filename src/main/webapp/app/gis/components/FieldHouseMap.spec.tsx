@@ -155,6 +155,20 @@ beforeEach(() => {
       disconnect() {}
     },
   );
+  // Default tests assume desktop (>= 1280px); compact/mobile tests explicitly override matchMedia.
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
   vi.mocked(axios.get).mockImplementation(url =>
     Promise.resolve({
       data: String(url).endsWith('/access')
@@ -979,5 +993,156 @@ describe('officer location and route to a building', () => {
     selectHouse();
     await screen.findByRole('button', { name: 'Zoom tới khối nhà' });
     expect(screen.queryByRole('button', { name: 'Đi tới khối nhà' })).toBeNull();
+  });
+});
+
+describe('compact toolbar and collapsed three banner', () => {
+  const stubViewportMatchMedia = (width: number, coarse = false) => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => {
+        const maxWidthMatch = query.match(/max-width:\s*([\d.]+)px/);
+        const minWidthMatch = query.match(/min-width:\s*([\d.]+)px/);
+        let matches = false;
+        if (maxWidthMatch) matches = width <= Number(maxWidthMatch[1]);
+        else if (minWidthMatch) matches = width >= Number(minWidthMatch[1]);
+        else if (query.includes('pointer: coarse')) matches = coarse;
+        return {
+          matches,
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        };
+      }),
+    );
+  };
+
+  it('groups secondary toolbar actions behind "Công cụ" menu on compact widths while keeping 2D/3D, locate, draw and layers directly accessible', async () => {
+    stubViewportMatchMedia(820, true);
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const onToggleFullscreen = vi.fn();
+    render(
+      <FieldHouseMap
+        households={[household]}
+        canAdd
+        canLink
+        navigation
+        onAdd={vi.fn()}
+        onSelect={vi.fn()}
+        onToggleFullscreen={onToggleFullscreen}
+      />,
+    );
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    await screen.findByText('1 công trình');
+
+    // Online vector basemap must NEVER be fetched automatically on mount.
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Direct offline-safe actions on compact toolbar (< 1280px).
+    const toggle2d3d = screen.getByRole('button', { name: '2D/3D' });
+    expect(toggle2d3d).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Vị trí của tôi' })).toBeDefined();
+    expect(screen.getByRole('button', { name: '+ Vẽ nhà' })).toBeDefined();
+    const layersBtn = screen.getByRole('button', { name: 'Layer & bộ lọc' });
+    expect(layersBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('Layer & bộ lọc').closest('details')?.open).toBe(false);
+
+    // Toggle 2D/3D works directly.
+    fireEvent.click(toggle2d3d);
+    expect(mocks.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ pitch: 0, bearing: 0 }));
+
+    // Secondary actions live inside the "Công cụ" ActionMenu, not directly on the toolbar.
+    expect(screen.queryByRole('button', { name: 'Chụp ảnh PNG' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tắt hiệu ứng Three.js' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Toàn màn hình' })).toBeNull();
+
+    const toolsTrigger = screen.getByRole('button', { name: 'Công cụ' });
+    expect(toolsTrigger.getAttribute('aria-haspopup')).toBe('menu');
+    fireEvent.click(toolsTrigger);
+
+    expect(screen.getByRole('menuitem', { name: 'Chụp ảnh PNG' })).toBeDefined();
+    expect(screen.getByRole('menuitem', { name: 'Tắt hiệu ứng Three.js' })).toBeDefined();
+    const fullscreenItem = screen.getByRole('menuitem', { name: 'Toàn màn hình' });
+    fireEvent.click(fullscreenItem);
+    expect(onToggleFullscreen).toHaveBeenCalledTimes(1);
+
+    // Toggling Three.js through the menu calls the real handler.
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    fireEvent.click(toolsTrigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Tắt hiệu ứng Three.js' }));
+    await waitFor(() => expect(mocks.effectsDispose).toHaveBeenCalled());
+    fireEvent.click(toolsTrigger);
+    expect(screen.getByRole('menuitem', { name: 'Hiệu ứng Three.js' })).toBeDefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('keeps commune-level hamlet scope selector accessible when three-banner is collapsed', async () => {
+    const hamlets = {
+      type: 'FeatureCollection',
+      features: [
+        { ...house, properties: { hamletId: 10, name: 'Ấp Trung Chánh 2' } },
+        { ...house, properties: { hamletId: 11, name: 'Ấp Bắc Lân' } },
+      ],
+    };
+    vi.mocked(axios.get).mockImplementation(url =>
+      Promise.resolve({
+        data: String(url).endsWith('/boundaries')
+          ? hamlets
+          : String(url).endsWith('/access')
+            ? { global: true, territories: [] }
+            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+      }),
+    );
+
+    for (const width of [1440, 820, 390]) {
+      stubViewportMatchMedia(width, width < 1024);
+      const { container } = render(<FieldHouseMap households={[]} canAdd canLink communeOverview onAdd={vi.fn()} onSelect={vi.fn()} />);
+      act(() => {
+        mocks.handlers.get('load')?.();
+      });
+      await screen.findByText('1 công trình');
+
+      expect(container.querySelector('.field-three-banner')).toBeNull();
+      const scopeSelect = screen.getByLabelText('Phạm vi ấp áp dụng Three.js') as HTMLSelectElement;
+      expect(scopeSelect.value).toBe('10');
+      fireEvent.change(scopeSelect, { target: { value: '11' } });
+      expect(scopeSelect.value).toBe('11');
+      fireEvent.change(scopeSelect, { target: { value: 'ALL' } });
+      expect(scopeSelect.value).toBe('ALL');
+      cleanup();
+    }
+  });
+
+  it('opens "Layer & bộ lọc" as a ResponsiveDialog sheet on phone widths without auto-fetching online basemap', async () => {
+    stubViewportMatchMedia(390, true);
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    render(<FieldHouseMap households={[]} canAdd canLink onAdd={vi.fn()} onSelect={vi.fn()} />);
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    await screen.findByText('1 công trình');
+
+    const layersBtn = screen.getByRole('button', { name: 'Layer & bộ lọc' });
+    expect(layersBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('dialog', { name: 'Layer & bộ lọc' })).toBeNull();
+
+    fireEvent.click(layersBtn);
+    const dialog = screen.getByRole('dialog', { name: 'Layer & bộ lọc' });
+    expect(dialog.className).toContain('ui-dialog');
+    expect(screen.getByRole('checkbox', { name: 'Ảnh vệ tinh' })).toBeDefined();
+    expect(screen.getByRole('checkbox', { name: 'Bản đồ đường phố (trên vệ tinh)' })).toBeDefined();
+    expect(screen.getByRole('checkbox', { name: 'Đường phố nền tối (cần Internet)' })).toBeDefined();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Layer & bộ lọc' })).toBeNull();
   });
 });

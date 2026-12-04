@@ -169,6 +169,18 @@ export default function RosterMapPane({
   const [unlinkId, setUnlinkId] = useState('');
   const [confirmMove, setConfirmMove] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [narrowToolbar, setNarrowToolbar] = useState(() =>
+    typeof window !== 'undefined' ? Boolean(window.matchMedia?.('(max-width: 639.98px)')?.matches) : false,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia?.('(max-width: 639.98px)');
+    if (!mql) return undefined;
+    setNarrowToolbar(Boolean(mql.matches));
+    if (!mql.addEventListener) return undefined;
+    const onChange = (event: MediaQueryListEvent) => setNarrowToolbar(event.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
   const [drawing, setDrawing] = useState(false);
   const [draft, setDraft] = useState<[number, number][]>([]);
   const [draftName, setDraftName] = useState('');
@@ -783,7 +795,12 @@ export default function RosterMapPane({
                 </li>
               </ul>
             </div>
-            <div className="roster-map-tools" role="toolbar" aria-label="Công cụ bản đồ" aria-orientation="vertical">
+            <div
+              className="roster-map-tools"
+              role="toolbar"
+              aria-label="Công cụ bản đồ"
+              aria-orientation={narrowToolbar ? 'horizontal' : 'vertical'}
+            >
               <button
                 type="button"
                 aria-pressed={tilted}

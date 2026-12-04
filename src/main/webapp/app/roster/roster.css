@@ -1275,14 +1275,33 @@ html.dark .jh-card:has(.roster-page) {
   background: var(--roster-selected);
   color: var(--roster-accent);
 }
-@media (max-width: 1023px), (pointer: coarse) {
+@media (max-width: 1023.98px), (pointer: coarse) {
   .roster-page .roster-map-tools button {
-    width: 40px;
-    min-height: 40px;
-    height: 40px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 639.98px) {
+  /* Move tools to top-left horizontal bar so they never collide with MapLibre's top-right NavigationControl. */
+  .roster-map-tools {
+    top: 8px;
+    left: 8px;
+    right: auto;
+    flex-direction: row;
+  }
+  .roster-page .roster-map-tools button + button {
+    border-top: 0;
+    border-left: 1px solid var(--roster-border);
+  }
+  /* Legend rail anchors below the top-left tools bar to avoid overlap. */
+  .roster-map-legend-rail {
+    top: 60px;
+    bottom: 10px;
+    left: 8px;
+    justify-content: flex-end;
+  }
   /* Narrow screens keep only the colour dots and counts; the toggle opens the labels. */
   .roster-map-legend-rail:not(.is-open) .roster-map-legend-label {
     display: none;
@@ -1292,8 +1311,8 @@ html.dark .jh-card:has(.roster-page) {
     align-items: center;
     justify-content: center;
     align-self: flex-start;
-    min-height: 36px;
-    width: 36px;
+    min-height: 44px;
+    width: 44px;
     margin-bottom: 4px;
     padding: 0;
     pointer-events: auto;

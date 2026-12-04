@@ -32,3 +32,11 @@ it('uses the shared page heading with the hamlet and household count', () => {
   const heading = screen.getByRole('heading', { level: 2, name: 'Khu vực & tuyến' });
   expect(heading.closest('.ui-page-header')?.textContent).toContain('2 hộ & cơ sở');
 });
+
+it('omits dangling em-dash when optional household metadata is absent', () => {
+  const withoutPhone = household('1', 2);
+  const withPhone = { ...household('2', 3), ownerPhone: '0901234567' } as HouseholdFacility;
+  render(<AreasTab households={[withoutPhone, withPhone]} onSelectHousehold={vi.fn()} />);
+  expect(screen.queryByText('—')).toBeNull();
+  expect(screen.getByText('0901234567')).toBeDefined();
+});

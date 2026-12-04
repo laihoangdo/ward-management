@@ -113,3 +113,16 @@ it('does not paste the raw source address into alley labels', () => {
   expect(getHouseholdAlley(sourced('1', '62', { houseNumber: '5', streetName: 'Lê Quang Đạo' }))).toBe('Mặt tiền Lê Quang Đạo');
   expect(getHouseholdAlley(sourced('1', '62', { alley: ' Hẻm số 3 QL22 ' }))).toBe('Hẻm số 3 QL22');
 });
+
+it('keeps filter mode pills readable without fade clipping and omits empty phone call link', () => {
+  render(<AreaMapTab households={[sourced('1', '62')]} onSelectHousehold={vi.fn()} onRefresh={vi.fn()} />);
+  const modeGroup = screen.getByRole('group', { name: 'Chế độ lọc' });
+  expect(modeGroup.className).not.toContain('gis-scroll-fade-x');
+  const modeButtons = Array.from(modeGroup.querySelectorAll('button'));
+  expect(modeButtons.map(b => b.textContent)).toEqual(['Toàn bộ địa bàn', 'Lọc theo Tổ dân phố', 'Lọc theo Hẻm / Tuyến']);
+  modeButtons.forEach(button => {
+    expect(button.className).toContain('whitespace-nowrap');
+    expect(button.className).toContain('shrink-0');
+  });
+  expect(document.getElementById('btn-call-household-owner')).toBeNull();
+});

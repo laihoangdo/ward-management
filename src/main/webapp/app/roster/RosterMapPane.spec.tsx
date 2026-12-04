@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, cleanup, act, fireEvent } from '@testing-library/react';
@@ -381,5 +383,18 @@ describe('Roster map pane', () => {
       expect((screen.getByLabelText('Số tầng') as HTMLInputElement).value).toBe('20');
       expect(screen.getByText(/Chiều cao ước tính 70 m/)).toBeDefined();
     });
+  });
+
+  it('exposes the map tools toolbar cleanly and repositions it away from top-right NavigationControl on narrow viewports with >=44px touch targets', async () => {
+    vi.mocked(axios.get).mockResolvedValue(payload);
+    await loaded(<RosterMapPane selectedId={null} onSelect={vi.fn()} />);
+    const toolbar = screen.getByRole('toolbar', { name: 'Công cụ bản đồ' });
+    expect(toolbar.className).toContain('roster-map-tools');
+
+    const rosterCss = fs.readFileSync(path.resolve(__dirname, 'roster.css'), 'utf8');
+    expect(rosterCss).toMatch(/@media \(max-width: 639\.98px\)[\s\S]*?\.roster-map-tools[\s\S]*?left:\s*8px/);
+    expect(rosterCss).toMatch(
+      /@media \(max-width: 1023\.98px\), \(pointer: coarse\)[\s\S]*?\.roster-map-tools button[\s\S]*?min-height:\s*44px/,
+    );
   });
 });

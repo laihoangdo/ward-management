@@ -45,6 +45,7 @@ import { drawLabelImage, LABEL_IMAGE_PREFIX, LABEL_PIXEL_RATIO, LANDMARK_IMAGE_P
 import { useFieldNavigation } from '../navigation/useFieldNavigation';
 import { NavigationCard } from '../navigation/NavigationCard';
 import { searchPlaces } from '../navigation/placeSearch';
+import { ActionMenu, ActionMenuItem, ResponsiveDialog } from '../../shared/ui';
 
 interface Props {
   captureOfficer?: MapCaptureOfficer;
@@ -134,7 +135,22 @@ const boundsOfPoints = (points: number[][]) => {
   }
   return { minX, minY, maxX, maxY };
 };
-const COMPACT_MAP_QUERY = '(max-width: 1024px), (max-height: 640px) and (pointer: coarse)';
+const COMPACT_TOOLBAR_QUERY = '(max-width: 1279.98px)';
+const PHONE_SHEET_QUERY = '(max-width: 639.98px)';
+const COMPACT_MAP_QUERY = '(max-width: 1279.98px), (max-height: 640px) and (pointer: coarse)';
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => Boolean(window.matchMedia?.(query)?.matches));
+  useEffect(() => {
+    const mql = window.matchMedia?.(query);
+    if (!mql) return undefined;
+    setMatches(Boolean(mql.matches));
+    if (!mql.addEventListener) return undefined;
+    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, [query]);
+  return matches;
+}
 type FieldEffects = ReturnType<typeof import('../three/field-effects.js').attachFieldEffects>;
 function territoryPolygons(value: unknown): (GeoJSON.Polygon | GeoJSON.MultiPolygon)[] {
   if (!value || typeof value !== 'object') return [];
@@ -185,7 +201,11 @@ export default function FieldHouseMap({
   const framedMapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
   const nav = useFieldNavigation(mapRef, ready && navigation);
-  const [layersOpen, setLayersOpen] = useState(() => !window.matchMedia?.(COMPACT_MAP_QUERY).matches);
+  const compactToolbar = useMediaQuery(COMPACT_TOOLBAR_QUERY);
+  const phoneSheet = useMediaQuery(PHONE_SHEET_QUERY);
+  const [is3DPitch, setIs3DPitch] = useState(true);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(() => !window.matchMedia?.(COMPACT_MAP_QUERY)?.matches);
   useEffect(() => {
     const mql = window.matchMedia?.(COMPACT_MAP_QUERY);
     if (!mql?.addEventListener) return undefined;
@@ -1581,6 +1601,204 @@ export default function FieldHouseMap({
     }
   }, [routeTarget?.nonce]);
 
+  const handleToggleThree = () => {
+    const next = !threeEnabled;
+    setThreeEnabled(next);
+    if (next && activeTerritoryWithBounds.length > 0) {
+      frameBoundsList(activeTerritoryWithBounds);
+    }
+  };
+  const handleStartDraw = () => {
+    if ((containerRef.current?.clientWidth ?? 1000) <= 1024 || window.matchMedia?.(COMPACT_MAP_QUERY)?.matches) {
+      setLayersOpen(false);
+    }
+    setMode('draw');
+    setSelectedId('');
+    setDraft([]);
+    setError('');
+    setNotice('');
+    setIs3DPitch(false);
+    mapRef.current?.easeTo({ pitch: 0 });
+  };
+  const handleToggleArea = () => {
+    setDraft([]);
+    if (mode === 'area') {
+      setMode('select');
+      return;
+    }
+    if ((containerRef.current?.clientWidth ?? 1000) <= 1024 || window.matchMedia?.(COMPACT_MAP_QUERY)?.matches) {
+      setLayersOpen(false);
+    }
+    setMode('area');
+    setSelectedId('');
+    setError('');
+    setNotice('');
+  };
+  const handleStreetLevel = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    setIs3DPitch(true);
+    map.easeTo({
+      ...(selected ? { center: centerOf(selected) } : {}),
+      pitch: 75,
+      zoom: Math.max(map.getZoom(), 18.5),
+      duration: 600,
+    });
+  };
+  const handleRotate = (step: -45 | 45) => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.easeTo({
+      ...(selected ? { center: centerOf(selected) } : {}),
+      bearing: map.getBearing() + step,
+      duration: 450,
+    });
+  };
+  const handleResetView = () => {
+    setIs3DPitch(true);
+    mapRef.current?.easeTo({ bearing: 0, pitch: 55, duration: 600 });
+  };
+  const handleToggle2D3D = () => {
+    const next3D = !is3DPitch;
+    setIs3DPitch(next3D);
+    mapRef.current?.easeTo(next3D ? { pitch: 55 } : { pitch: 0, bearing: 0 });
+  };
+  const handleScopeChange = (val: string) => {
+    setScopeHamletId(val);
+    if (val === 'ALL') {
+      setIs3DPitch(false);
+      overview();
+    } else {
+      const target = realHamlets.find(f => String(f.properties?.hamletId) === val);
+      if (target) {
+        const shapes = territoryPolygons(target.geometry).map(geometry =>
+          boundsOfPoints(geometry.coordinates.flat(geometry.type === 'Polygon' ? 1 : 2) as number[][]),
+        );
+        frameBoundsList(shapes);
+      }
+    }
+  };
+  const compactToolItems: ActionMenuItem[] = [
+    { key: 'capture', label: 'Chụp ảnh PNG', disabled: !ready || busy || loading, onSelect: screenshot },
+    {
+      key: 'three',
+      label: threeEnabled ? 'Tắt hiệu ứng Three.js' : 'Hiệu ứng Three.js',
+      active: threeEnabled,
+      disabled: !ready || loading,
+      onSelect: handleToggleThree,
+    },
+    { key: 'fullscreen', label: isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình', onSelect: () => onToggleFullscreen?.() },
+    {
+      key: 'area',
+      label: 'Khoanh vùng',
+      active: mode === 'area',
+      disabled: !ready || loading || busy || (mode !== 'select' && mode !== 'area'),
+      onSelect: handleToggleArea,
+    },
+    {
+      key: 'overview',
+      label: 'Toàn cảnh',
+      disabled: !ready || loading || busy || mode !== 'select',
+      onSelect() {
+        setIs3DPitch(false);
+        overview();
+      },
+    },
+    { key: 'street', label: 'Tầm phố', disabled: !ready, onSelect: handleStreetLevel },
+    { key: 'rotate-left', label: 'Xoay trái 45°', disabled: !ready, onSelect: () => handleRotate(-45) },
+    { key: 'rotate-right', label: 'Xoay phải 45°', disabled: !ready, onSelect: () => handleRotate(45) },
+    { key: 'reset-view', label: 'Đặt lại góc nhìn', disabled: !ready, onSelect: handleResetView },
+    { key: 'guide', label: 'Hướng dẫn', onSelect: () => setGuideOpen(true) },
+  ];
+  const layersContent = (
+    <>
+      {(
+        [
+          ['satellite', 'Ảnh vệ tinh'],
+          ['map', 'Bản đồ đường phố (trên vệ tinh)'],
+          ['darkStreets', 'Đường phố nền tối (cần Internet)'],
+          ['boundary', 'Ranh giới xã'],
+          ['hamlets', 'Ranh giới ấp / phạm vi được giao'],
+          ['buildings', 'Công trình'],
+          ['occupied', 'Nhà có thông tin hộ dân'],
+          ['empty', 'Nhà chưa có hộ dân'],
+          ['households', 'Điểm hộ dân'],
+          ['temporaryHouseholds', 'Hộ dân — vị trí tạm'],
+        ] as [keyof typeof layers, string][]
+      ).map(([key, label]) => (
+        <label key={key} className="field-layer-check">
+          <input type="checkbox" checked={layers[key]} onChange={() => toggle(key)} />
+          <span>{label}</span>
+        </label>
+      ))}
+      <label className="field-layer-select">
+        <span>Hiển thị công trình</span>
+        <select
+          value={representation}
+          onChange={e => {
+            setRepresentation(e.target.value as '3d' | 'point');
+          }}
+        >
+          <option value="3d">Khối nhà 3D</option>
+          <option value="point">Điểm (Point)</option>
+        </select>
+      </label>
+      <label className="field-layer-select">
+        <span>Trạng thái hộ dân</span>
+        <select
+          value={status}
+          onChange={e => {
+            setStatus(e.target.value as typeof status);
+          }}
+        >
+          <option value="all">Tất cả</option>
+          {Object.entries(STATUS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field-layer-select">
+        <span>Tô màu theo</span>
+        <select value={theme} onChange={e => setTheme(e.target.value as BuildingTheme)}>
+          {Object.entries(BUILDING_THEMES).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="field-legend" role="list" aria-label={`Chú giải màu: ${BUILDING_THEMES[theme]}`}>
+        {themeLegend.map(item => (
+          <span key={item.label} className="field-legend-item" role="listitem">
+            <i style={{ background: item.color }} aria-hidden="true" />
+            {item.label}
+          </span>
+        ))}
+      </div>
+      {theme === 'category' && (
+        <small>
+          Nhà nhiều hộ lấy màu của diện cao nhất (đối tượng &gt; đảng viên &gt; CB hưu trí, CCB).
+          {categories?.subjectsVisible === false ? ' Nhà đối tượng chỉ hiện với cán bộ được cấp quyền xem đối tượng.' : ''}
+        </small>
+      )}
+      {threeEnabled && (
+        <details className="field-notice-more field-three-status" role="status">
+          <summary>
+            {threeActive ? 'Hiệu ứng Three.js đang bật' : 'Đang chuẩn bị hiệu ứng Three.js…'} ·{' '}
+            <strong>{threeHouses.length.toLocaleString('vi-VN')}</strong> công trình
+          </summary>
+          <span>
+            Áp dụng cho công trình thuộc phạm vi quản lý (nhấp nhô 1–5 tầng, mái ngói/mái bằng); công trình ngoài phạm vi giữ nguyên · Thuộc
+            tính minh họa từ GeoJSON dùng chung, không phải khảo sát thực tế.
+          </span>
+        </details>
+      )}
+    </>
+  );
+  const dialogPortalContainer = typeof document !== 'undefined' ? document.fullscreenElement || document.body : null;
+
   return (
     <div className="field-house-map">
       {screenshotBlob && <MapCapturePreview blob={screenshotBlob} onClose={() => setScreenshotBlob(null)} />}
@@ -1678,210 +1896,186 @@ export default function FieldHouseMap({
             </div>
           )}
         </div>
-        <div className="field-map-actions" role="toolbar" aria-label="Điều khiển bản đồ 3D">
-          <div className="field-tool-group" role="group" aria-label="Góc nhìn">
-            <button
-              type="button"
-              title="Toàn cảnh từ trên cao"
-              aria-label="Toàn cảnh từ trên cao"
-              disabled={!ready || loading || busy || mode !== 'select'}
-              onClick={overview}
+        {threeEnabled && access.global && territoryShapes.length === 0 && realHamlets.length > 0 && (
+          <label className="field-scope-picker">
+            <span className="field-scope-picker-label">Phạm vi ấp:</span>
+            <select
+              aria-label="Phạm vi ấp áp dụng Three.js"
+              value={effectiveScopeHamletId}
+              onChange={e => handleScopeChange(e.target.value)}
             >
-              Toàn cảnh
-            </button>
-            <button
-              type="button"
-              aria-label="Nhìn từ trên"
-              disabled={!ready}
-              onClick={() => mapRef.current?.easeTo({ pitch: 0, bearing: 0 })}
-            >
-              Từ trên
-            </button>
-            <button type="button" aria-label="Góc nghiêng 3D" disabled={!ready} onClick={() => mapRef.current?.easeTo({ pitch: 55 })}>
-              Nghiêng 3D
-            </button>
-            <button
-              type="button"
-              aria-label="Nhìn ngang tầm phố"
-              title="Nhìn ngang tầm phố, lấy công trình đang chọn làm tâm"
-              disabled={!ready}
-              onClick={() => {
-                const map = mapRef.current;
-                if (!map) return;
-                map.easeTo({
-                  ...(selected ? { center: centerOf(selected) } : {}),
-                  pitch: 75,
-                  zoom: Math.max(map.getZoom(), 18.5),
-                  duration: 600,
-                });
-              }}
-            >
-              Tầm phố
-            </button>
-            {([-45, 45] as const).map(step => (
+              {realHamlets.map(f => (
+                <option key={String(f.properties?.hamletId)} value={String(f.properties?.hamletId)}>
+                  {String(f.properties?.name)}
+                </option>
+              ))}
+              <option value="ALL">Toàn xã Bà Điểm ({houses.length.toLocaleString('vi-VN')} nhà)</option>
+            </select>
+          </label>
+        )}
+        <div
+          className={`field-map-actions${compactToolbar ? ' field-map-actions--compact' : ''}`}
+          role="toolbar"
+          aria-label="Điều khiển bản đồ 3D"
+        >
+          {compactToolbar ? (
+            <>
               <button
-                key={step}
                 type="button"
-                aria-label={step < 0 ? 'Xoay trái 45 độ' : 'Xoay phải 45 độ'}
-                title={selected ? 'Xoay quanh công trình đang chọn' : 'Xoay bản đồ'}
+                aria-pressed={is3DPitch}
+                aria-label="2D/3D"
+                title={is3DPitch ? 'Chuyển sang nhìn 2D từ trên' : 'Chuyển sang góc nghiêng 3D'}
                 disabled={!ready}
-                onClick={() => {
-                  const map = mapRef.current;
-                  if (!map) return;
-                  map.easeTo({
-                    ...(selected ? { center: centerOf(selected) } : {}),
-                    bearing: map.getBearing() + step,
-                    duration: 450,
-                  });
-                }}
+                onClick={handleToggle2D3D}
               >
-                {step < 0 ? '⟲' : '⟳'}
+                2D/3D
               </button>
-            ))}
-            <button
-              type="button"
-              aria-label="Đặt lại góc nhìn"
-              disabled={!ready}
-              onClick={() => mapRef.current?.easeTo({ bearing: 0, pitch: 55, duration: 600 })}
-            >
-              Đặt lại
-            </button>
-          </div>
-          <div className="field-tool-group" role="group" aria-label="Thu phóng">
-            <button type="button" disabled={!ready} aria-label="Phóng to" onClick={() => mapRef.current?.zoomIn()}>
-              +
-            </button>
-            <button type="button" disabled={!ready} aria-label="Thu nhỏ" onClick={() => mapRef.current?.zoomOut()}>
-              −
-            </button>
-          </div>
-          <div className="field-tool-group" role="group" aria-label="Công cụ">
-            {canLink && mayWriteTerritory && (
-              <button
-                type="button"
-                className="field-btn-accent"
-                disabled={!ready || loading || busy || mode !== 'select'}
-                onClick={() => {
-                  if ((containerRef.current?.clientWidth ?? 1000) <= 1024 || window.matchMedia?.(COMPACT_MAP_QUERY).matches) {
-                    setLayersOpen(false);
-                  }
-                  setMode('draw');
-                  setSelectedId('');
-                  setDraft([]);
-                  setError('');
-                  setNotice('');
-                  mapRef.current?.easeTo({ pitch: 0 });
-                }}
-              >
-                + Vẽ khối nhà
+              {navigation && (
+                <button
+                  type="button"
+                  aria-pressed={nav.locating}
+                  aria-label={nav.locating ? 'Tắt vị trí của tôi' : 'Vị trí của tôi'}
+                  disabled={!ready}
+                  title="Hiện vị trí hiện tại của tôi trên bản đồ (vị trí chỉ dùng trên thiết bị này)"
+                  onClick={nav.toggleLocating}
+                >
+                  {nav.locating ? 'Tắt vị trí' : 'Vị trí của tôi'}
+                </button>
+              )}
+              {canLink && mayWriteTerritory && (
+                <button
+                  type="button"
+                  className="field-btn-accent"
+                  disabled={!ready || loading || busy || mode !== 'select'}
+                  onClick={handleStartDraw}
+                >
+                  + Vẽ nhà
+                </button>
+              )}
+              <button type="button" aria-expanded={layersOpen} aria-label="Layer & bộ lọc" onClick={() => setLayersOpen(prev => !prev)}>
+                Lớp &amp; lọc
               </button>
-            )}
-            <button
-              type="button"
-              aria-pressed={mode === 'area'}
-              aria-label="Khoanh vùng để thống kê hộ dân"
-              disabled={!ready || loading || busy || (mode !== 'select' && mode !== 'area')}
-              onClick={() => {
-                setDraft([]);
-                if (mode === 'area') {
-                  setMode('select');
-                  return;
-                }
-                if ((containerRef.current?.clientWidth ?? 1000) <= 1024 || window.matchMedia?.(COMPACT_MAP_QUERY).matches) {
-                  setLayersOpen(false);
-                }
-                setMode('area');
-                setSelectedId('');
-                setError('');
-                setNotice('');
-              }}
-            >
-              Khoanh vùng
-            </button>
-            <button type="button" disabled={!ready || busy || loading} onClick={screenshot}>
-              Chụp ảnh PNG
-            </button>
-          </div>
-          {navigation && (
-            <div className="field-tool-group" role="group" aria-label="Định vị">
-              <button
-                type="button"
-                aria-pressed={nav.locating}
-                disabled={!ready}
-                title="Hiện vị trí hiện tại của tôi trên bản đồ (vị trí chỉ dùng trên thiết bị này)"
-                onClick={nav.toggleLocating}
-              >
-                {nav.locating ? 'Tắt vị trí của tôi' : 'Vị trí của tôi'}
-              </button>
-            </div>
+              <ActionMenu label="Công cụ" align="right" items={compactToolItems} className="field-tools-menu" />
+            </>
+          ) : (
+            <>
+              <div className="field-tool-group" role="group" aria-label="Góc nhìn">
+                <button
+                  type="button"
+                  title="Toàn cảnh từ trên cao"
+                  aria-label="Toàn cảnh từ trên cao"
+                  disabled={!ready || loading || busy || mode !== 'select'}
+                  onClick={() => {
+                    setIs3DPitch(false);
+                    overview();
+                  }}
+                >
+                  Toàn cảnh
+                </button>
+                <button
+                  type="button"
+                  aria-label="Nhìn từ trên"
+                  disabled={!ready}
+                  onClick={() => {
+                    setIs3DPitch(false);
+                    mapRef.current?.easeTo({ pitch: 0, bearing: 0 });
+                  }}
+                >
+                  Từ trên
+                </button>
+                <button
+                  type="button"
+                  aria-label="Góc nghiêng 3D"
+                  disabled={!ready}
+                  onClick={() => {
+                    setIs3DPitch(true);
+                    mapRef.current?.easeTo({ pitch: 55 });
+                  }}
+                >
+                  Nghiêng 3D
+                </button>
+                <button
+                  type="button"
+                  aria-label="Nhìn ngang tầm phố"
+                  title="Nhìn ngang tầm phố, lấy công trình đang chọn làm tâm"
+                  disabled={!ready}
+                  onClick={handleStreetLevel}
+                >
+                  Tầm phố
+                </button>
+                {([-45, 45] as const).map(step => (
+                  <button
+                    key={step}
+                    type="button"
+                    aria-label={step < 0 ? 'Xoay trái 45 độ' : 'Xoay phải 45 độ'}
+                    title={selected ? 'Xoay quanh công trình đang chọn' : 'Xoay bản đồ'}
+                    disabled={!ready}
+                    onClick={() => handleRotate(step)}
+                  >
+                    {step < 0 ? '⟲' : '⟳'}
+                  </button>
+                ))}
+                <button type="button" aria-label="Đặt lại góc nhìn" disabled={!ready} onClick={handleResetView}>
+                  Đặt lại
+                </button>
+              </div>
+              <div className="field-tool-group" role="group" aria-label="Thu phóng">
+                <button type="button" disabled={!ready} aria-label="Phóng to" onClick={() => mapRef.current?.zoomIn()}>
+                  +
+                </button>
+                <button type="button" disabled={!ready} aria-label="Thu nhỏ" onClick={() => mapRef.current?.zoomOut()}>
+                  −
+                </button>
+              </div>
+              <div className="field-tool-group" role="group" aria-label="Công cụ">
+                {canLink && mayWriteTerritory && (
+                  <button
+                    type="button"
+                    className="field-btn-accent"
+                    disabled={!ready || loading || busy || mode !== 'select'}
+                    onClick={handleStartDraw}
+                  >
+                    + Vẽ khối nhà
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-pressed={mode === 'area'}
+                  aria-label="Khoanh vùng để thống kê hộ dân"
+                  disabled={!ready || loading || busy || (mode !== 'select' && mode !== 'area')}
+                  onClick={handleToggleArea}
+                >
+                  Khoanh vùng
+                </button>
+                <button type="button" disabled={!ready || busy || loading} onClick={screenshot}>
+                  Chụp ảnh PNG
+                </button>
+              </div>
+              {navigation && (
+                <div className="field-tool-group" role="group" aria-label="Định vị">
+                  <button
+                    type="button"
+                    aria-pressed={nav.locating}
+                    disabled={!ready}
+                    title="Hiện vị trí hiện tại của tôi trên bản đồ (vị trí chỉ dùng trên thiết bị này)"
+                    onClick={nav.toggleLocating}
+                  >
+                    {nav.locating ? 'Tắt vị trí của tôi' : 'Vị trí của tôi'}
+                  </button>
+                </div>
+              )}
+              <div className="field-tool-group" role="group" aria-label="Hiển thị">
+                <button type="button" aria-pressed={threeEnabled} disabled={!ready || loading} onClick={handleToggleThree}>
+                  {threeEnabled ? 'Tắt hiệu ứng Three.js' : 'Hiệu ứng Three.js'}
+                </button>
+                <button type="button" onClick={onToggleFullscreen}>
+                  {isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}
+                </button>
+              </div>
+            </>
           )}
-          <div className="field-tool-group" role="group" aria-label="Hiển thị">
-            <button
-              type="button"
-              aria-pressed={threeEnabled}
-              disabled={!ready || loading}
-              onClick={() => {
-                const next = !threeEnabled;
-                setThreeEnabled(next);
-                if (next && activeTerritoryWithBounds.length > 0) {
-                  frameBoundsList(activeTerritoryWithBounds);
-                }
-              }}
-            >
-              {threeEnabled ? 'Tắt hiệu ứng Three.js' : 'Hiệu ứng Three.js'}
-            </button>
-            <button type="button" onClick={onToggleFullscreen}>
-              {isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}
-            </button>
-          </div>
         </div>
       </header>
-      {threeEnabled && (
-        <div role="status" className="field-notice field-three-banner">
-          {/* One short line; the explanation folds away so the map keeps the screen on phones. */}
-          <details className="field-notice-more">
-            <summary>
-              {threeActive ? 'Hiệu ứng Three.js đang bật' : 'Đang chuẩn bị hiệu ứng Three.js…'} ·{' '}
-              <strong>{threeHouses.length.toLocaleString('vi-VN')}</strong> công trình trong phạm vi
-            </summary>
-            <span>
-              Áp dụng cho công trình thuộc phạm vi quản lý (nhấp nhô 1–5 tầng, mái ngói/mái bằng); công trình ngoài phạm vi giữ nguyên ·
-              Thuộc tính minh họa từ GeoJSON dùng chung, không phải khảo sát thực tế.
-            </span>
-          </details>
-          {access.global && territoryShapes.length === 0 && realHamlets.length > 0 && (
-            <label className="field-scope-picker">
-              Phạm vi ấp:
-              <select
-                aria-label="Phạm vi ấp áp dụng Three.js"
-                value={effectiveScopeHamletId}
-                onChange={e => {
-                  const val = e.target.value;
-                  setScopeHamletId(val);
-                  if (val === 'ALL') {
-                    overview();
-                  } else {
-                    const target = realHamlets.find(f => String(f.properties?.hamletId) === val);
-                    if (target) {
-                      const shapes = territoryPolygons(target.geometry).map(geometry =>
-                        boundsOfPoints(geometry.coordinates.flat(geometry.type === 'Polygon' ? 1 : 2) as number[][]),
-                      );
-                      frameBoundsList(shapes);
-                    }
-                  }
-                }}
-              >
-                {realHamlets.map(f => (
-                  <option key={String(f.properties?.hamletId)} value={String(f.properties?.hamletId)}>
-                    {String(f.properties?.name)}
-                  </option>
-                ))}
-                <option value="ALL">Toàn xã Bà Điểm ({houses.length.toLocaleString('vi-VN')} nhà)</option>
-              </select>
-            </label>
-          )}
-        </div>
-      )}
       {error && (
         <p role="alert" className="field-error">
           {error}
@@ -1931,80 +2125,54 @@ export default function FieldHouseMap({
         </div>
         <div className="field-touch-help">Một ngón: di chuyển · Hai ngón: chụm để zoom, xoay hoặc kéo dọc để nghiêng</div>
         {navigation && <NavigationCard nav={nav} findPlaces={findPlaces} />}
-        <details className="field-layers" open={layersOpen} onToggle={event => setLayersOpen(event.currentTarget.open)}>
-          <summary>Layer & bộ lọc</summary>
-          {(
-            [
-              ['satellite', 'Ảnh vệ tinh'],
-              ['map', 'Bản đồ đường phố (trên vệ tinh)'],
-              ['darkStreets', 'Đường phố nền tối (cần Internet)'],
-              ['boundary', 'Ranh giới xã'],
-              ['hamlets', 'Ranh giới ấp / phạm vi được giao'],
-              ['buildings', 'Công trình'],
-              ['occupied', 'Nhà có thông tin hộ dân'],
-              ['empty', 'Nhà chưa có hộ dân'],
-              ['households', 'Điểm hộ dân'],
-              ['temporaryHouseholds', 'Hộ dân — vị trí tạm'],
-            ] as [keyof typeof layers, string][]
-          ).map(([key, label]) => (
-            <label key={key}>
-              <input type="checkbox" checked={layers[key]} onChange={() => toggle(key)} />
-              {label}
-            </label>
-          ))}
-          <label className="field-layer-select">
-            <span>Hiển thị công trình</span>
-            <select
-              value={representation}
-              onChange={e => {
-                setRepresentation(e.target.value as '3d' | 'point');
-              }}
+        {phoneSheet && layersOpen ? (
+          <>
+            <details className="field-layers field-layers--phone-hidden" open={false}>
+              <summary>Layer & bộ lọc</summary>
+            </details>
+            <ResponsiveDialog
+              open={layersOpen}
+              onClose={() => setLayersOpen(false)}
+              title="Layer & bộ lọc"
+              size="sm"
+              portalContainer={dialogPortalContainer}
+              className="field-layers-dialog"
             >
-              <option value="3d">Khối nhà 3D</option>
-              <option value="point">Điểm (Point)</option>
-            </select>
-          </label>
-          <label className="field-layer-select">
-            <span>Trạng thái hộ dân</span>
-            <select
-              value={status}
-              onChange={e => {
-                setStatus(e.target.value as typeof status);
-              }}
-            >
-              <option value="all">Tất cả</option>
-              {Object.entries(STATUS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field-layer-select">
-            <span>Tô màu theo</span>
-            <select value={theme} onChange={e => setTheme(e.target.value as BuildingTheme)}>
-              {Object.entries(BUILDING_THEMES).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="field-legend" role="list" aria-label={`Chú giải màu: ${BUILDING_THEMES[theme]}`}>
-            {themeLegend.map(item => (
-              <span key={item.label} className="field-legend-item" role="listitem">
-                <i style={{ background: item.color }} aria-hidden="true" />
-                {item.label}
-              </span>
-            ))}
-          </div>
-          {theme === 'category' && (
-            <small>
-              Nhà nhiều hộ lấy màu của diện cao nhất (đối tượng &gt; đảng viên &gt; CB hưu trí, CCB).
-              {categories?.subjectsVisible === false ? ' Nhà đối tượng chỉ hiện với cán bộ được cấp quyền xem đối tượng.' : ''}
-            </small>
-          )}
-        </details>
+              <div className="field-layers-sheet-body">{layersContent}</div>
+            </ResponsiveDialog>
+          </>
+        ) : (
+          <details
+            className={`field-layers${phoneSheet ? ' field-layers--phone-hidden' : ''}`}
+            open={layersOpen}
+            onToggle={event => setLayersOpen(event.currentTarget.open)}
+          >
+            <summary>Layer & bộ lọc</summary>
+            {layersContent}
+          </details>
+        )}
+        <ResponsiveDialog
+          open={guideOpen}
+          onClose={() => setGuideOpen(false)}
+          title="Hướng dẫn thao tác bản đồ 3D"
+          size="sm"
+          portalContainer={dialogPortalContainer}
+          className="field-guide-dialog"
+        >
+          <ul className="field-guide-list">
+            <li>
+              <strong>Cảm ứng:</strong> Một ngón để di chuyển; hai ngón chụm để thu phóng, xoay hoặc kéo dọc để nghiêng 3D.
+            </li>
+            <li>
+              <strong>Chuột:</strong> Kéo chuột trái để di chuyển; kéo chuột phải (hoặc Ctrl + chuột trái) để xoay và nghiêng; lăn chuột để
+              thu phóng.
+            </li>
+            <li>
+              <strong>Chọn &amp; vẽ:</strong> Chạm vào khối nhà để xem hồ sơ hộ dân; khi vẽ khối nhà hoặc khoanh vùng, chạm từng đỉnh rồi
+              bấm Lưu (nhấn Esc để thoát khoanh vùng).
+            </li>
+          </ul>
+        </ResponsiveDialog>
         {mode === 'draw' && (
           <aside className="field-panel">
             <h3>Vẽ khối nhà Polygon</h3>
