@@ -151,12 +151,21 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
+.field-house-map .field-tools-menu {
+  margin-left: auto;
+}
 .field-house-map .field-tools-menu .ui-menu-trigger {
   min-height: 34px;
   padding: 4px 8px;
   border-color: var(--field-border);
   font-size: 12.5px;
   font-weight: 500;
+}
+.field-house-map .field-tools-menu .ui-menu-popover {
+  max-width: calc(100vw - 24px);
+  max-height: min(60dvh, calc(100dvh - 200px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* Related controls sit in one joined strip, so the toolbar reads as four groups instead of eleven buttons. */
 .field-tool-group {
@@ -414,8 +423,8 @@ html.dark .field-house-map button[aria-pressed='true'] {
   width: 150px;
 }
 .field-layers-sheet-body .field-legend {
-  background: var(--gis-surface-soft, #f1f5f3);
-  border-color: var(--gis-border, #cbd2d9);
+  background: var(--field-soft, var(--gis-surface-soft, #f1f5f3));
+  border: 1px solid var(--field-border, var(--gis-border, #cbd2d9));
 }
 .field-layers-sheet-body .field-legend-item {
   color: var(--gis-text, #172c35);
@@ -446,8 +455,8 @@ html.dark .field-house-map button[aria-pressed='true'] {
   gap: 4px 8px;
   margin: 8px 0 6px;
   padding: 6px 8px;
-  background: var(--field-soft);
-  border: 1px solid var(--field-border);
+  background: var(--field-soft, var(--gis-surface-soft, #f1f5f3));
+  border: 1px solid var(--field-border, var(--gis-border, #cbd2d9));
   border-radius: 6px;
 }
 .field-legend-item {
@@ -455,7 +464,7 @@ html.dark .field-house-map button[aria-pressed='true'] {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--field-text);
+  color: var(--field-text, var(--gis-text, #172c35));
   white-space: nowrap;
 }
 .field-legend-item i {
@@ -735,6 +744,11 @@ html.dark .field-house-map button[aria-pressed='true'] {
     width: 24px;
     height: 24px;
     vertical-align: middle;
+  }
+  .field-layers > label.field-layer-check,
+  .field-layers-sheet-body > label.field-layer-check {
+    min-height: 44px;
+    margin: 0;
   }
   .field-map-body {
     min-height: 0;
@@ -1164,5 +1178,10 @@ html.dark .field-nav-warning {
     height: 24px;
     min-width: 24px;
     min-height: 24px;
+  }
+  .field-layers > label.field-layer-check,
+  .field-layers-sheet-body > label.field-layer-check {
+    min-height: 44px;
+    margin: 0;
   }
 }

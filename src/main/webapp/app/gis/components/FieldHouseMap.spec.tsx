@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -1144,5 +1146,15 @@ describe('compact toolbar and collapsed three banner', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Layer & bộ lọc' })).toBeNull();
+  });
+
+  it('enforces right-aligned scrollable Công cụ popover, 44px layer checkbox touch rows, and portaled legend border fallback', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, 'FieldHouseMap.css'), 'utf8');
+    expect(css).toMatch(/\.field-house-map\s+\.field-tools-menu\s*\{[^}]*margin-left:\s*auto/);
+    expect(css).toMatch(/\.field-house-map\s+\.field-tools-menu\s+\.ui-menu-popover\s*\{[^}]*max-height:[^}]*overflow-y:\s*auto/);
+    expect(css).toMatch(/\.field-house-map\s+\.field-tools-menu\s+\.ui-menu-popover\s*\{[^}]*max-width:/);
+    expect(css).toMatch(/@media \(max-width: 1024px\)[\s\S]*?\.field-layer-check[\s\S]*?min-height:\s*44px/);
+    expect(css).toMatch(/@media \(pointer: coarse\)[\s\S]*?\.field-layer-check[\s\S]*?min-height:\s*44px/);
+    expect(css).toMatch(/\.field-legend\s*\{[^}]*border:\s*1px solid var\(--field-border,\s*var\(--gis-border,\s*#cbd2d9\)\)/);
   });
 });

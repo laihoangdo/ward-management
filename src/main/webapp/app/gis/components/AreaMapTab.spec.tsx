@@ -126,3 +126,24 @@ it('keeps filter mode pills readable without fade clipping and omits empty phone
   });
   expect(document.getElementById('btn-call-household-owner')).toBeNull();
 });
+
+it('uses dark-mode-safe tokens on house cards and inspector drawer instead of bare light slate text or light-only tints', () => {
+  const sample = sourced('1', '62', {
+    houseNumber: '12',
+    ownerPhone: '0901234567',
+    notes: 'Đã kiểm tra tạm trú',
+  });
+  render(<AreaMapTab households={[sample]} onSelectHousehold={vi.fn()} onRefresh={vi.fn()} />);
+
+  const card = document.getElementById('house-card-1')!;
+  expect(card.className).not.toContain('bg-emerald-50/40');
+  expect(card.innerHTML).not.toMatch(/\b(text-slate-900|text-slate-800|text-slate-600|text-slate-500|bg-slate-100)\b/);
+
+  const drawer = document.getElementById('map-inspector-drawer')!;
+  expect(drawer.innerHTML).not.toMatch(/\b(text-slate-900|text-slate-800|text-slate-500|bg-white\/90)\b/);
+  const phoneEl = screen.getByText('0901234567');
+  expect(phoneEl.className).toContain('dark:text-blue-300');
+  const notesEl = screen.getByText('Đã kiểm tra tạm trú');
+  expect(notesEl.className).toContain('dark:bg-amber-950/40');
+  expect(notesEl.className).toContain('dark:border-amber-800/60');
+});
