@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import '../shared/list/listPage.css';
-import './subjects.css';
 import type { AppUser } from '../gis/types';
 import SubjectDetail, { DueBadges } from './SubjectDetail';
 import SubjectForm from './SubjectForm';

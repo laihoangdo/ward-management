@@ -1,14 +1,14 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId, useState } from 'react';
 import axios from 'axios';
 import { useForm } from 'react-hook-form';
 import { ResponsiveDialog } from '../shared/ui';
 import { Alert, Button, Input, NativeSelect, Textarea } from '../shared/ui/primitives';
-import { FormErrorSummary, FormField, type FormError } from '../shared/patterns';
+import { FormErrorSummary, FormField, ResidentPicker, type FormError, type PickedResident } from '../shared/patterns';
 import { CATEGORIES, SUBJECT_API, type Row, type SubjectCategory } from './subjectModel';
-import { birthText, todayIso } from '../shared/util/format';
+import { todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 
-type Person = { id: string; full_name: string; birth_date?: string; birth_year?: number; birth_date_precision?: string };
+type Person = PickedResident;
 
 type Values = {
   category: SubjectCategory;
@@ -47,8 +47,6 @@ export default function SubjectForm({
   const [chosen, setChosen] = useState<Person | undefined>(
     person ?? (subject ? { id: subject.resident_id, full_name: subject.full_name, ...subject } : undefined),
   );
-  const [query, setQuery] = useState('');
-  const [matches, setMatches] = useState<Person[]>([]);
   const [personMissing, setPersonMissing] = useState(false);
   const [serverError, setServerError] = useState('');
 
@@ -71,28 +69,6 @@ export default function SubjectForm({
   });
   const managedFrom = watch('managedFrom');
   const suspect = watch('category') === 'NV';
-
-  useEffect(() => {
-    if (chosen || query.trim().length < 2) {
-      setMatches([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      axios
-        .get<Person[]>('/api/roster/residents/search', { params: { search: query.trim() } })
-        .then(r => {
-          if (!cancelled) setMatches(Array.isArray(r.data) ? r.data : []);
-        })
-        .catch(e => {
-          if (!cancelled) setServerError(errorText(e));
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, chosen]);
 
   const summary: FormError[] =
     submitCount > 0
@@ -158,60 +134,21 @@ export default function SubjectForm({
             void handleSubmit(save)(e);
           }}
         >
-          {chosen ? (
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <span className="text-sm font-medium">Nhân khẩu</span>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm">
-                <span>
-                  <strong>{chosen.full_name}</strong> · {birthText(chosen)}
-                </span>
-                {!editing && !person && (
-                  <Button variant="outline" size="sm" onClick={() => setChosen(undefined)}>
-                    Chọn người khác
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <FormField
-                label="Tìm nhân khẩu theo họ tên hoặc số ĐDCN"
-                required
-                error={personMissing && submitCount > 0 ? 'Chọn nhân khẩu cần đưa vào diện quản lý' : undefined}
-              >
-                <Input
-                  id={ids.person}
-                  autoFocus
-                  type="search"
-                  value={query}
-                  maxLength={100}
-                  placeholder="Nhập ít nhất 2 ký tự"
-                  onChange={e => setQuery(e.target.value)}
-                />
-              </FormField>
-              {matches.length > 0 && (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Kết quả tìm nhân khẩu">
-                  {matches.map(m => (
-                    <li key={m.id} className="flex flex-wrap items-baseline gap-2">
-                      <Button
-                        variant="link"
-                        onClick={() => {
-                          setChosen(m);
-                          setPersonMissing(false);
-                        }}
-                      >
-                        {m.full_name}
-                      </Button>
-                      <span className="text-xs text-muted-foreground">{birthText(m)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {query.trim().length >= 2 && matches.length === 0 && (
-                <span className="text-xs text-muted-foreground">Không thấy? Thêm nhân khẩu ở mục Quản lý nhân khẩu trước.</span>
-              )}
-            </div>
-          )}
+          <div className="sm:col-span-2">
+            <ResidentPicker
+              id={ids.person}
+              label={chosen ? 'Nhân khẩu' : 'Tìm nhân khẩu theo họ tên hoặc số ĐDCN'}
+              required
+              value={chosen ?? null}
+              locked={editing || Boolean(person)}
+              onChange={next => {
+                setChosen(next ?? undefined);
+                if (next) setPersonMissing(false);
+              }}
+              error={personMissing && submitCount > 0 ? 'Chọn nhân khẩu cần đưa vào diện quản lý' : undefined}
+              autoFocus={!chosen}
+            />
+          </div>
           <FormField label="Hệ đối tượng" required>
             <NativeSelect autoFocus={Boolean(chosen)} disabled={editing} {...register('category')}>
               {categories.map(c => (

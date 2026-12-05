@@ -5,7 +5,8 @@ import { DueBadges } from './SubjectDetail';
 import { categoryLabel, fetchSubjects, subjectAccess, type Row } from './subjectModel';
 import { displayDay } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
-import './subjects.css';
+import { RecordItem, RecordList, RecordSection } from '../shared/patterns';
+import { Alert, Button } from '../shared/ui/primitives';
 
 /** "Diện quản lý đối tượng" section of the resident detail; hidden for accounts without subject permissions. */
 export default function ResidentSubjects({
@@ -34,37 +35,33 @@ export default function ResidentSubjects({
 
   if (!access.view) return null;
   return (
-    <details open className="roster-subcard">
-      <summary>Diện quản lý đối tượng ({items.filter(s => s.status === 'ACTIVE').length} đang quản lý)</summary>
-      {error && (
-        <div role="alert" className="roster-error">
-          {error}
+    <RecordSection title={`Diện quản lý đối tượng (${items.filter(s => s.status === 'ACTIVE').length} đang quản lý)`}>
+      {error && <Alert tone="danger">{error}</Alert>}
+      {items.length === 0 && !error && <p className="m-0 text-muted-foreground">Không thuộc diện quản lý đối tượng.</p>}
+      {items.length > 0 && (
+        <RecordList>
+          {items.map(s => (
+            <RecordItem
+              key={s.id}
+              title={categoryLabel(s.category)}
+              meta={[`Từ ${displayDay(s.managed_from)}${s.managed_until ? ` đến ${displayDay(s.managed_until)}` : ''}`, s.subgroup]}
+              action={
+                <span className="flex flex-wrap gap-1">
+                  <DueBadges subject={s} />
+                </span>
+              }
+            />
+          ))}
+        </RecordList>
+      )}
+      {access.manage && (
+        <div>
+          <Button variant="outline" size="sm" onClick={() => setCreating(true)}>
+            + Đưa vào diện quản lý đối tượng
+          </Button>
         </div>
       )}
-      {items.length === 0 && !error && <p className="roster-subline">Không thuộc diện quản lý đối tượng.</p>}
-      <ul className="subject-entries">
-        {items.map(s => (
-          <li key={s.id} className="roster-member-card">
-            <div className="roster-member-info">
-              <strong>{categoryLabel(s.category)}</strong>
-              <span className="roster-member-meta">
-                Từ {displayDay(s.managed_from)}
-                {s.managed_until ? ` đến ${displayDay(s.managed_until)}` : ''}
-                {s.subgroup ? ` · ${s.subgroup}` : ''}
-              </span>
-            </div>
-            <span className="subject-badges">
-              <DueBadges subject={s} />
-            </span>
-          </li>
-        ))}
-      </ul>
-      {access.manage && (
-        <button type="button" className="roster-btn-sm" onClick={() => setCreating(true)}>
-          + Đưa vào diện quản lý đối tượng
-        </button>
-      )}
-      <p className="roster-subline">Xem và cập nhật chi tiết ở mục “Quản lý đối tượng”.</p>
+      <p className="m-0 text-xs text-muted-foreground">Xem và cập nhật chi tiết ở mục “Quản lý đối tượng”.</p>
       {creating && (
         <SubjectForm
           person={person}
@@ -76,6 +73,6 @@ export default function ResidentSubjects({
           onClose={() => setCreating(false)}
         />
       )}
-    </details>
+    </RecordSection>
   );
 }

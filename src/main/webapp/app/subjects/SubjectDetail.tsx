@@ -6,7 +6,7 @@ import { RECORD_KINDS, SUBJECT_API, categoryLabel, recordLabel, violationsOnly, 
 import { birthText, displayDay, genderLabel, todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 import { Badge, Button } from '../shared/ui/primitives';
-import { EntryDialog, StatusBadge } from '../shared/patterns';
+import { EntryDialog, Fact, FactList, RecordItem, RecordList, RecordSection, StatusBadge } from '../shared/patterns';
 
 /** Due badges shared with the list. */
 export function DueBadges({ subject }: { subject: Row }) {
@@ -28,27 +28,69 @@ export function DueBadges({ subject }: { subject: Row }) {
   );
 }
 
-const Fact = ({ label, wide = false, children }: { label: string; wide?: boolean; children: React.ReactNode }) => (
-  <div className={wide ? 'sm:col-span-2' : undefined}>
-    <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className="m-0 break-words">{children}</dd>
-  </div>
-);
-
-const Entries = ({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) => (
-  <details open className="rounded-lg border border-border bg-card">
-    <summary className="cursor-pointer px-3 py-2.5 font-semibold">
-      {title} ({count})
-    </summary>
-    <div className="border-t border-border px-3 py-2">
-      {count === 0 ? (
-        <p className="m-0 text-sm text-muted-foreground">{empty}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">{children}</ul>
+/** Personal and management facts of a subject. */
+function SubjectFacts({
+  subject,
+  shownNumber,
+  canRevealIdentity,
+  onToggleIdentity,
+  revealError,
+}: {
+  subject: Row;
+  shownNumber: string | null;
+  canRevealIdentity: boolean;
+  onToggleIdentity: () => void;
+  revealError: string;
+}) {
+  const active = subject.status === 'ACTIVE';
+  return (
+    <FactList>
+      <Fact label="Ngày sinh">{birthText(subject)}</Fact>
+      <Fact label="Giới tính">{genderLabel(subject.gender)}</Fact>
+      <Fact label="Số ĐDCN">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="tabular-nums">{shownNumber ?? (subject.identity_masked || 'Chưa có')}</span>
+          {canRevealIdentity && subject.identity_id && (
+            <Button variant="link" size="sm" onClick={onToggleIdentity}>
+              {shownNumber ? 'Ẩn số' : 'Xem số đầy đủ (ghi nhật ký)'}
+            </Button>
+          )}
+        </span>
+        {revealError && (
+          <span role="alert" className="block text-xs text-status-danger">
+            {revealError}
+          </span>
+        )}
+      </Fact>
+      <Fact label="Số HSCT">{subject.case_number || 'Chưa có'}</Fact>
+      <Fact label="Địa chỉ" wide>
+        {subject.address || 'Chưa gắn hộ'}
+      </Fact>
+      <Fact label="Nghề nghiệp">{subject.occupation || 'Chưa có'}</Fact>
+      <Fact label="Ngày đưa vào quản lý">{displayDay(subject.managed_from)}</Fact>
+      <Fact label="Thời hạn quản lý">{subject.managed_until ? displayDay(subject.managed_until) : 'Không thời hạn'}</Fact>
+      <Fact label="Chu kỳ gọi hỏi">{subject.summon_interval_months} tháng / lần</Fact>
+      <Fact label="Gọi hỏi gần nhất">{subject.last_summon ? displayDay(subject.last_summon) : 'Chưa gọi hỏi'}</Fact>
+      <Fact label="Gọi hỏi tiếp theo">{active ? displayDay(subject.next_summon_due) : '—'}</Fact>
+      {subject.category === 'NV' && (
+        <>
+          <Fact label="Diện quản lý TB136">{subject.tb136_scope || 'Chưa ghi'}</Fact>
+          <Fact label="Biểu hiện nghi vấn" wide>
+            {subject.suspicious_signs || 'Chưa ghi'}
+          </Fact>
+        </>
       )}
-    </div>
-  </details>
-);
+      <Fact label="Lưu ý khác" wide>
+        {subject.notes || 'Chưa có'}
+      </Fact>
+      {subject.status === 'ENDED' && (
+        <Fact label="Kết thúc quản lý" wide>
+          {displayDay(subject.ended_on)} · {subject.end_reason}
+        </Fact>
+      )}
+    </FactList>
+  );
+}
 
 export default function SubjectDetail({
   subject,
@@ -139,87 +181,49 @@ export default function SubjectDetail({
         </div>
       )}
 
-      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-        <Fact label="Ngày sinh">{birthText(subject)}</Fact>
-        <Fact label="Giới tính">{genderLabel(subject.gender)}</Fact>
-        <Fact label="Số ĐDCN">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="tabular-nums">{shownNumber ?? (subject.identity_masked || 'Chưa có')}</span>
-            {canRevealIdentity && subject.identity_id && (
-              <Button variant="link" size="sm" onClick={() => void toggleIdentity()}>
-                {shownNumber ? 'Ẩn số' : 'Xem số đầy đủ (ghi nhật ký)'}
-              </Button>
-            )}
-          </span>
-          {revealError && (
-            <span role="alert" className="block text-xs text-status-danger">
-              {revealError}
-            </span>
-          )}
-        </Fact>
-        <Fact label="Số HSCT">{subject.case_number || 'Chưa có'}</Fact>
-        <Fact label="Địa chỉ" wide>
-          {subject.address || 'Chưa gắn hộ'}
-        </Fact>
-        <Fact label="Nghề nghiệp">{subject.occupation || 'Chưa có'}</Fact>
-        <Fact label="Ngày đưa vào quản lý">{displayDay(subject.managed_from)}</Fact>
-        <Fact label="Thời hạn quản lý">{subject.managed_until ? displayDay(subject.managed_until) : 'Không thời hạn'}</Fact>
-        <Fact label="Chu kỳ gọi hỏi">{subject.summon_interval_months} tháng / lần</Fact>
-        <Fact label="Gọi hỏi gần nhất">{subject.last_summon ? displayDay(subject.last_summon) : 'Chưa gọi hỏi'}</Fact>
-        <Fact label="Gọi hỏi tiếp theo">{active ? displayDay(subject.next_summon_due) : '—'}</Fact>
-        {subject.category === 'NV' && (
-          <>
-            <Fact label="Diện quản lý TB136">{subject.tb136_scope || 'Chưa ghi'}</Fact>
-            <Fact label="Biểu hiện nghi vấn" wide>
-              {subject.suspicious_signs || 'Chưa ghi'}
-            </Fact>
-          </>
-        )}
-        <Fact label="Lưu ý khác" wide>
-          {subject.notes || 'Chưa có'}
-        </Fact>
-        {subject.status === 'ENDED' && (
-          <Fact label="Kết thúc quản lý" wide>
-            {displayDay(subject.ended_on)} · {subject.end_reason}
-          </Fact>
-        )}
-      </dl>
+      <SubjectFacts
+        subject={subject}
+        shownNumber={shownNumber}
+        canRevealIdentity={canRevealIdentity}
+        onToggleIdentity={() => void toggleIdentity()}
+        revealError={revealError}
+      />
 
       <ResidentPhotos residentId={subject.resident_id} api="/api/roster" />
 
-      <Entries
+      <RecordSection
         title={violationsOnly(subject.category) ? 'Thông tin vi phạm' : 'Tiền án, tiền sự, vi phạm'}
         empty="Chưa ghi nhận."
         count={records.length}
       >
-        {records.map(r => (
-          <li key={r.id} className="flex flex-col gap-1 rounded-md border border-border px-3 py-2">
-            <span className="flex flex-wrap items-center gap-2">
-              <Badge tone={r.kind === 'VI_PHAM' ? 'warning' : 'danger'}>{recordLabel(r.kind)}</Badge>
-              <strong>{r.offense}</strong>
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {[displayDay(r.occurred_on), r.decision_no && `QĐ/BA số ${r.decision_no}`, r.authority, r.penalty]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            {r.notes && <span className="text-xs text-muted-foreground">{r.notes}</span>}
-          </li>
-        ))}
-      </Entries>
+        {records.length > 0 && (
+          <RecordList>
+            {records.map(r => (
+              <RecordItem
+                key={r.id}
+                title={r.offense}
+                badges={<Badge tone={r.kind === 'VI_PHAM' ? 'warning' : 'danger'}>{recordLabel(r.kind)}</Badge>}
+                meta={[displayDay(r.occurred_on), r.decision_no && `QĐ/BA số ${r.decision_no}`, r.authority, r.penalty]}
+              >
+                {r.notes && <span className="text-xs text-muted-foreground">{r.notes}</span>}
+              </RecordItem>
+            ))}
+          </RecordList>
+        )}
+      </RecordSection>
 
-      <Entries title="Gọi hỏi, răn đe" empty="Chưa gọi hỏi lần nào." count={summons.length}>
-        {summons.map(s => (
-          <li key={s.id} className="flex flex-col gap-1 rounded-md border border-border px-3 py-2">
-            <span className="flex flex-wrap items-baseline gap-2">
-              <strong>{displayDay(s.summoned_on)}</strong>
-              <span className="text-xs text-muted-foreground">{s.officer}</span>
-            </span>
-            <span>{s.content}</span>
-            {s.result && <span className="text-xs text-muted-foreground">Kết quả: {s.result}</span>}
-          </li>
-        ))}
-      </Entries>
+      <RecordSection title="Gọi hỏi, răn đe" empty="Chưa gọi hỏi lần nào." count={summons.length}>
+        {summons.length > 0 && (
+          <RecordList>
+            {summons.map(item => (
+              <RecordItem key={item.id} title={displayDay(item.summoned_on)} meta={[item.officer]}>
+                <span>{item.content}</span>
+                {item.result && <span className="text-xs text-muted-foreground">Kết quả: {item.result}</span>}
+              </RecordItem>
+            ))}
+          </RecordList>
+        )}
+      </RecordSection>
 
       {dialog === 'edit' && (
         <SubjectForm

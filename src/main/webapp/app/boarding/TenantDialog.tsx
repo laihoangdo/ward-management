@@ -1,11 +1,18 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import axios from 'axios';
 import { ResponsiveDialog } from '../shared/ui';
-import { birthText, todayIso } from '../shared/util/format';
+import { Button, Input, NativeSelect, Textarea } from '../shared/ui/primitives';
+import { FilterChips, FormErrorSummary, FormField, ResidentPicker, type FormError, type PickedResident } from '../shared/patterns';
+import { todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 import { BOARDING_API, type Row } from './boardingModel';
 
-type Person = { id: string; full_name: string; birth_date?: string; birth_year?: number; birth_date_precision?: string };
+const MESSAGES: Record<string, string> = {
+  resident: 'Chọn nhân khẩu',
+  fullName: 'Nhập họ tên',
+  movedInOn: 'Nhập ngày đến ở',
+  identity: 'Số giấy tờ phải là 9–12 chữ số',
+};
 
 /**
  * Registers a tenant in a room (a resident of the hamlet, or a person from outside the roster), or corrects a current stay
@@ -26,9 +33,7 @@ export default function TenantDialog({
 }) {
   const editing = Boolean(tenancy);
   const [mode, setMode] = useState<'resident' | 'outside'>('resident');
-  const [query, setQuery] = useState('');
-  const [matches, setMatches] = useState<Person[]>([]);
-  const [chosen, setChosen] = useState<Person | null>(null);
+  const [chosen, setChosen] = useState<PickedResident | null>(null);
   const [data, setData] = useState<Record<string, string>>((): Record<string, string> =>
     tenancy
       ? {
@@ -42,33 +47,12 @@ export default function TenantDialog({
         }
       : { movedInOn: todayIso() },
   );
-  const [error, setError] = useState('');
-  const [invalid, setInvalid] = useState<string[]>([]);
+  const [errors, setErrors] = useState<FormError[]>([]);
   const [busy, setBusy] = useState(false);
   const formId = useId();
-  const errorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (error) errorRef.current?.focus();
-  }, [error]);
+  const fieldId = (key: string) => `${formId}-${key}`;
+  const errorFor = (key: string) => errors.find(e => e.field === fieldId(key))?.message;
   const set = (key: string, value: string) => setData(d => ({ ...d, [key]: value }));
-
-  useEffect(() => {
-    if (editing || mode !== 'resident' || chosen || query.trim().length < 2) {
-      setMatches([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      axios
-        .get<Person[]>('/api/roster/residents/search', { params: { search: query.trim() } })
-        .then(r => !cancelled && setMatches(Array.isArray(r.data) ? r.data : []))
-        .catch(e => !cancelled && setError(errorText(e)));
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, chosen, mode, editing]);
 
   const save = async () => {
     const missing: string[] = [];
@@ -76,19 +60,9 @@ export default function TenantDialog({
     if (!editing && mode === 'outside' && !data.fullName?.trim()) missing.push('fullName');
     if (!data.movedInOn) missing.push('movedInOn');
     if (data.identity && !/^\d{9,12}$/.test(data.identity)) missing.push('identity');
-    setInvalid(missing);
-    if (missing.length) {
-      const labels: Record<string, string> = {
-        resident: 'chọn nhân khẩu',
-        fullName: 'nhập họ tên',
-        movedInOn: 'nhập ngày đến ở',
-        identity: 'số giấy tờ phải là 9–12 chữ số',
-      };
-      setError(`Kiểm tra lại: ${missing.map(k => labels[k]).join(', ')}`);
-      return;
-    }
+    setErrors(missing.map(key => ({ field: fieldId(key), message: MESSAGES[key] })));
+    if (missing.length) return;
     setBusy(true);
-    setError('');
     try {
       const response = editing
         ? await axios.put<Row>(`${BOARDING_API}/${houseId}/tenants/${tenancy?.id}`, data)
@@ -99,24 +73,16 @@ export default function TenantDialog({
       onSaved(response.data);
       onClose();
     } catch (e) {
-      setError(errorText(e));
+      setErrors([{ field: fieldId('movedInOn'), message: errorText(e) }]);
     } finally {
       setBusy(false);
     }
   };
 
-  const input = (key: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div className="roster-field">
-      <label>
-        {label}
-        <input
-          value={data[key] ?? ''}
-          aria-invalid={invalid.includes(key) || undefined}
-          onChange={e => set(key, e.target.value)}
-          {...props}
-        />
-      </label>
-    </div>
+  const text = (key: string, label: string, props: React.ComponentProps<typeof Input> = {}, required = false) => (
+    <FormField label={label} required={required} error={errorFor(key)}>
+      <Input id={fieldId(key)} value={data[key] ?? ''} onChange={e => set(key, e.target.value)} {...props} />
+    </FormField>
   );
 
   const title = editing ? `Sửa lượt ở: ${tenancy?.full_name}` : `Đăng ký người thuê phòng ${room.code}`;
@@ -130,111 +96,83 @@ export default function TenantDialog({
       closeDisabled={busy}
       className="roster-entry-dialog"
       footer={
-        <div className="roster-actions roster-entry-actions">
-          <button type="button" disabled={busy} onClick={onClose}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" disabled={busy} onClick={onClose}>
             Hủy
-          </button>
-          <button className="roster-primary" type="submit" form={formId} disabled={busy}>
+          </Button>
+          <Button type="submit" form={formId} disabled={busy}>
             {busy ? 'Đang lưu…' : 'Lưu'}
-          </button>
+          </Button>
         </div>
       }
     >
-      {error && (
-        <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
-          {error}
-        </div>
-      )}
-      {!editing && (
-        <div className="roster-tabs" role="group" aria-label="Nguồn thông tin người thuê">
-          <button type="button" aria-pressed={mode === 'resident'} onClick={() => setMode('resident')}>
-            Nhân khẩu trong địa bàn
-          </button>
-          <button type="button" aria-pressed={mode === 'outside'} onClick={() => setMode('outside')}>
-            Người ngoài địa bàn
-          </button>
-        </div>
-      )}
-      <form
-        id={formId}
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <div className="roster-fields">
+      <div className="flex flex-col gap-3">
+        <FormErrorSummary errors={errors} title="Kiểm tra lại" />
+        {!editing && (
+          <FilterChips
+            label="Nguồn thông tin người thuê"
+            selected={mode}
+            onSelect={key => {
+              setMode(key as 'resident' | 'outside');
+              setErrors([]);
+            }}
+            items={[
+              { key: 'resident', label: 'Nhân khẩu trong địa bàn' },
+              { key: 'outside', label: 'Người ngoài địa bàn' },
+            ]}
+          />
+        )}
+        <form
+          id={formId}
+          noValidate
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          onSubmit={e => {
+            e.preventDefault();
+            void save();
+          }}
+        >
           {!editing &&
             (mode === 'resident' ? (
-              <div className="roster-field subject-field-wide">
-                {chosen ? (
-                  <div className="roster-member-card">
-                    <span>
-                      <strong>{chosen.full_name}</strong> · {birthText(chosen)}
-                    </span>
-                    <button type="button" className="roster-btn-sm" onClick={() => setChosen(null)}>
-                      Chọn người khác
-                    </button>
-                  </div>
-                ) : (
-                  <label>
-                    Tìm nhân khẩu theo họ tên hoặc số ĐDCN *
-                    <input
-                      autoFocus
-                      type="search"
-                      value={query}
-                      maxLength={100}
-                      aria-invalid={invalid.includes('resident') || undefined}
-                      onChange={e => setQuery(e.target.value)}
-                    />
-                  </label>
-                )}
-                {!chosen && matches.length > 0 && (
-                  <ul className="subject-match-list" aria-label="Kết quả tìm nhân khẩu">
-                    {matches.map(m => (
-                      <li key={m.id}>
-                        <button type="button" className="roster-row-link" onClick={() => setChosen(m)}>
-                          {m.full_name}
-                        </button>{' '}
-                        <span className="roster-subline">{birthText(m)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              <div className="sm:col-span-2">
+                <ResidentPicker
+                  id={fieldId('resident')}
+                  label="Tìm nhân khẩu theo họ tên hoặc số ĐDCN"
+                  required
+                  value={chosen}
+                  onChange={setChosen}
+                  error={errorFor('resident')}
+                  autoFocus
+                />
               </div>
             ) : (
               <>
-                {input('fullName', 'Họ và tên *', { maxLength: 255, autoFocus: true })}
-                {input('birthYear', 'Năm sinh', { type: 'number', min: 1900, max: Number(todayIso().slice(0, 4)) })}
-                <div className="roster-field">
-                  <label>
-                    Giới tính
-                    <select value={data.gender ?? ''} onChange={e => set('gender', e.target.value)}>
-                      <option value="">Chưa rõ</option>
-                      <option value="MALE">Nam</option>
-                      <option value="FEMALE">Nữ</option>
-                      <option value="OTHER">Khác</option>
-                    </select>
-                  </label>
-                </div>
-                {input('identity', 'Số ĐDCN / CCCD (giữ số 0 đầu)', { inputMode: 'numeric', maxLength: 12 })}
+                {text('fullName', 'Họ và tên', { maxLength: 255, autoFocus: true }, true)}
+                {text('birthYear', 'Năm sinh', { type: 'number', min: 1900, max: Number(todayIso().slice(0, 4)) })}
+                <FormField label="Giới tính">
+                  <NativeSelect value={data.gender ?? ''} onChange={e => set('gender', e.target.value)}>
+                    <option value="">Chưa rõ</option>
+                    <option value="MALE">Nam</option>
+                    <option value="FEMALE">Nữ</option>
+                    <option value="OTHER">Khác</option>
+                  </NativeSelect>
+                </FormField>
+                {text('identity', 'Số ĐDCN / CCCD (giữ số 0 đầu)', { inputMode: 'numeric', maxLength: 12 })}
               </>
             ))}
-          {input('homeAddress', 'Nơi thường trú / quê quán', { maxLength: 500 })}
-          {input('workplace', 'Nơi làm việc, học tập', { maxLength: 300 })}
-          {input('phone', 'Số điện thoại', { maxLength: 30 })}
-          {input('movedInOn', 'Ngày đến ở *', { type: 'date', max: todayIso() })}
-          {input('declaredOn', 'Ngày khai báo tạm trú / lưu trú', { type: 'date', max: todayIso() })}
-          {input('expectedUntil', 'Ở đến ngày (dự kiến / hạn tạm trú)', { type: 'date', min: data.movedInOn || undefined })}
-          <div className="roster-field subject-field-wide">
-            <label>
-              Ghi chú
-              <textarea rows={2} maxLength={2000} value={data.notes ?? ''} onChange={e => set('notes', e.target.value)} />
-            </label>
-          </div>
-        </div>
-        <p className="roster-subline">Để trống ngày khai báo nếu người thuê chưa khai báo: nhà trọ sẽ được đánh dấu cần nhắc.</p>
-      </form>
+          {text('homeAddress', 'Nơi thường trú / quê quán', { maxLength: 500 })}
+          {text('workplace', 'Nơi làm việc, học tập', { maxLength: 300 })}
+          {text('phone', 'Số điện thoại', { maxLength: 30 })}
+          {text('movedInOn', 'Ngày đến ở', { type: 'date', max: todayIso() }, true)}
+          {text('declaredOn', 'Ngày khai báo tạm trú / lưu trú', { type: 'date', max: todayIso() })}
+          {text('expectedUntil', 'Ở đến ngày (dự kiến / hạn tạm trú)', { type: 'date', min: data.movedInOn || undefined })}
+          <FormField label="Ghi chú" className="sm:col-span-2">
+            <Textarea rows={2} maxLength={2000} value={data.notes ?? ''} onChange={e => set('notes', e.target.value)} />
+          </FormField>
+          <p className="m-0 text-xs text-muted-foreground sm:col-span-2">
+            Để trống ngày khai báo nếu người thuê chưa khai báo: nhà trọ sẽ được đánh dấu cần nhắc.
+          </p>
+        </form>
+      </div>
     </ResponsiveDialog>
   );
 }

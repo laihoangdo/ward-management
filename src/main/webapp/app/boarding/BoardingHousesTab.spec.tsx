@@ -117,6 +117,13 @@ describe('Boarding houses tab', () => {
     expect(within(row).getByText('1 phòng vượt số người')).toBeTruthy();
   });
 
+  it('marks owner, room count and licence columns as low priority', async () => {
+    renderTab();
+    const row = (await screen.findByText('Nhà trọ Bình An')).closest('tr') as HTMLElement;
+    const low = Array.from(row.closest('table')?.querySelectorAll('th[data-priority="low"]') ?? []).map(th => th.textContent);
+    expect(low).toEqual(expect.arrayContaining(['Chủ trọ', 'Phòng', 'Hạn giấy phép']));
+  });
+
   it('filters undeclared tenants from the quick-figure tile', async () => {
     renderTab();
     await screen.findByText('Nhà trọ Bình An');

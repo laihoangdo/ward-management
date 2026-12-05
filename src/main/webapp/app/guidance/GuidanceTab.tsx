@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { DetailDrawer, PageHeader } from '../shared/ui';
 import '../shared/list/listPage.css';
-import '../subjects/subjects.css';
 import AttachmentGallery from '../shared/attachments/AttachmentGallery';
 import { ListExportActions } from '../shared/list/ListExport';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';

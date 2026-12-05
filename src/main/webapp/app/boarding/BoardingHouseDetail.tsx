@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { EntryDialog } from '../shared/patterns';
+import { EntryDialog, Fact, FactList, RecordItem, RecordList, RecordSection } from '../shared/patterns';
+import { Alert, Badge, Button } from '../shared/ui/primitives';
+import { cn } from '../shared/lib/cn';
 import { displayDay, genderLabel, todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 import { fetchFacility, licenseLabel } from '../facilities/facilityModel';
@@ -15,10 +17,24 @@ type Dialog =
 export function TenancyBadges({ tenancy }: { tenancy: Row }) {
   return (
     <>
-      {tenancy.undeclared && <span className="roster-badge roster-badge--warn">Chưa khai báo</span>}
-      {tenancy.expired && <span className="roster-badge subject-badge--danger">Quá hạn ở {displayDay(tenancy.ends_on)}</span>}
-      {tenancy.expiring && <span className="roster-badge roster-badge--warn">Hết hạn ở {displayDay(tenancy.ends_on)}</span>}
+      {tenancy.undeclared && <Badge tone="warning">Chưa khai báo</Badge>}
+      {tenancy.expired && <Badge tone="danger">Quá hạn ở {displayDay(tenancy.ends_on)}</Badge>}
+      {tenancy.expiring && <Badge tone="warning">Hết hạn ở {displayDay(tenancy.ends_on)}</Badge>}
     </>
+  );
+}
+
+/** Occupancy and warning badges of a boarding house (detail header and list drawer). */
+export function BoardingHouseBadges({ house }: { house: Row }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Badge>
+        {house.room_count} phòng · {house.tenant_count}/{house.capacity_total} người
+      </Badge>
+      {house.undeclared_count > 0 && <Badge tone="warning">{house.undeclared_count} người chưa khai báo</Badge>}
+      {house.over_capacity_rooms > 0 && <Badge tone="danger">{house.over_capacity_rooms} phòng vượt số người</Badge>}
+      <LicenseBadges facility={house} />
+    </div>
   );
 }
 
@@ -78,92 +94,99 @@ export default function BoardingHouseDetail({
   };
 
   const tenantCard = (t: Row, room: Row) => (
-    <li key={t.id} className="roster-member-card">
-      <div className="roster-member-info">
-        <div className="roster-member-title-row">
-          <strong>{t.full_name}</strong>
-          {t.resident_id && <span className="roster-badge roster-badge--ok">Nhân khẩu địa bàn</span>}
+    <RecordItem
+      key={t.id}
+      title={t.full_name}
+      badges={
+        <>
+          {t.resident_id && <Badge tone="ok">Nhân khẩu địa bàn</Badge>}
           <TenancyBadges tenancy={t} />
-        </div>
-        <span className="roster-member-meta">
-          {[
-            t.birth_year && `Sinh ${t.birth_year}`,
-            t.gender && genderLabel(t.gender),
-            t.identity_masked && `ĐDCN ${t.identity_masked}`,
-            t.phone,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+        </>
+      }
+      meta={[
+        t.birth_year && `Sinh ${t.birth_year}`,
+        t.gender && genderLabel(t.gender),
+        t.identity_masked && `ĐDCN ${t.identity_masked}`,
+        t.phone,
+      ]}
+      action={
+        canManage ? (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDialog({ editTenancy: t, room })}>
+              Sửa
+            </Button>
+            {open.length > 1 && (
+              <Button variant="outline" size="sm" onClick={() => setDialog({ moveRoom: t })}>
+                Chuyển phòng
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setDialog({ moveOut: t })}>
+              Chuyển đi
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      {(t.home_address || t.workplace) && (
+        <span className="text-xs text-muted-foreground">
+          {[t.home_address && `Thường trú: ${t.home_address}`, t.workplace && `Làm việc: ${t.workplace}`].filter(Boolean).join(' · ')}
         </span>
-        {(t.home_address || t.workplace) && (
-          <span className="roster-member-meta">
-            {[t.home_address && `Thường trú: ${t.home_address}`, t.workplace && `Làm việc: ${t.workplace}`].filter(Boolean).join(' · ')}
-          </span>
-        )}
-        <span className="roster-member-meta">
-          {[
-            `Đến ${displayDay(t.moved_in_on)}`,
-            t.declared_on ? `khai báo ${displayDay(t.declared_on)}` : 'chưa khai báo',
-            t.expected_until && `ở đến ${displayDay(t.expected_until)}`,
-            t.temporary_until && `tạm trú đến ${displayDay(t.temporary_until)}`,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </span>
-        {t.notes && <span className="roster-member-meta">{t.notes}</span>}
-      </div>
-      {canManage && (
-        <div className="roster-actions">
-          <button type="button" className="roster-btn-sm" onClick={() => setDialog({ editTenancy: t, room })}>
-            Sửa
-          </button>
-          {open.length > 1 && (
-            <button type="button" className="roster-btn-sm" onClick={() => setDialog({ moveRoom: t })}>
-              Chuyển phòng
-            </button>
-          )}
-          <button type="button" className="roster-btn-sm" onClick={() => setDialog({ moveOut: t })}>
-            Chuyển đi
-          </button>
-        </div>
       )}
-    </li>
+      <span className="text-xs text-muted-foreground">
+        {[
+          `Đến ${displayDay(t.moved_in_on)}`,
+          t.declared_on ? `khai báo ${displayDay(t.declared_on)}` : 'chưa khai báo',
+          t.expected_until && `ở đến ${displayDay(t.expected_until)}`,
+          t.temporary_until && `tạm trú đến ${displayDay(t.temporary_until)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      {t.notes && <span className="text-xs text-muted-foreground">{t.notes}</span>}
+    </RecordItem>
   );
 
   const roomCard = (room: Row) => {
     const tenants: Row[] = room.tenants ?? [];
     return (
-      <li key={room.id} className="roster-subcard boarding-room" data-over-capacity={room.over_capacity || undefined}>
-        <div className="boarding-room-head">
-          <div>
-            <strong>{roomTitle(room)}</strong>
-            <div className="roster-actions subject-badges">
+      <li
+        key={room.id}
+        data-over-capacity={room.over_capacity || undefined}
+        className={cn(
+          'flex flex-col gap-2 rounded-lg border border-border bg-card px-3 py-2.5',
+          room.over_capacity && 'border-status-danger-line shadow-[inset_3px_0_0_var(--status-danger)]',
+        )}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex flex-col gap-1">
+            <strong className="font-semibold">{roomTitle(room)}</strong>
+            <div className="flex flex-wrap gap-1">
               {room.status === 'ACTIVE' ? (
-                <span className={`roster-badge ${room.over_capacity ? 'subject-badge--danger' : 'roster-badge--muted'}`}>
+                <Badge tone={room.over_capacity ? 'danger' : 'neutral'}>
                   {occupancyText(room.occupied ?? tenants.length, room.capacity)}
                   {room.over_capacity ? ' · vượt số người tối đa' : ''}
-                </span>
+                </Badge>
               ) : (
-                <span className="roster-badge roster-badge--muted">Ngừng sử dụng</span>
+                <Badge>Ngừng sử dụng</Badge>
               )}
             </div>
-            {room.notes && <span className="roster-member-meta">{room.notes}</span>}
+            {room.notes && <span className="text-xs text-muted-foreground">{room.notes}</span>}
           </div>
           {canManage && (
-            <div className="roster-actions">
+            <div className="flex flex-wrap gap-2">
               {room.status === 'ACTIVE' && (
-                <button type="button" className="roster-primary roster-btn-sm" onClick={() => setDialog({ checkIn: room })}>
+                <Button size="sm" onClick={() => setDialog({ checkIn: room })}>
                   + Người thuê
-                </button>
+                </Button>
               )}
-              <button type="button" className="roster-btn-sm" onClick={() => setDialog({ editRoom: room })}>
+              <Button variant="outline" size="sm" onClick={() => setDialog({ editRoom: room })}>
                 Sửa phòng
-              </button>
+              </Button>
             </div>
           )}
         </div>
-        {room.status === 'ACTIVE' && tenants.length === 0 && <p className="roster-subline">Phòng trống.</p>}
-        {tenants.length > 0 && <ul className="subject-entries">{tenants.map(t => tenantCard(t, room))}</ul>}
+        {room.status === 'ACTIVE' && tenants.length === 0 && <p className="m-0 text-sm text-muted-foreground">Phòng trống.</p>}
+        {tenants.length > 0 && <RecordList>{tenants.map(t => tenantCard(t, room))}</RecordList>}
       </li>
     );
   };
@@ -198,109 +221,84 @@ export default function BoardingHouseDetail({
   });
 
   return (
-    <section className="roster-detail" aria-label={`Nhà trọ ${house.business_name || house.raw_address}`}>
-      <div className="roster-detail-header">
+    <section className="flex flex-col gap-4 text-sm" aria-label={`Nhà trọ ${house.business_name || house.raw_address}`}>
+      <div className="flex flex-col gap-3">
         {!inDrawer && (
-          <div>
-            <h2>{house.business_name || 'Nhà trọ chưa có tên'}</h2>
-            <p className="roster-subline">{house.raw_address}</p>
-            <div className="roster-actions subject-badges">
-              <span className="roster-badge roster-badge--muted">
-                {house.room_count} phòng · {house.tenant_count}/{house.capacity_total} người
-              </span>
-              {house.undeclared_count > 0 && (
-                <span className="roster-badge roster-badge--warn">{house.undeclared_count} người chưa khai báo</span>
-              )}
-              {house.over_capacity_rooms > 0 && (
-                <span className="roster-badge subject-badge--danger">{house.over_capacity_rooms} phòng vượt số người</span>
-              )}
-              <LicenseBadges facility={house} />
-            </div>
+          <div className="flex flex-col gap-1">
+            <h2 className="m-0 text-lg font-semibold">{house.business_name || 'Nhà trọ chưa có tên'}</h2>
+            <p className="m-0 text-muted-foreground">{house.raw_address}</p>
+            <BoardingHouseBadges house={house} />
           </div>
         )}
-        <div className="roster-actions">
-          {canManage && (
-            <button className="roster-primary" onClick={() => setDialog({ addRoom: true })}>
-              + Phòng
-            </button>
+        <div className="flex flex-wrap gap-2">
+          {canManage && <Button onClick={() => setDialog({ addRoom: true })}>+ Phòng</Button>}
+          <Button variant="outline" onClick={() => onOpenFacility(house.id)}>
+            Mở ở Cơ sở kinh doanh
+          </Button>
+          {onClose && (
+            <Button variant="ghost" onClick={onClose}>
+              Đóng
+            </Button>
           )}
-          <button onClick={() => onOpenFacility(house.id)}>Mở ở Cơ sở kinh doanh</button>
-          {onClose && <button onClick={onClose}>Đóng</button>}
         </div>
       </div>
 
-      <dl className="roster-profile">
-        <div>
-          <dt>Giấy phép</dt>
-          <dd>
-            {house.license_type ? licenseLabel(house.license_type) : 'Chưa có'}
-            {house.license_number ? ` · số ${house.license_number}` : ''}
-          </dd>
-        </div>
-        <div>
-          <dt>Thời hạn giấy phép</dt>
-          <dd>{house.license_expiry_on ? displayDay(house.license_expiry_on) : 'Chưa ghi'}</dd>
-        </div>
-      </dl>
+      <FactList>
+        <Fact label="Giấy phép">
+          {house.license_type ? licenseLabel(house.license_type) : 'Chưa có'}
+          {house.license_number ? ` · số ${house.license_number}` : ''}
+        </Fact>
+        <Fact label="Thời hạn giấy phép">{house.license_expiry_on ? displayDay(house.license_expiry_on) : 'Chưa ghi'}</Fact>
+      </FactList>
 
-      <h3 className="boarding-section-title">Phòng đang sử dụng ({open.length})</h3>
+      <h3 className="m-0 text-base font-semibold">Phòng đang sử dụng ({open.length})</h3>
       {open.length === 0 && (
-        <p className="roster-subline">
+        <p className="m-0 text-muted-foreground">
           Chưa khai phòng.{canManage ? ' Bấm “+ Phòng” để thêm phòng và số người tối đa, rồi đăng ký người thuê vào từng phòng.' : ''}
         </p>
       )}
-      <ul className="boarding-rooms">{open.map(roomCard)}</ul>
+      <ul className="m-0 grid list-none gap-2 p-0">{open.map(roomCard)}</ul>
 
       {closed.length > 0 && (
-        <details className="roster-subcard">
-          <summary>Phòng ngừng sử dụng ({closed.length})</summary>
-          <ul className="boarding-rooms">{closed.map(roomCard)}</ul>
-        </details>
+        <RecordSection title="Phòng ngừng sử dụng" count={closed.length} defaultOpen={false}>
+          <ul className="m-0 grid list-none gap-2 p-0">{closed.map(roomCard)}</ul>
+        </RecordSection>
       )}
 
-      <details className="roster-subcard">
-        <summary>Người đã chuyển đi ({history.length})</summary>
-        {history.length === 0 && <p className="roster-subline">Chưa có.</p>}
-        <ul className="subject-entries">
-          {history.map(t => (
-            <li key={t.id} className="roster-member-card">
-              <div className="roster-member-info">
-                <strong>{t.full_name}</strong>
-                <span className="roster-member-meta">
-                  {[
-                    t.room_code && `Phòng ${t.room_code}`,
-                    `${displayDay(t.moved_in_on)} – ${displayDay(t.moved_out_on)}`,
-                    t.identity_masked && `ĐDCN ${t.identity_masked}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <RecordSection title="Người đã chuyển đi" count={history.length} empty="Chưa có." defaultOpen={false}>
+        {history.length > 0 && (
+          <RecordList>
+            {history.map(t => (
+              <RecordItem
+                key={t.id}
+                title={t.full_name}
+                meta={[
+                  t.room_code && `Phòng ${t.room_code}`,
+                  `${displayDay(t.moved_in_on)} – ${displayDay(t.moved_out_on)}`,
+                  t.identity_masked && `ĐDCN ${t.identity_masked}`,
+                ]}
+              />
+            ))}
+          </RecordList>
+        )}
+      </RecordSection>
 
-      <div className="boarding-section-head">
-        <h3 className="boarding-section-title">Chủ trọ, nhân viên, vi phạm, giấy tờ</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="m-0 text-base font-semibold">Chủ trọ, nhân viên, vi phạm, giấy tờ</h3>
         {canManageFacility && facility && (
-          <div className="roster-actions">
-            <button type="button" className="roster-btn-sm" onClick={() => setFacilityDialog('employee')}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setFacilityDialog('employee')}>
               + Nhân viên
-            </button>
-            <button type="button" className="roster-btn-sm" onClick={() => setFacilityDialog('violation')}>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setFacilityDialog('violation')}>
               + Vi phạm
-            </button>
+            </Button>
           </div>
         )}
       </div>
-      {facilityError && (
-        <p role="alert" className="roster-error">
-          {facilityError}
-        </p>
-      )}
+      {facilityError && <Alert tone="danger">{facilityError}</Alert>}
       {!facility && !facilityError && (
-        <p role="status" className="roster-subline">
+        <p role="status" className="m-0 text-muted-foreground">
           Đang tải chủ trọ, nhân viên, vi phạm…
         </p>
       )}
