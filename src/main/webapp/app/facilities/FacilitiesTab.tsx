@@ -19,8 +19,8 @@ import {
 import { useHamletScope } from '../shared/hamlet/HamletScopePicker';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
 import { PageHeader, StatTiles, type StatTileItem } from '../shared/ui';
-import { Button, Input, Label, NativeSelect } from '../shared/ui/primitives';
-import { DataTable, DataTablePagination, StatusBadge } from '../shared/patterns';
+import { Button, Input, Label } from '../shared/ui/primitives';
+import { DataTable, DataTablePagination, SelectFilter, StatusBadge } from '../shared/patterns';
 import { useListQuery } from '../shared/hooks/useListQuery';
 import { ListDetailLayout, type ListDetail } from '../shared/list/ListDetailLayout';
 
@@ -132,17 +132,7 @@ function FacilityFilterControls({ filters, search, onType }: { filters: Filters;
   const searchText = search.trim();
   return (
     <>
-      <div className="flex min-w-44 flex-col gap-1.5">
-        <Label htmlFor="facilities-type">Loại hình</Label>
-        <NativeSelect id="facilities-type" value={filters.type} onChange={e => onType(e.target.value)}>
-          <option value="">Tất cả</option>
-          {FACILITY_TYPES.map(([code, label]) => (
-            <option key={code} value={code}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <SelectFilter label="Loại hình" value={filters.type} allLabel="Tất cả" options={FACILITY_TYPES} onChange={onType} />
       <div className="roster-actions roster-list-export">
         <ListExportActions
           base="/api/facilities"

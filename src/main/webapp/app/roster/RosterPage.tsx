@@ -39,7 +39,7 @@ import {
 import Editor from './RosterEditor';
 import { fetchRbacMe } from '../gis/services/rbacApiService';
 import type { AppUser } from '../gis/types';
-import { DataTablePagination } from '../shared/patterns';
+import { DataTablePagination, SelectFilter } from '../shared/patterns';
 import { HouseholdTable, ResidentTable } from './RosterListTables';
 import '../shared/theme/standalone.css';
 import '../shared/stack-table.css';
@@ -1255,89 +1255,71 @@ function RosterWorkspace({
     updateQuery({ due: null }, true);
     setPage(0);
   };
+  const originOptions = [
+    ['EXCEL', 'Excel gốc'],
+    ['MANUAL', 'Nhập trực tiếp'],
+  ] as const;
   const residentFilterFields = (
     <>
-      <label className="roster-filter-select">
-        Loại hồ sơ
-        <select
-          value={kind}
-          onChange={e => {
-            setKind(e.target.value);
-            setResidentTile(null);
-            setPage(0);
-          }}
-        >
-          <option value="">Tất cả</option>
-          {kinds.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="roster-filter-select">
-        Nguồn khởi tạo
-        <select
-          value={origin}
-          onChange={e => {
-            setOrigin(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Tất cả</option>
-          <option value="EXCEL">Excel gốc</option>
-          <option value="MANUAL">Nhập trực tiếp</option>
-        </select>
-      </label>
-      <label className="roster-filter-select roster-filter-campaign">
-        Chiến dịch
-        <select
-          value={campaign}
-          onChange={e => {
-            setCampaign(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Không lọc</option>
-          {campaigns.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectFilter
+        label="Loại hồ sơ"
+        value={kind}
+        allLabel="Tất cả"
+        options={kinds}
+        onChange={value => {
+          setKind(value);
+          setResidentTile(null);
+          setPage(0);
+        }}
+      />
+      <SelectFilter
+        label="Nguồn khởi tạo"
+        value={origin}
+        allLabel="Tất cả"
+        options={originOptions}
+        onChange={value => {
+          setOrigin(value);
+          setPage(0);
+        }}
+      />
+      <SelectFilter
+        label="Chiến dịch"
+        value={campaign}
+        allLabel="Không lọc"
+        options={campaigns}
+        className="roster-filter-campaign"
+        onChange={value => {
+          setCampaign(value);
+          setPage(0);
+        }}
+      />
     </>
   );
   const householdFilterFields = (
     <>
-      <label className="roster-filter-select">
-        Phân nhóm hộ
-        <select
-          value={category}
-          onChange={e => {
-            setCategory(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Tất cả hộ/nhóm địa chỉ</option>
-          <option value="HSCT">Có HSCT nguồn</option>
-          <option value="PROVISIONAL">Chưa có HSCT / chờ xác minh</option>
-        </select>
-      </label>
-      <label className="roster-filter-select">
-        Nguồn khởi tạo
-        <select
-          value={origin}
-          onChange={e => {
-            setOrigin(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="">Tất cả</option>
-          <option value="EXCEL">Excel gốc</option>
-          <option value="MANUAL">Nhập trực tiếp</option>
-        </select>
-      </label>
+      <SelectFilter
+        label="Phân nhóm hộ"
+        value={category}
+        allLabel="Tất cả hộ/nhóm địa chỉ"
+        options={[
+          ['HSCT', 'Có HSCT nguồn'],
+          ['PROVISIONAL', 'Chưa có HSCT / chờ xác minh'],
+        ]}
+        onChange={value => {
+          setCategory(value);
+          setPage(0);
+        }}
+      />
+      <SelectFilter
+        label="Nguồn khởi tạo"
+        value={origin}
+        allLabel="Tất cả"
+        options={originOptions}
+        onChange={value => {
+          setOrigin(value);
+          setPage(0);
+        }}
+      />
     </>
   );
   const detailContent = detailLoading ? (

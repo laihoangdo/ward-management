@@ -9,8 +9,8 @@ import { ListExportActions } from '../shared/list/ListExport';
 import { useHamletScope } from '../shared/hamlet/HamletScopePicker';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
 import { PageHeader, StatTiles, type StatTileItem } from '../shared/ui';
-import { Badge, Button, Input, Label, NativeSelect } from '../shared/ui/primitives';
-import { DataTable, DataTablePagination, FilterChips } from '../shared/patterns';
+import { Badge, Button, Input, Label } from '../shared/ui/primitives';
+import { DataTable, DataTablePagination, FilterChips, SelectFilter } from '../shared/patterns';
 import { useListQuery } from '../shared/hooks/useListQuery';
 import BoardingHouseDetail, { BoardingHouseBadges } from './BoardingHouseDetail';
 import {
@@ -183,17 +183,13 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
 
   const sheetControls = (
     <>
-      <div className="flex min-w-44 flex-col gap-1.5">
-        <Label htmlFor="boarding-due">Cảnh báo</Label>
-        <NativeSelect id="boarding-due" value={due} onChange={e => setDue(e.target.value as DueFilter)}>
-          <option value="">Tất cả</option>
-          {DUE_FILTERS.map(f => (
-            <option key={f.code} value={f.code}>
-              {f.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      <SelectFilter
+        label="Cảnh báo"
+        value={due}
+        allLabel="Tất cả"
+        options={DUE_FILTERS.map(f => [f.code, f.label])}
+        onChange={value => setDue(value as DueFilter)}
+      />
       <BoardingExport due={due} search={list.search} />
     </>
   );

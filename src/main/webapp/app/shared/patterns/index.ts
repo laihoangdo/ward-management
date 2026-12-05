@@ -15,3 +15,5 @@ export { Fact, FactList, RecordItem, RecordList, RecordSection } from './RecordP
 export type { RecordItemProps, RecordSectionProps } from './RecordParts';
 export { ResidentPicker } from './ResidentPicker';
 export type { PickedResident, ResidentPickerProps } from './ResidentPicker';
+export { SelectFilter } from './SelectFilter';
+export type { SelectFilterProps } from './SelectFilter';

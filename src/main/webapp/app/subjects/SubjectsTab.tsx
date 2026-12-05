@@ -21,8 +21,8 @@ import { errorText } from '../shared/util/apiError';
 import { useHamletScope } from '../shared/hamlet/HamletScopePicker';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
 import { PageHeader, StatTiles, type StatTileItem } from '../shared/ui';
-import { Button, Input, Label, NativeSelect } from '../shared/ui/primitives';
-import { DataTable, DataTablePagination, FilterChips } from '../shared/patterns';
+import { Button, Input, Label } from '../shared/ui/primitives';
+import { DataTable, DataTablePagination, FilterChips, SelectFilter } from '../shared/patterns';
 import { useListQuery } from '../shared/hooks/useListQuery';
 import { ListDetailLayout, type ListDetail } from '../shared/list/ListDetailLayout';
 
@@ -145,14 +145,16 @@ function SubjectFilterControls({
   const searchText = search.trim();
   return (
     <>
-      <div className="flex min-w-44 flex-col gap-1.5">
-        <Label htmlFor="subjects-status">Trạng thái</Label>
-        <NativeSelect id="subjects-status" value={filters.status} onChange={e => onStatus(e.target.value)}>
-          <option value="ACTIVE">Đang quản lý</option>
-          <option value="ENDED">Đã kết thúc</option>
-          <option value="ALL">Tất cả</option>
-        </NativeSelect>
-      </div>
+      <SelectFilter
+        label="Trạng thái"
+        value={filters.status}
+        options={[
+          ['ACTIVE', 'Đang quản lý'],
+          ['ENDED', 'Đã kết thúc'],
+          ['ALL', 'Tất cả'],
+        ]}
+        onChange={onStatus}
+      />
       {canExport && (
         <div className="roster-actions roster-list-export">
           <ListExportActions
