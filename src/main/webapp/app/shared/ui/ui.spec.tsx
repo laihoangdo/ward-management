@@ -169,7 +169,7 @@ describe('Section', () => {
 describe('StatusPill and EmptyState', () => {
   it('StatusPill always carries its text', () => {
     render(<StatusPill tone="warning">Chưa xác minh</StatusPill>);
-    expect(screen.getByText('Chưa xác minh').className).toContain('ui-pill--warning');
+    expect(screen.getByText('Chưa xác minh').className).toContain('text-status-warning');
   });
 
   it('EmptyState uses role status with its title', () => {

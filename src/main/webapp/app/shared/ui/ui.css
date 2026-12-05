@@ -231,49 +231,6 @@ html.dark .ui-chip[aria-expanded='true'] {
   min-width: 0;
 }
 
-.ui-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.ui-pill--neutral {
-  background: #eef2f4;
-  color: #3c4b55;
-}
-.ui-pill--ok {
-  background: #e3f3e8;
-  color: #1c5a36;
-}
-.ui-pill--warning {
-  background: #fff4dc;
-  color: #7a4b00;
-}
-.ui-pill--danger {
-  background: #fde8e6;
-  color: #9b1c12;
-}
-html.dark .ui-pill--neutral {
-  background: #263845;
-  color: #d5e1e8;
-}
-html.dark .ui-pill--ok {
-  background: #173d2a;
-  color: #b5e6c7;
-}
-html.dark .ui-pill--warning {
-  background: #3d2f0f;
-  color: #f2c36b;
-}
-html.dark .ui-pill--danger {
-  background: #4a1a17;
-  color: #ffb4ab;
-}
-
 .ui-empty {
   padding: 24px 16px;
   text-align: center;
