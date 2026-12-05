@@ -15,10 +15,10 @@ it('explains missing hardware and keeps image upload available without retrying 
   const getUserMedia = vi.fn().mockRejectedValue(new DOMException('No device', 'NotFoundError'));
   vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia } });
   const warn = vi.spyOn(console, 'warn');
-  const view = render(<InspectionCameraModal isOpen household={household} onClose={vi.fn()} />);
+  render(<InspectionCameraModal isOpen household={household} onClose={vi.fn()} />);
   await screen.findByText(/Không tìm thấy camera/);
   expect(getUserMedia).toHaveBeenCalledTimes(1);
-  expect(view.container.querySelector('input[type="file"]')).toBeTruthy();
+  expect(document.querySelector('input[type="file"]')).toBeTruthy();
   expect(warn).not.toHaveBeenCalled();
 });
 
@@ -41,5 +41,5 @@ it('stops a camera stream arriving after the modal has closed', async () => {
     await Promise.resolve();
   });
   expect(stop).toHaveBeenCalledOnce();
-  expect(view.container.querySelector('video')).toBeNull();
+  expect(document.querySelector('video')).toBeNull();
 });

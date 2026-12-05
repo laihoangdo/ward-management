@@ -1,6 +1,6 @@
-import { useDialogFocus } from '../utils/useDialogFocus';
+import { ResponsiveDialog } from '../../shared/ui';
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, X, RefreshCw, Upload, Check, AlertCircle, ShieldCheck, CheckCircle2, RotateCcw } from 'lucide-react';
+import { RefreshCw, Upload, Check, AlertCircle, ShieldCheck, CheckCircle2, RotateCcw } from 'lucide-react';
 import { HouseholdFacility, InspectionPhoto } from '../types';
 import { addInspectionPhotoToHousehold } from '../services/householdRecordService';
 import { cameraErrorMessage, isExpectedCameraError, shouldRetryCameraConstraints } from '../utils/cameraErrors';
@@ -306,68 +306,27 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
     }
   };
 
-  const dialogRef = useDialogFocus(
-    isOpen && Boolean(household),
-    () => {
-      if (!isSaving) handleClose();
-    },
-    isSaving,
-  );
   if (!isOpen || !household) return null;
 
   return (
-    <div
-      ref={dialogRef}
-      tabIndex={-1}
-      id="modal-inspection-camera-overlay"
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 animate-in fade-in duration-200"
-      onClick={() => {
+    <ResponsiveDialog
+      open={true}
+      onClose={() => {
         if (!isSaving) handleClose();
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="camera-modal-title"
+      preventClose={isSaving}
+      closeDisabled={isSaving}
+      closeLabel="Đóng"
+      size="lg"
+      title={`Chụp ảnh hiện trạng: Số ${household.houseNumber} ${household.street}`}
+      subtitle={[household.code, household.hamlet].filter(Boolean).join(' · ')}
     >
       <div
         id="modal-inspection-camera-container"
-        className="relative w-full max-w-2xl bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden flex flex-col my-auto max-h-[95vh] text-white"
-        onClick={e => e.stopPropagation()}
+        className="relative -mx-4 -mb-4 flex flex-col overflow-hidden bg-slate-900 text-white sm:mx-0 sm:mb-0 sm:rounded-lg"
       >
         {/* Flash Effect on capture */}
-        {isFlashing && <div className="absolute inset-0 bg-white z-50 pointer-events-none animate-out fade-out duration-200" />}
-
-        {/* Top Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--gis-primary,#1c4e3a)] flex items-center justify-center text-white font-bold shrink-0">
-              <Camera className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="text-[12px] font-mono font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800/80">
-                  {household.code}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">{household.hamlet}</span>
-              </div>
-              <h3 id="camera-modal-title" className="text-sm sm:text-base font-bold text-white mt-0.5 leading-tight">
-                Chụp ảnh hiện trạng: Số {household.houseNumber} {household.street}
-              </h3>
-            </div>
-          </div>
-
-          <button
-            id="btn-close-camera-modal"
-            disabled={isSaving}
-            onClick={() => {
-              if (!isSaving) handleClose();
-            }}
-            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-            title="Đóng Camera"
-            aria-label="Đóng"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        {isFlashing && <div className="pointer-events-none absolute inset-0 z-50 bg-white" />}
 
         {/* Viewport / Live Stream / Preview */}
         <div className="relative bg-black flex-1 min-h-[320px] max-h-[440px] flex items-center justify-center overflow-hidden">
@@ -570,6 +529,6 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 };
