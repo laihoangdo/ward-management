@@ -160,3 +160,15 @@ Thiết kế: `docs/superpowers/specs/2026-12-02-bien-dong-dia-ban-design.md`.
 - Kiểm tra menu, tìm kiếm/xóa/giọng nói, refresh, theme, cảnh báo và các callback hiện có.
 - Chạy lại test GIS/roster và smoke chọn nhà/bật-tắt hiệu ứng/sửa thuộc tính trên bản đồ.
 - Baseline trước đợt thiết kế: 185/187 test GIS + roster đạt; hai lỗi sẵn có tại `operationalLoading.spec.ts` và `overviewDemographics.spec.ts`. Không sửa dịch vụ hoặc công thức để làm xanh test trong một phase chỉ tối ưu giao diện; báo riêng nếu vẫn còn.
+
+## shadcn/ui + TanStack Table (12/2026)
+
+Thiết kế: `docs/superpowers/specs/2026-12-05-chuan-hoa-fe-shadcn-tanstack-design.md`. Thay thế dần `.ui-*`, `.roster-*` và lớp `dark:` viết tay.
+
+- **Token:** `src/main/webapp/app/shared/theme/tokens.css` (nạp ngay sau `@import 'tailwindcss'` trong `gis/index.css`), khai báo trên `:root` / `html.dark` để nội dung portal ra `<body>` cũng nhận màu. Dùng `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `border-input`, `bg-primary`, `bg-accent`, `ring-ring`; màu trạng thái `text-status-{ok|warning|danger|info|neutral}`, `bg-status-*-soft`, `border-status-*-line`. Không viết mã màu hay `text-[var(--gis-…)]` trong component mới.
+- **Thư mục:** component gốc kiểu shadcn ở `shared/ui/primitives/` (tên file kebab-case: `button.tsx`, `native-select.tsx`…); pattern nghiệp vụ ở `shared/patterns/` (PascalCase: `DataTable`, `DataTablePagination`, `FilterChips`, `FormField`, `FormErrorSummary`, `EntryDialog`, `StatusBadge`); hook ở `shared/hooks/` (`useListQuery`, `useMediaQuery`).
+- **Trạng thái nghiệp vụ:** nhãn và màu khai báo một lần trong `shared/status/registry.ts`, hiển thị bằng `StatusBadge`; không tự định nghĩa bảng màu trong từng màn.
+- **Bảng:** `DataTable` (TanStack, phân trang server). Cột phụ `meta.priority: 'low'` ẩn dưới 1024 px; dưới 640 px mỗi dòng thành thẻ (`meta.mobile: title | meta | badge | hidden`, còn lại là dòng nhãn–giá trị). Tải lần đầu: skeleton; lỗi: thông báo + "Thử lại", giữ dữ liệu đang hiện.
+- **Form:** `FormField` gắn `id`, `aria-invalid`, `aria-describedby`; dòng lỗi nằm ngoài `label`. `FormErrorSummary` ở đầu form, nhận focus khi có lỗi.
+- **Menu:** `ActionMenu` chạy trên Radix `DropdownMenu`, không portal (chạy trong khung toàn màn hình bản đồ và dialog). `ResponsiveDialog`/`DetailDrawer` giữ API; chuyển sang Radix ở P3 cùng các modal cũ.
+- **Không dùng:** `tw-animate-css`, `vaul`, `cmdk`, `date-fns`; không shadow ở card nghỉ (shadow chỉ cho menu/popover/dialog).

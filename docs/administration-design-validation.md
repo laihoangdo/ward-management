@@ -288,3 +288,17 @@ _Lưu ý phát hiện & đã sửa ngay trong vòng kiểm tra trình duyệt (c
 
 - Kiểm tra trực tiếp thực hiện trên tài khoản `cskv_thanh` (`sub-admin`, 1 ấp); vai trò `admin`/`superadmin` cấp xã (bộ chọn `Phạm vi ấp`, `Trung tâm quản trị` đầy đủ) được kiểm chứng bằng bộ test tự động (`FieldHouseMap.spec.tsx`, `SuperAdminHubTab.spec.tsx`, `WarningDetailModal.spec.tsx`, `SubAdminDelegationTab.spec.tsx`) nhưng chưa UAT trực tiếp bằng phiên đăng nhập `superadmin` trong đợt này.
 - Chưa đo với screen reader (NVDA/VoiceOver) và cảm ứng vật lý trên thiết bị di động thật.
+
+## shadcn/ui + TanStack — P0 nền móng và P1 màn Đối tượng (06/12/2026)
+
+Thiết kế: `docs/superpowers/specs/2026-12-05-chuan-hoa-fe-shadcn-tanstack-design.md` · Kế hoạch: `docs/superpowers/plans/2026-12-05-shadcn-p0-p1.md` · Nhánh `feature/shadcn-design-system`.
+
+- **Dependency thêm (đúng phiên bản):** `radix-ui@1.8.2`, `@tanstack/react-table@8.21.3`, `class-variance-authority@0.7.1`, `clsx@2.1.1`, `tailwind-merge@3.7.3`.
+- **Vitest toàn frontend:** 127/127 file, 783/783 test đạt (gồm cả `operationalLoading.spec.ts`, `overviewDemographics.spec.ts` trước đây ghi là lỗi sẵn có).
+- **ESLint mã nguồn:** 0 lỗi, 24 cảnh báo có sẵn (`complexity` trên component lớn chưa chuyển).
+- **TypeScript (`source:check`):** chỉ còn lỗi có sẵn `FieldHouseMap.tsx:1109 TS6133` (có từ trước nhánh).
+- **Bundle (gzip, `vite build`):** chunk khởi động 347.034 → 347.110 B (+76 B); chunk `App` 274.125 → 275.470 B (+1,3 KB). Radix/TanStack chỉ nằm trong chunk lười. Thư mục `tools/perf/` mà mục "Tải trang" nhắc tới không có trên nhánh; đo bằng script gzip các file `index.html` tải lúc khởi động.
+- **Màn Đối tượng:** `SubjectsTab` 365 → ~340 dòng, `SubjectDetail` 419 → ~280, `SubjectForm` 261 → ~258; `EntryDialog` (dùng chung với Nhà trọ, Cơ sở, Văn bản hướng dẫn) chuyển sang `shared/patterns`. Số dòng màn giảm ít hơn ước tính 45–55% vì màn giữ bộ lọc điện thoại, xuất Excel và phạm vi ấp; phần lợi chính nằm ở pattern dùng chung (bảng, phân trang, form, chip lọc, trạng thái).
+- **CSS:** `ui.css` 974 → 826 dòng (bỏ `.ui-pill*` và style `.ui-menu*` cũ); test `uiCss.spec.ts` chặn rule trùng.
+- **Quyết định P0:** `ResponsiveDialog`/`DetailDrawer` giữ cơ chế `overlayStack` tới P3 (11 modal cũ có thể mở chồng lên chúng; modal Radix sẽ chặn chuột/focus của các modal đó). `ActionMenu` đã chạy trên Radix, menu không dùng portal để còn hoạt động trong khung toàn màn hình bản đồ.
+- **Chưa kiểm:** chụp giao diện thật 390/820/1440 sáng/tối (harness `target/ui-harness/` đã bị xoá khi build sạch).
