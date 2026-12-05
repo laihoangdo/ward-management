@@ -50,11 +50,16 @@ const subjectColumns = (allHamlets: boolean, rowNumber: (index: number) => numbe
     cell: ({ row }) => rowNumber(row.index).toLocaleString('vi-VN'),
   },
   { accessorKey: 'full_name', header: 'Họ và tên', meta: { mobile: 'title' } },
-  { id: 'birth', header: 'Ngày sinh', meta: { priority: 'low' }, cell: ({ row }) => birthText(row.original) },
+  {
+    id: 'birth',
+    header: 'Ngày sinh',
+    meta: { priority: 'low', tablet: r => (birthText(r) !== 'Chưa rõ' ? `Sinh ${birthText(r)}` : null) },
+    cell: ({ row }) => birthText(row.original),
+  },
   {
     accessorKey: 'identity_masked',
     header: 'Số ĐDCN',
-    meta: { priority: 'low' },
+    meta: { priority: 'low', tablet: r => (r.identity_masked ? `ĐDCN ${r.identity_masked}` : null) },
     cell: ({ getValue }) => <span className="tabular-nums">{getValue() || '—'}</span>,
   },
   {
@@ -81,13 +86,16 @@ const subjectColumns = (allHamlets: boolean, rowNumber: (index: number) => numbe
   {
     id: 'managedUntil',
     header: 'Hạn QL',
-    meta: { priority: 'low' },
+    meta: { priority: 'low', tablet: r => (r.managed_until ? `Hạn QL ${displayDay(r.managed_until)}` : null) },
     cell: ({ row }) => (row.original.managed_until ? displayDay(row.original.managed_until) : '—'),
   },
   {
     id: 'nextSummon',
     header: 'Gọi hỏi tiếp',
-    meta: { priority: 'low' },
+    meta: {
+      priority: 'low',
+      tablet: r => (r.status === 'ACTIVE' && r.next_summon_due ? `Gọi hỏi ${displayDay(r.next_summon_due)}` : null),
+    },
     cell: ({ row }) => (row.original.status === 'ACTIVE' ? displayDay(row.original.next_summon_due) : '—'),
   },
   {

@@ -47,6 +47,19 @@ describe('DataTable', () => {
     expect(within(table).getByText('Trần Thị B')).toBeTruthy();
   });
 
+  it('repeats hidden low-priority values under the title on tablets (hidden from 1024px)', () => {
+    const withTablet: ColumnDef<Person, any>[] = [
+      { accessorKey: 'name', header: 'Họ và tên', meta: { mobile: 'title' } },
+      { accessorKey: 'birth', header: 'Ngày sinh', meta: { priority: 'low', tablet: row => `Sinh ${row.birth}` } },
+      { accessorKey: 'note', header: 'Cảnh báo', meta: { priority: 'low', tablet: row => row.note || null } },
+    ];
+    render(<DataTable label="DS" columns={withTablet} rows={rows} getRowId={r => r.id} />);
+    const metaA = screen.getByText('Sinh 1980').parentElement as HTMLElement;
+    expect(metaA.className).toContain('lg:hidden');
+    expect(metaA.textContent).toBe('Sinh 1980Cảnh báo');
+    expect(screen.getByText('Sinh 1992').parentElement?.textContent).toBe('Sinh 1992');
+  });
+
   it('opens a row by click and by the title button, and marks the selected row', () => {
     const onRowClick = vi.fn();
     render(<DataTable label="DS" columns={columns} rows={rows} getRowId={r => r.id} selectedId="b" onRowClick={onRowClick} />);

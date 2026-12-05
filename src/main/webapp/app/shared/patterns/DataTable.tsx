@@ -14,6 +14,8 @@ declare module '@tanstack/react-table' {
     align?: 'end';
     /** Label on phone cards when the header is not plain text. */
     label?: string;
+    /** Text repeated under the title on tablets (640–1023px) while this low-priority column is hidden; null to skip. */
+    tablet?: (row: TData) => string | null | undefined | false;
   }
 }
 
@@ -58,6 +60,20 @@ export function DataTable<T>({
   const phone = useMediaQuery(PHONE_QUERY);
   const table = useReactTable({ data: rows, columns, getRowId, getCoreRowModel: getCoreRowModel(), manualPagination: true });
   const tableRows = table.getRowModel().rows;
+
+  const tabletLine = (row: Row<T>) => {
+    const parts = columns
+      .map(column => column.meta?.tablet?.(row.original))
+      .filter((part): part is string => typeof part === 'string' && part !== '');
+    if (parts.length === 0) return null;
+    return (
+      <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground lg:hidden">
+        {parts.map(part => (
+          <span key={part}>{part}</span>
+        ))}
+      </div>
+    );
+  };
 
   const titleCell = (cell: Cell<T, unknown>, row: Row<T>) => {
     const content = flexRender(cell.column.columnDef.cell, cell.getContext());
@@ -217,7 +233,14 @@ export function DataTable<T>({
                         meta?.align === 'end' && 'text-right tabular-nums',
                       )}
                     >
-                      {meta?.mobile === 'title' ? titleCell(cell, row) : flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {meta?.mobile === 'title' ? (
+                        <>
+                          {titleCell(cell, row)}
+                          {tabletLine(row)}
+                        </>
+                      ) : (
+                        flexRender(cell.column.columnDef.cell, cell.getContext())
+                      )}
                     </td>
                   );
                 })}

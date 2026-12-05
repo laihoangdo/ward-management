@@ -59,8 +59,18 @@ const boardingColumns = (allHamlets: boolean, rowNumber: (index: number) => numb
       </>
     ),
   },
-  { id: 'owner', header: 'Chủ trọ', meta: { priority: 'low' }, cell: ({ row }) => row.original.representative_name || '—' },
-  { id: 'rooms', header: 'Phòng', meta: { priority: 'low', align: 'end' }, cell: ({ row }) => row.original.room_count },
+  {
+    id: 'owner',
+    header: 'Chủ trọ',
+    meta: { priority: 'low', tablet: r => (r.representative_name ? `Chủ: ${r.representative_name}` : null) },
+    cell: ({ row }) => row.original.representative_name || '—',
+  },
+  {
+    id: 'rooms',
+    header: 'Phòng',
+    meta: { priority: 'low', align: 'end', tablet: r => `${r.room_count ?? 0} phòng` },
+    cell: ({ row }) => row.original.room_count,
+  },
   {
     id: 'occupancy',
     header: 'Đang ở / tối đa',
@@ -70,7 +80,7 @@ const boardingColumns = (allHamlets: boolean, rowNumber: (index: number) => numb
   {
     id: 'licenseExpiry',
     header: 'Hạn giấy phép',
-    meta: { priority: 'low' },
+    meta: { priority: 'low', tablet: r => (r.license_expiry_on ? `GP ${displayDay(r.license_expiry_on)}` : null) },
     cell: ({ row }) => (row.original.license_expiry_on ? displayDay(row.original.license_expiry_on) : '—'),
   },
   {

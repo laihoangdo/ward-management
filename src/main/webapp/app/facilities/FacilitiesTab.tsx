@@ -70,16 +70,36 @@ const facilityColumns = (allHamlets: boolean, rowNumber: (index: number) => numb
       </>
     ),
   },
-  { id: 'owner', header: 'Chủ / người đại diện', meta: { priority: 'low' }, cell: ({ row }) => row.original.representative_name || '—' },
-  { id: 'license', header: 'Số giấy phép', meta: { priority: 'low' }, cell: ({ row }) => row.original.license_number || '—' },
+  {
+    id: 'owner',
+    header: 'Chủ / người đại diện',
+    meta: { priority: 'low', tablet: r => (r.representative_name ? `Chủ: ${r.representative_name}` : null) },
+    cell: ({ row }) => row.original.representative_name || '—',
+  },
+  {
+    id: 'license',
+    header: 'Số giấy phép',
+    meta: { priority: 'low', tablet: r => (r.license_number ? `GP ${r.license_number}` : null) },
+    cell: ({ row }) => row.original.license_number || '—',
+  },
   {
     id: 'licenseExpiry',
     header: 'Hạn giấy phép',
-    meta: { priority: 'low' },
+    meta: { priority: 'low', tablet: r => (r.license_expiry_on ? `Hạn ${displayDay(r.license_expiry_on)}` : null) },
     cell: ({ row }) => (row.original.license_expiry_on ? displayDay(row.original.license_expiry_on) : '—'),
   },
-  { id: 'employees', header: 'Nhân viên', meta: { priority: 'low', align: 'end' }, cell: ({ row }) => row.original.employee_count },
-  { id: 'violations', header: 'Vi phạm', meta: { priority: 'low', align: 'end' }, cell: ({ row }) => row.original.violation_count },
+  {
+    id: 'employees',
+    header: 'Nhân viên',
+    meta: { priority: 'low', align: 'end', tablet: r => `${r.employee_count ?? 0} NV` },
+    cell: ({ row }) => row.original.employee_count,
+  },
+  {
+    id: 'violations',
+    header: 'Vi phạm',
+    meta: { priority: 'low', align: 'end', tablet: r => (Number(r.violation_count) > 0 ? `${r.violation_count} VP` : null) },
+    cell: ({ row }) => row.original.violation_count,
+  },
   {
     id: 'warnings',
     header: 'Cảnh báo',

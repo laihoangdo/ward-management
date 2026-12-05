@@ -84,6 +84,13 @@ describe('Subjects tab', () => {
     expect(screen.getByText(/Hệ chính trị được ẩn/)).toBeTruthy();
   });
 
+  it('keeps hidden secondary values under the name for tablets', async () => {
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true })} />);
+    const row = (await screen.findByText('Nguyễn Văn Mẫu')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('ĐDCN 079••••••001')).toBeTruthy();
+    expect(within(row).getByText('Sinh 1985')).toBeTruthy();
+  });
+
   it('puts the page title, count and add action on one heading row with quick figures below', async () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
     expect(await screen.findByRole('heading', { level: 2, name: 'Đối tượng' })).toBeTruthy();
