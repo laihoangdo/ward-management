@@ -6,7 +6,6 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import '../utils/maplibreWorkerUrl';
 import { HouseholdFacility, HouseholdStatus } from '../types';
 import { baDiemCommuneBoundary as boundary, baDiemCommuneBounds } from '../data/baDiemCommuneBoundary';
-import { enrichForThree } from '../utils/threeAppearance';
 import {
   FieldHouse,
   houseBounds,
@@ -26,7 +25,7 @@ import './FieldHouseMap.css';
 import { frameMapCapture, MapCaptureOfficer } from '../utils/mapCapture';
 import { MapCapturePreview } from './MapCapturePreview';
 import FieldHousePropertiesEditor from './FieldHousePropertiesEditor';
-import { matchesHouseholdSearch, parseCoordinateQuery } from '../utils/householdSearch';
+import { parseCoordinateQuery } from '../utils/householdSearch';
 import {
   BUILDING_THEMES,
   BuildingTheme,
@@ -46,6 +45,33 @@ import { useFieldNavigation } from '../navigation/useFieldNavigation';
 import { NavigationCard } from '../navigation/NavigationCard';
 import { searchPlaces } from '../navigation/placeSearch';
 import { ActionMenu, ActionMenuItem, ResponsiveDialog } from '../../shared/ui';
+import {
+  EMPTY,
+  BASE_BUILDINGS_TIMEOUT_MS,
+  STATUS,
+  COLORS,
+  STATUS_PRIORITY,
+  highestStatus,
+  QUICK_RESULT_LIMIT,
+  MAX_AREA_HIGHLIGHTS,
+  MAX_AREA_ROWS,
+  MAX_LANDMARKS,
+  DIM_COLOR,
+  THEME_EXPRESSION,
+  searchHouseholds,
+  MAX_DIFF_FEATURES,
+  MAX_LABEL_IMAGES,
+  boundsOfPoints,
+  COMPACT_TOOLBAR_QUERY,
+  PHONE_SHEET_QUERY,
+  COMPACT_MAP_QUERY,
+  useMediaQuery,
+  type FieldEffects,
+  territoryPolygons,
+  centerOf,
+  enrichHouseForThree,
+  insidePoint,
+} from './fieldHouseMapSupport';
 
 interface Props {
   captureOfficer?: MapCaptureOfficer;
@@ -63,125 +89,6 @@ interface Props {
   /** Route asked from outside the map (household record): the household to go to; a new nonce starts a new route. */
   routeTarget?: { householdId: string; nonce: number } | null;
 }
-const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
-/** Download limit for the base building file (instead of the app-wide 60 s): enough for a slow 3G link. */
-export const BASE_BUILDINGS_TIMEOUT_MS = 10 * 60 * 1000;
-const STATUS: Record<HouseholdStatus, string> = {
-  normal: 'Bình thường',
-  warning: 'Chú ý',
-  alert: 'Cảnh báo',
-  business: 'Kinh doanh',
-  unverified: 'Chưa xác minh',
-};
-const COLORS = { normal: '#10b981', warning: '#f59e0b', alert: '#ef4444', business: '#38bdf8', unverified: '#94a3b8' };
-const STATUS_PRIORITY: HouseholdStatus[] = ['alert', 'warning', 'business', 'normal'];
-const highestStatus = (residents: HouseholdFacility[]): HouseholdStatus =>
-  STATUS_PRIORITY.find(status => residents.some(r => r.status === status)) ?? 'unverified';
-const QUICK_RESULT_LIMIT = 20;
-/** Buildings lit up inside a drawn area, and household rows listed for it; the totals always cover the whole area. */
-const MAX_AREA_HIGHLIGHTS = 400;
-const MAX_AREA_ROWS = 30;
-/** Named buildings without households act as landmarks; the largest footprints win when there are many. */
-const MAX_LANDMARKS = 300;
-/** Buildings that do not match the status filter stay on the map as low grey blocks, so the street still reads. */
-const DIM_COLOR = '#c3cad0';
-const OWN_COLOR: maplibregl.ExpressionSpecification = ['coalesce', ['get', 'displayColor'], '#b6c9d6'];
-const scaleExpression = (property: string, colors: string[]): maplibregl.ExpressionSpecification =>
-  [
-    'match',
-    ['get', property],
-    ...colors.flatMap((color, index) => [index, color]),
-    OWN_COLOR,
-  ] as unknown as maplibregl.ExpressionSpecification;
-const THEME_EXPRESSION: Record<BuildingTheme, maplibregl.ExpressionSpecification> = {
-  status: OWN_COLOR,
-  category: scaleExpression(
-    'categoryBucket',
-    CATEGORY_SCALE.map(item => item.color),
-  ),
-  occupancy: ['case', ['get', 'occupied'], OCCUPANCY_SCALE[0].color, OCCUPANCY_SCALE[1].color],
-  residents: scaleExpression(
-    'residentBucket',
-    RESIDENT_SCALE.map(item => item.color),
-  ),
-  recency: scaleExpression(
-    'checkedBucket',
-    RECENCY_SCALE.map(item => item.color),
-  ),
-};
-/** First matches only: the shared accent-insensitive lookup (owner, address, code, phone, residents, ID numbers). */
-function searchHouseholds(list: HouseholdFacility[], query: string, limit: number): HouseholdFacility[] {
-  const result: HouseholdFacility[] = [];
-  for (const item of list) {
-    if (!matchesHouseholdSearch(item, query)) continue;
-    result.push(item);
-    if (result.length >= limit) break;
-  }
-  return result;
-}
-/** Beyond this many changed buildings a full reload is cheaper than a diff. */
-const MAX_DIFF_FEATURES = 500;
-const MAX_LABEL_IMAGES = 2000;
-const boundsOfPoints = (points: number[][]) => {
-  let minX = Infinity,
-    minY = Infinity,
-    maxX = -Infinity,
-    maxY = -Infinity;
-  for (const [x, y] of points) {
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-  }
-  return { minX, minY, maxX, maxY };
-};
-const COMPACT_TOOLBAR_QUERY = '(max-width: 1279.98px)';
-const PHONE_SHEET_QUERY = '(max-width: 639.98px)';
-const COMPACT_MAP_QUERY = '(max-width: 1279.98px), (max-height: 640px) and (pointer: coarse)';
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => Boolean(window.matchMedia?.(query)?.matches));
-  useEffect(() => {
-    const mql = window.matchMedia?.(query);
-    if (!mql) return undefined;
-    setMatches(Boolean(mql.matches));
-    if (!mql.addEventListener) return undefined;
-    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, [query]);
-  return matches;
-}
-type FieldEffects = ReturnType<typeof import('../three/field-effects.js').attachFieldEffects>;
-function territoryPolygons(value: unknown): (GeoJSON.Polygon | GeoJSON.MultiPolygon)[] {
-  if (!value || typeof value !== 'object') return [];
-  const type = (value as { type?: string }).type;
-  if (type === 'Feature') return territoryPolygons((value as GeoJSON.Feature).geometry);
-  if (type === 'FeatureCollection') return (value as GeoJSON.FeatureCollection).features.flatMap(territoryPolygons);
-  return type === 'Polygon' || type === 'MultiPolygon' ? [value as GeoJSON.Polygon | GeoJSON.MultiPolygon] : [];
-}
-const centerOf = (house: FieldHouse): [number, number] => {
-  const [w, s, e, n] = houseBounds(house);
-  return [(w + e) / 2, (s + n) / 2];
-};
-/** Enrich synthetic unedited footprints with natural undulating heights (1–5 floors) and architectural roofs for Three.js. */
-const enrichHouseForThree = (house: FieldHouse): FieldHouse => enrichForThree(house, centerOf(house));
-function insidePoint(house: FieldHouse): [number, number] {
-  const center = centerOf(house);
-  if (containsHousePoint(house.geometry, center)) return center;
-  const [w, s, e, n] = houseBounds(house);
-  for (let x = 1; x < 20; x++)
-    for (let y = 1; y < 20; y++) {
-      const p: [number, number] = [w + ((e - w) * x) / 20, s + ((n - s) * y) / 20];
-      if (containsHousePoint(house.geometry, p)) return p;
-    }
-  const ring = house.geometry.type === 'Polygon' ? house.geometry.coordinates[0] : house.geometry.coordinates[0][0];
-  for (let i = 1; i < ring.length - 1; i++) {
-    const p: [number, number] = [(ring[0][0] + ring[i][0] + ring[i + 1][0]) / 3, (ring[0][1] + ring[i][1] + ring[i + 1][1]) / 3];
-    if (containsHousePoint(house.geometry, p)) return p;
-  }
-  throw Error('Không xác định được điểm bên trong công trình.');
-}
-
 export default function FieldHouseMap({
   households,
   canAdd,

@@ -5,7 +5,8 @@ import { expect, it } from 'vitest';
 // The standalone /roster page sits outside #__page-root, where the --gis-* dark tokens live; the shared shell (ui.css)
 // reads those tokens, so roster.css must define them for html.dark .roster-page or the tiles and title fall back to light.
 it('defines the dark --gis-* tokens the shared shell reads on the standalone roster page', () => {
-  const css = readFileSync(resolve(__dirname, 'roster.css'), 'utf-8');
+  const css =
+    readFileSync(resolve(__dirname, '../shared/list/listPage.css'), 'utf-8') + readFileSync(resolve(__dirname, 'roster.css'), 'utf-8');
   const block = /html\.dark \.roster-page\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
   for (const token of [
     '--gis-text',
@@ -20,7 +21,8 @@ it('defines the dark --gis-* tokens the shared shell reads on the standalone ros
 });
 
 it('keeps >=44px touch targets on coarse pointers and resets pre/fieldset/legend inside DetailDrawer portals', () => {
-  const rosterCss = readFileSync(resolve(__dirname, 'roster.css'), 'utf-8');
+  const rosterCss =
+    readFileSync(resolve(__dirname, '../shared/list/listPage.css'), 'utf-8') + readFileSync(resolve(__dirname, 'roster.css'), 'utf-8');
   const exportCss = readFileSync(resolve(__dirname, 'residentExport.css'), 'utf-8');
 
   expect(exportCss).toMatch(

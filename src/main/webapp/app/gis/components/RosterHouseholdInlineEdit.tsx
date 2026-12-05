@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import axios from 'axios';
 import { Save } from 'lucide-react';
 import { householdEditFields, householdEditInitial, type HouseholdField, type HouseholdRow } from '../../roster/householdForm';
-import { errorText } from '../../subjects/subjectModel';
+import { errorText } from '../../shared/util/apiError';
 
 const text = (v: unknown): string => (v == null ? '' : typeof v === 'string' ? v : `${v as string | number | boolean}`);
 

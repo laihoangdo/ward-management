@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import type { AppUser } from '../gis/types';
-import { errorText } from '../subjects/subjectModel';
+import { errorText } from '../shared/util/apiError';
 
 export const RESIDENT_TAGS = [
   { key: 'DANG_VIEN', label: 'Đảng viên' },

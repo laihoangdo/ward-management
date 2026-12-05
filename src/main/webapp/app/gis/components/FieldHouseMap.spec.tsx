@@ -742,7 +742,13 @@ describe('field map controls', () => {
 
   it('recolours buildings by the chosen theme and updates the legend without reloading features', async () => {
     await mount();
-    const loads = mocks.setData.mock.calls.length;
+    // Under a loaded test run late source loads from mounting can still land; count only once they have settled.
+    let loads = -1;
+    await waitFor(() => {
+      const settled = mocks.setData.mock.calls.length === loads;
+      loads = mocks.setData.mock.calls.length;
+      expect(settled).toBe(true);
+    });
     fireEvent.change(screen.getByLabelText('Tô màu theo'), { target: { value: 'residents' } });
     const colour = mocks.setPaintProperty.mock.calls.filter(([id, key]) => id === 'houses-3d' && key === 'fill-extrusion-color').at(-1)![2];
     expect(JSON.stringify(colour)).toContain('residentBucket');

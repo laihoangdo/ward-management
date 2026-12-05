@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { problemText } from './subjectModel';
+import { problemText } from './apiError';
 
 describe('Server error text', () => {
   it('shows the Vietnamese reason, never a translation key', () => {

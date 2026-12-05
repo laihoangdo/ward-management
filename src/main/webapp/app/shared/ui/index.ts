@@ -18,5 +18,6 @@ export { DetailDrawer } from './DetailDrawer';
 export type { DetailDrawerProps } from './DetailDrawer';
 export { ActionMenu } from './ActionMenu';
 export type { ActionMenuItem, ActionMenuProps } from './ActionMenu';
-export { DetailPane, useWideScreen } from './DetailPane';
+export { DetailPane } from './DetailPane';
+export { useWideScreen, WIDE_SCREEN_QUERY } from './useWideScreen';
 export type { DetailPaneProps } from './DetailPane';

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, Share2, X } from 'lucide-react';
+import '../shared/list/printSheet.css';
 import { ExportResult } from './residentExport';
 
 const centered = new Set(['stt', 'birth', 'gender', 'registrationDate', 'validTo']);

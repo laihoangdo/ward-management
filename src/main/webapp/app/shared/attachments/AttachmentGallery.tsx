@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Camera, FileText, Star, Trash2 } from 'lucide-react';
-import { problemText } from '../subjects/subjectModel';
+import { problemText } from '../util/apiError';
 // Registers the hamlet interceptor when the gallery is used outside the roster (subjects, facilities).
-import './hamletScope';
+import '../hamlet/hamletScope';
 
 /** Metadata of an attachment; bytes are fetched separately through the authenticated API and never cached. */
 export type AttachmentItem = {

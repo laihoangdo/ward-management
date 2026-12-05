@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import { DetailDrawer, PageHeader } from '../shared/ui';
-import '../roster/roster.css';
+import '../shared/list/listPage.css';
 import '../subjects/subjects.css';
-import AttachmentGallery from '../roster/AttachmentGallery';
-import { ListExportActions } from '../roster/ListExport';
-import { usePhoneFilters } from '../roster/usePhoneFilters';
+import AttachmentGallery from '../shared/attachments/AttachmentGallery';
+import { ListExportActions } from '../shared/list/ListExport';
+import { usePhoneFilters } from '../shared/list/usePhoneFilters';
 import { EntryDialog, type Field } from '../subjects/SubjectDetail';
-import { displayDay, errorText } from '../subjects/subjectModel';
+import { displayDay } from '../shared/util/format';
+import { errorText } from '../shared/util/apiError';
+import { ListPagination } from '../shared/list/ListPagination';
 
 const API = '/api/guidance-documents';
 
@@ -125,7 +127,6 @@ export default function GuidanceTab() {
   };
 
   const canManage = summary?.canManage ?? false;
-  const pages = Math.max(1, Math.ceil(total / pageSize));
   const resetPage =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
@@ -285,17 +286,7 @@ export default function GuidanceTab() {
               </p>
             )}
             {!loading && items.length === 0 && <p>Chưa có văn bản phù hợp trong sổ.</p>}
-            <div className="roster-actions roster-pagination-bar">
-              <button disabled={page === 0} onClick={() => setPage(page - 1)}>
-                Trang trước
-              </button>
-              <span>
-                Trang {(page + 1).toLocaleString('vi-VN')}/{pages.toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} văn bản
-              </span>
-              <button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>
-                Trang sau
-              </button>
-            </div>
+            <ListPagination page={page} pageSize={pageSize} total={total} itemLabel="văn bản" onPageChange={setPage} />
           </section>
         </div>
       </div>

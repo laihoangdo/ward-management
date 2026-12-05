@@ -1,9 +1,10 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router';
 import { useRouteQuery, RECORD_QUERY_KEYS } from '../gis/utils/useRouteQuery';
+import '../shared/list/listPage.css';
 import './roster.css';
-import { displayDate } from './dateDisplay';
+import { displayDate, genderLabel, todayIso } from '../shared/util/format';
 import { Printer } from 'lucide-react';
 import RosterMapPane from './RosterMapPane';
 import RosterPatrol from './RosterPatrol';
@@ -11,373 +12,39 @@ import HouseholdSplitDialog from './HouseholdSplitDialog';
 import ResidentExportDialog from './ResidentExportDialog';
 import ResidentPhotos from './ResidentPhotos';
 import HouseholdInspectionPhotos from './HouseholdInspectionPhotos';
-import { activeHamlet } from './hamletScope';
-import { useHamletScope } from './HamletScopePicker';
-import { usePhoneFilters } from './usePhoneFilters';
-import { DetailDrawer, PageHeader, ResponsiveDialog, StatTiles } from '../shared/ui';
+import { activeHamlet } from '../shared/hamlet/hamletScope';
+import { useHamletScope } from '../shared/hamlet/HamletScopePicker';
+import { usePhoneFilters } from '../shared/list/usePhoneFilters';
+import { DetailDrawer, PageHeader, StatTiles, useWideScreen } from '../shared/ui';
 import { HouseholdSummary, ResidentSummary, householdTiles, residentTileParams, residentTiles } from './rosterSummary';
 import ResidentSubjects from '../subjects/ResidentSubjects';
 import ResidentTags from './ResidentTags';
-import { facilityTypes, householdEditFields, householdEditInitial, householdFields, licenseTypes } from './householdForm';
+import { householdEditFields, householdEditInitial, householdFields } from './householdForm';
+import {
+  type Row,
+  type Field,
+  text,
+  kinds,
+  campaigns,
+  personFields,
+  recordFields,
+  labels,
+  facilityLabel,
+  licenseLabel,
+  coordinateLabel,
+  caseSuffix,
+  householdTitle,
+  errorMessage,
+} from './rosterModel';
+import Editor from './RosterEditor';
 import { fetchRbacMe } from '../gis/services/rbacApiService';
 import type { AppUser } from '../gis/types';
+import { ListPagination } from '../shared/list/ListPagination';
 import '../shared/stack-table.css';
 
-type Row = Record<string, any>;
-type Field = {
-  key: string;
-  label: string;
-  type?: string;
-  options?: string[][];
-  required?: boolean;
-  /** Shown (and validated) only while this returns true for the current form values. */
-  showWhen?: (data: Row) => boolean;
-};
 const api = '/api/roster';
 // Hamlet chosen in the selector (empty: the server default); shared with the photo and subject screens.
 const hamletParam = () => (activeHamlet() ? `&hamletId=${encodeURIComponent(activeHamlet())}` : '');
-const text = (v: unknown): string =>
-  v == null ? '' : typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? `${v}` : JSON.stringify(v);
-const kinds = [
-  ['PERMANENT', 'Thường trú'],
-  ['TEMPORARY', 'Tạm trú'],
-  ['NOHT', 'Khai báo nơi ở hiện tại'],
-  ['ARTICLE19', 'Nguồn Đ19'],
-];
-const campaigns = [
-  ['MILITARY', 'Nghĩa vụ quân sự (nam 18–27, thường trú)'],
-  ['ID_UNDER_6', 'Căn cước: dưới 6 tuổi'],
-  ['ID_6_TO_14', 'Căn cước: từ 6 đến dưới 14 tuổi'],
-  ['ID_AGE_14', 'Căn cước: đủ 14 tuổi trong năm'],
-  ['ID_AGE_25', 'Căn cước: đủ 25 tuổi trong năm'],
-  ['ID_AGE_40', 'Căn cước: đủ 40 tuổi trong năm'],
-  ['ID_AGE_60', 'Căn cước: đủ 60 tuổi trong năm'],
-  ['ELDERLY_80', 'Người cao tuổi từ 80 tuổi'],
-  ['TEMP_EXPIRING', 'Tạm trú hết hạn trong 15 ngày'],
-];
-const personFields: Field[] = [
-  { key: 'fullName', label: 'Họ và tên', required: true },
-  {
-    key: 'birthPrecision',
-    label: 'Thông tin ngày sinh',
-    options: [
-      ['UNKNOWN', 'Chưa rõ'],
-      ['YEAR', 'Chỉ biết năm'],
-      ['DAY', 'Đủ ngày tháng năm'],
-    ],
-  },
-  { key: 'birthDate', label: 'Ngày sinh (khi biết đầy đủ)', type: 'date' },
-  { key: 'birthYear', label: 'Năm sinh (khi chỉ biết năm)', type: 'number' },
-  {
-    key: 'gender',
-    label: 'Giới tính',
-    options: [
-      ['', 'Chưa rõ'],
-      ['MALE', 'Nam'],
-      ['FEMALE', 'Nữ'],
-      ['OTHER', 'Khác'],
-    ],
-  },
-  { key: 'fatherName', label: 'Họ tên cha' },
-  { key: 'motherName', label: 'Họ tên mẹ' },
-  { key: 'occupation', label: 'Nghề nghiệp / việc làm' },
-  { key: 'workplace', label: 'Nơi làm việc' },
-  { key: 'notes', label: 'Lưu ý khác', type: 'textarea' },
-];
-const genderLabel = (code: unknown) => (code === 'MALE' ? 'Nam' : code === 'FEMALE' ? 'Nữ' : code === 'OTHER' ? 'Khác' : 'Chưa rõ');
-const facilityLabel = (code: unknown) => facilityTypes.find(([value]) => value === code)?.[1] ?? 'Hộ gia đình';
-const licenseLabel = (code: unknown) => licenseTypes.find(([value]) => value === code)?.[1] ?? text(code);
-const recordFields: Field[] = [
-  { key: 'kind', label: 'Loại hồ sơ', options: [['', 'Chọn loại hồ sơ'], ...kinds], required: true },
-  { key: 'registrationDate', label: 'Ngày đăng ký', type: 'date' },
-  { key: 'validFrom', label: 'Ngày bắt đầu hiệu lực (nếu biết)', type: 'date' },
-  { key: 'validTo', label: 'Ngày kết thúc / hết hạn', type: 'date' },
-  { key: 'permanentAddress', label: 'Nơi thường trú' },
-  { key: 'temporaryAddress', label: 'Nơi tạm trú' },
-  { key: 'currentAddress', label: 'Nơi ở hiện tại' },
-  {
-    key: 'presence',
-    label: 'Thực tế cư trú',
-    options: [
-      ['UNKNOWN', 'Chưa xác minh'],
-      ['PRESENT', 'Đang cư trú'],
-      ['ABSENT', 'Không cư trú'],
-    ],
-  },
-];
-const dateToday = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-const labels: Record<string, string> = {
-  READY: 'Sẵn sàng',
-  REVIEW: 'Chờ đối soát',
-  APPLIED: 'Đã áp dụng',
-  EXCLUDED: 'Không nhập nghiệp vụ',
-  STAGED: 'Đã lưu nguồn',
-  INSERT: 'Tạo mới',
-  UPDATE: 'Cập nhật',
-  DELETE: 'Gỡ liên kết / kết thúc',
-  BASELINE_IMPORT: 'Nhập dữ liệu nguồn',
-  CORRECTION: 'Sửa / bổ sung dữ liệu',
-  HOUSEHOLD_CREATED: 'Tạo hộ',
-  MEMBER_ADDED: 'Thêm thành viên',
-  MEMBERSHIP_CHANGE: 'Đổi quan hệ hộ',
-  RENEWAL: 'Gia hạn',
-  RESIDENCE_ENDED: 'Kết thúc hồ sơ cư trú',
-  RESIDENCE_ADDED: 'Thêm hồ sơ cư trú',
-  RESIDENT_CREATED: 'Thêm nhân khẩu',
-  MEMBER_TRANSFER: 'Chuyển hộ',
-  IDENTITY_UPDATE: 'Bổ sung / đối soát giấy tờ',
-  VERIFICATION: 'Xác minh thực tế',
-  household: 'Hộ',
-  resident: 'Cá nhân',
-  residence_record: 'Hồ sơ cư trú',
-  household_membership: 'Thành viên hộ',
-  resident_identity: 'Giấy tờ',
-  residence_verification: 'Xác minh',
-  residence_record_address: 'Địa chỉ hồ sơ',
-};
-
-/** Plain wording for where a household sits on the map (tc2_roster.household.coordinate_method). */
-const coordinateLabel = (method: unknown) =>
-  method === 'RANDOM_WITHIN_TC2'
-    ? 'tạm đặt trong địa bàn Trung Chánh 2, chưa xác minh tại thực địa'
-    : method === 'VERIFIED'
-      ? 'đã xác minh'
-      : 'chưa có vị trí';
-const caseSuffix = (caseNumber?: string | null) => (caseNumber ? ` · HSCT ${caseNumber}` : '');
-/** Officers recognise a household by its address; the code is the fallback. */
-const householdTitle = (h: Row) => (h.raw_address as string) || (h.code as string);
-
-function Editor({
-  title,
-  fields,
-  initial,
-  onSave,
-  onClose,
-  readOnly = false,
-}: {
-  title: string;
-  fields: Field[];
-  initial: Row;
-  onSave: (row: Row) => Promise<void>;
-  onClose: () => void;
-  readOnly?: boolean;
-}) {
-  const [data, setData] = useState<Row>(() => {
-    const d = { requestId: crypto.randomUUID(), ...initial };
-    fields.forEach(f => {
-      if (d[f.key] == null) d[f.key] = f.options?.[0]?.[0] ?? '';
-    });
-    return d;
-  });
-  const [review, setReview] = useState(false);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  // Required fields left empty on "continue"; shown as a summary plus a message under each field.
-  const [missing, setMissing] = useState<string[]>([]);
-  const summaryRef = useRef<HTMLDivElement>(null);
-  const formId = useId();
-  const visible = (f: Field) => !f.showWhen || f.showWhen(data);
-  const shown = fields.filter(visible);
-  const isMissing = (f: Field) => visible(f) && f.required && f.type !== 'checkbox' && !text(data[f.key]).trim();
-  const change = (key: string, value: unknown) => {
-    setData({ ...data, [key]: value });
-    if (missing.includes(key)) setMissing(missing.filter(k => k !== key));
-  };
-  const save = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await onSave(data);
-      onClose();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <ResponsiveDialog
-      open={true}
-      onClose={onClose}
-      title={title}
-      size="md"
-      preventClose={busy}
-      closeDisabled={busy}
-      className="roster-entry-dialog"
-      footer={
-        <div className="roster-actions roster-entry-actions">
-          <button type="button" disabled={busy} onClick={onClose}>
-            Hủy
-          </button>
-          {review ? (
-            <>
-              <button type="button" disabled={busy} onClick={() => setReview(false)}>
-                Quay lại sửa
-              </button>
-              <button className="roster-primary" type="button" disabled={busy} onClick={save}>
-                {busy ? 'Đang lưu…' : 'Lưu hồ sơ'}
-              </button>
-            </>
-          ) : (
-            !readOnly && (
-              <button className="roster-primary" type="submit" form={formId}>
-                Xem lại →
-              </button>
-            )
-          )}
-        </div>
-      }
-    >
-      <p className="roster-entry-note">
-        Địa bàn quản lý: ấp đang chọn. Bỏ trống thông tin chưa biết; vị trí hộ được tạo tạm trong ranh TC2.
-      </p>
-      {error && (
-        <div role="alert" className="roster-error">
-          {error}
-        </div>
-      )}
-      <form
-        id={formId}
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          const empty = fields.filter(isMissing).map(f => f.key);
-          setMissing(empty);
-          if (empty.length) {
-            requestAnimationFrame(() => summaryRef.current?.focus());
-            return;
-          }
-          setReview(true);
-        }}
-      >
-        {missing.length > 0 && !review && (
-          <div ref={summaryRef} tabIndex={-1} role="alert" className="roster-error roster-error-summary">
-            <strong>Còn {missing.length} thông tin bắt buộc chưa nhập:</strong>
-            <ul>
-              {fields
-                .filter(f => missing.includes(f.key))
-                .map(f => (
-                  <li key={f.key}>{f.label}</li>
-                ))}
-            </ul>
-          </div>
-        )}
-        {!review ? (
-          <div className="roster-fields">
-            {shown.map(f => (
-              <div key={f.key} className="roster-field">
-                <label>
-                  {f.label}
-                  {f.required && ' *'}
-                  {f.options ? (
-                    <select
-                      disabled={readOnly}
-                      required={f.required}
-                      aria-invalid={missing.includes(f.key) || undefined}
-                      aria-describedby={missing.includes(f.key) ? `editor-error-${f.key}` : undefined}
-                      value={text(data[f.key])}
-                      onChange={e => change(f.key, e.target.value)}
-                    >
-                      {f.options.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  ) : f.type === 'checkbox' ? (
-                    <input type="checkbox" checked={Boolean(data[f.key])} onChange={e => change(f.key, e.target.checked)} />
-                  ) : f.type === 'textarea' ? (
-                    <textarea
-                      readOnly={readOnly}
-                      rows={3}
-                      value={text(data[f.key])}
-                      maxLength={2000}
-                      onChange={e => change(f.key, e.target.value)}
-                    />
-                  ) : (
-                    <input
-                      required={f.required}
-                      readOnly={readOnly}
-                      aria-invalid={missing.includes(f.key) || undefined}
-                      aria-describedby={missing.includes(f.key) ? `editor-error-${f.key}` : undefined}
-                      type={f.type ?? 'text'}
-                      value={text(data[f.key])}
-                      maxLength={2000}
-                      onChange={e => change(f.key, e.target.value)}
-                    />
-                  )}
-                </label>
-                {missing.includes(f.key) && (
-                  <span id={`editor-error-${f.key}`} className="roster-field-error">
-                    Vui lòng nhập {f.label.toLowerCase()}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div>
-            <h3>Kiểm tra trước khi lưu</h3>
-            <table className="gis-stack-table">
-              <thead>
-                <tr>
-                  <th>Thông tin</th>
-                  <th>Trước</th>
-                  <th>Sau</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map(f => (
-                  <tr key={f.key}>
-                    <td data-label="Thông tin">{f.label}</td>
-                    <td data-label="Trước">{(f.type === 'date' ? displayDate(initial[f.key]) : text(initial[f.key])) || 'Chưa có'}</td>
-                    <td data-label="Sau">
-                      {f.type === 'checkbox'
-                        ? data[f.key]
-                          ? 'Có'
-                          : 'Không'
-                        : f.type === 'date'
-                          ? displayDate(data[f.key]) || 'Chưa rõ'
-                          : (f.options?.find(o => o[0] === data[f.key])?.[1] ?? (text(data[f.key]) || 'Chưa rõ'))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </form>
-    </ResponsiveDialog>
-  );
-}
-function errorMessage(e: unknown) {
-  if (axios.isAxiosError(e))
-    return text(
-      e.response?.data?.message ??
-        e.response?.data?.detail ??
-        e.response?.data?.title ??
-        'Không thể lưu. Kiểm tra quyền, kết nối và dữ liệu.',
-    );
-  return 'Không thể hoàn tất thao tác.';
-}
-
-/** True from 1024px up, where the list and the right pane sit side by side. */
-function useWideScreen() {
-  const query = '(min-width: 1024px)';
-  const [wide, setWide] = useState(() => (typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : true));
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia(query);
-    const update = () => setWide(media.matches);
-    media.addEventListener('change', update);
-    update();
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return wide;
-}
 
 function RosterWorkspace({
   initialTab = 'households',
@@ -462,7 +129,7 @@ function RosterWorkspace({
   const [mapOn, setMapOn] = useState(false);
   const [paneView, setPaneView] = useState<'map' | 'detail'>('map');
   const [narrowMapView, setNarrowMapView] = useState(false);
-  const wide = useWideScreen();
+  const wide = useWideScreen(true);
   const [overview, setOverview] = useState<Row>({});
   const [list, setList] = useState<{ tab: string; items: Row[]; total: number }>({ tab: '', items: [], total: 0 });
   const items = list.tab === tab ? list.items : [];
@@ -500,8 +167,8 @@ function RosterWorkspace({
   const [legacy, setLegacy] = useState<string[]>([]);
   const [label, setLabel] = useState('');
   const [sourceDate, setSourceDate] = useState('');
-  const [from, setFrom] = useState(dateToday());
-  const [to, setTo] = useState(dateToday());
+  const [from, setFrom] = useState(todayIso());
+  const [to, setTo] = useState(todayIso());
   const [events, setEvents] = useState<Row[]>([]);
   const [historyPage, setHistoryPage] = useState(0);
   const [report, setReport] = useState<Row | null>(null);
@@ -1271,7 +938,7 @@ function RosterWorkspace({
                   { key: 'observedAt', label: 'Ngày kiểm tra', type: 'date', required: true },
                   reason,
                 ],
-                initial: { observedAt: dateToday() },
+                initial: { observedAt: todayIso() },
                 async save(d) {
                   await axios.post(`${api}/residents/${person.id}/verifications`, d);
                   await loadPerson(person.id);
@@ -1979,17 +1646,7 @@ function RosterWorkspace({
                     trong kết quả lọc.
                   </p>
                 )}
-                <div className="roster-actions roster-pagination-bar">
-                  <button disabled={page === 0} onClick={() => setPage(page - 1)}>
-                    Trang trước
-                  </button>
-                  <span>
-                    Trang {(page + 1).toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} cá nhân
-                  </span>
-                  <button disabled={(page + 1) * 30 >= total} onClick={() => setPage(page + 1)}>
-                    Trang sau
-                  </button>
-                </div>
+                <ListPagination page={page} pageSize={30} total={total} itemLabel="cá nhân" onPageChange={setPage} showPageCount={false} />
               </section>
             )}
             {tab === 'households' && (
@@ -2120,17 +1777,14 @@ function RosterWorkspace({
                     </span>
                   </div>
                 )}
-                <div className="roster-actions roster-pagination-bar">
-                  <button disabled={page === 0} onClick={() => setPage(page - 1)}>
-                    Trang trước
-                  </button>
-                  <span>
-                    Trang {(page + 1).toLocaleString('vi-VN')} · {total.toLocaleString('vi-VN')} hộ/nhóm địa chỉ
-                  </span>
-                  <button disabled={(page + 1) * 30 >= total} onClick={() => setPage(page + 1)}>
-                    Trang sau
-                  </button>
-                </div>
+                <ListPagination
+                  page={page}
+                  pageSize={30}
+                  total={total}
+                  itemLabel="hộ/nhóm địa chỉ"
+                  onPageChange={setPage}
+                  showPageCount={false}
+                />
               </section>
             )}
           </section>

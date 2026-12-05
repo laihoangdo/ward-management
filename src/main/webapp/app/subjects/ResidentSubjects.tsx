@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import type { AppUser } from '../gis/types';
 import SubjectForm from './SubjectForm';
 import { DueBadges } from './SubjectDetail';
-import { categoryLabel, displayDay, errorText, fetchSubjects, subjectAccess, type Row } from './subjectModel';
+import { categoryLabel, fetchSubjects, subjectAccess, type Row } from './subjectModel';
+import { displayDay } from '../shared/util/format';
+import { errorText } from '../shared/util/apiError';
 import './subjects.css';
 
 /** "Diện quản lý đối tượng" section of the resident detail; hidden for accounts without subject permissions. */

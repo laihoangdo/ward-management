@@ -29,6 +29,7 @@ import { NavigationTab, OfficerProfile, AppUser, DynamicMenuItemConfig } from '.
 import { DEFAULT_MENUS as INITIAL_DYNAMIC_MENUS } from '../data/defaultMenus';
 import { canViewMapTab } from '../utils/mapViewAccess';
 import { isTopOverlay, popOverlay, pushOverlay } from '../../shared/ui/overlayStack';
+import { WIDE_SCREEN_QUERY } from '../../shared/ui/useWideScreen';
 
 interface SidebarProps {
   backendStatus?: 'checking' | 'online' | 'offline';
@@ -138,7 +139,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       }
     };
     const desktopQuery =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)') : null;
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_SCREEN_QUERY) : null;
     const handleDesktopBreakpoint = (event: MediaQueryListEvent) => {
       if (event.matches) {
         onCloseMobile();

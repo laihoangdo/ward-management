@@ -1,6 +1,6 @@
 import axios from 'axios';
 // Adds the selected hamlet to every /api/facilities request.
-import '../roster/hamletScope';
+import '../shared/hamlet/hamletScope';
 
 export const FACILITY_API = '/api/facilities';
 export type Row = Record<string, any>;

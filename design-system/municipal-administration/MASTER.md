@@ -40,7 +40,7 @@ Giữ các màu cảnh báo, trạng thái hộ dân, phân quyền, biểu tư�
 - **Header:** surface đặc, không backdrop blur; title có thể xuống dòng; control tìm kiếm, cập nhật, cảnh báo, giọng nói, theme và tài khoản giữ callback cũ. Điều chỉnh bố cục theo chiều rộng workspace, không chỉ viewport. Nội dung phụ thu gọn trước khi ảnh hưởng vùng thao tác chính.
 - **Sidebar:** các nhóm/menu/quyền không đổi; label dài được xuống dòng; thông tin đơn vị/vị trí không bị cắt cứng. Icon dùng Lucide; thay ký tự trang trí emoji bằng vector sẵn có.
 - **Tổng quan:** giữ thống kê, công thức, cảnh báo và nút điều hướng; làm rõ heading, phân cấp thẻ và label. Không thêm số liệu, badge hoặc xu hướng giả.
-- **Danh sách/hồ sơ:** giữ bảng, bộ lọc, trang và thao tác; tái sử dụng token chung trong `roster.css`. Không thay kích thước canvas hay cấu trúc workspace nghiệp vụ.
+- **Danh sách/hồ sơ:** giữ bảng, bộ lọc, trang và thao tác; tái sử dụng token và style chung trong `shared/list/listPage.css` (style chỉ riêng Danh sách hộ dân/Quản lý nhân khẩu nằm ở `roster/roster.css`, nạp sau file chung). Màn hình danh sách–chi tiết dùng `ListDetailLayout`, phân trang dùng `ListPagination`, bộ lọc điện thoại dùng `usePhoneFilters` (đều trong `shared/list`). Không thay kích thước canvas hay cấu trúc workspace nghiệp vụ.
 - **Bản đồ:** chỉ chỉnh toolbar, panel, label, form, focus và surface. Không đổi geometry, projection, renderer, event chọn nhà, quyền, giới hạn 20 tầng/70 m, lưu/liên kết hay tile offline.
 - **Đăng nhập:** card gọn, nhấn brand vừa phải, copy rõ ràng; giữ nguyên luồng đăng nhập backend và link trang chủ.
 

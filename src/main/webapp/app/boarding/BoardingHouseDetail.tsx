@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { EntryDialog } from '../subjects/SubjectDetail';
-import { displayDay, errorText, genderLabel, todayIso } from '../subjects/subjectModel';
+import { displayDay, genderLabel, todayIso } from '../shared/util/format';
+import { errorText } from '../shared/util/apiError';
 import { fetchFacility, licenseLabel } from '../facilities/facilityModel';
 import { FacilityRecordSections, LicenseBadges, type FacilityDialog } from '../facilities/FacilityDetail';
 import TenantDialog from './TenantDialog';

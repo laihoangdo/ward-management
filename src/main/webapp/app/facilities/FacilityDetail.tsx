@@ -1,10 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
-import AttachmentGallery from '../roster/AttachmentGallery';
+import AttachmentGallery from '../shared/attachments/AttachmentGallery';
 import HouseholdInspectionPhotos from '../roster/HouseholdInspectionPhotos';
 import { EntryDialog } from '../subjects/SubjectDetail';
 import { ResponsiveDialog } from '../shared/ui';
-import { birthText, displayDay, errorText, genderLabel, todayIso } from '../subjects/subjectModel';
+import { birthText, displayDay, genderLabel, todayIso } from '../shared/util/format';
+import { errorText } from '../shared/util/apiError';
 import { FACILITY_API, licenseLabel, typeLabel, type Row } from './facilityModel';
 
 type Person = { id: string; full_name: string; birth_date?: string; birth_year?: number; birth_date_precision?: string };

@@ -524,7 +524,9 @@ describe('Responsive overlay CSS contracts', () => {
   it('enforces >=44px touch targets across dialog/drawer body controls and prevents 14px tie with 16px coarse/mobile inputs', () => {
     const uiCss = fs.readFileSync(path.resolve(__dirname, 'ui.css'), 'utf8');
     const gisCss = fs.readFileSync(path.resolve(__dirname, '../../gis/index.css'), 'utf8');
-    const rosterCss = fs.readFileSync(path.resolve(__dirname, '../../roster/roster.css'), 'utf8');
+    const rosterCss =
+      fs.readFileSync(path.resolve(__dirname, '../list/listPage.css'), 'utf8') +
+      fs.readFileSync(path.resolve(__dirname, '../../roster/roster.css'), 'utf8');
 
     expect(uiCss).toMatch(/\.ui-dialog-scrim\s+\.ui-dialog[\s\S]*?\[role='combobox'\][\s\S]*?min-height:\s*44px/);
     expect(gisCss).toContain(

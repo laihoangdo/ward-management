@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Section } from '../../shared/ui';
-import { useHamletScope } from '../../roster/HamletScopePicker';
+import { useHamletScope } from '../../shared/hamlet/HamletScopePicker';
 import { fetchMovement, fetchMovementItems, Movement, MovementItem, MovementMetricKey, MovementPeriod } from '../services/movementApi';
 import './MovementBlock.css';
 

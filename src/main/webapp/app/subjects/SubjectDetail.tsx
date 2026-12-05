@@ -3,19 +3,9 @@ import axios from 'axios';
 import ResidentPhotos from '../roster/ResidentPhotos';
 import SubjectForm from './SubjectForm';
 import { ResponsiveDialog } from '../shared/ui';
-import {
-  RECORD_KINDS,
-  SUBJECT_API,
-  birthText,
-  categoryLabel,
-  displayDay,
-  errorText,
-  genderLabel,
-  recordLabel,
-  todayIso,
-  violationsOnly,
-  type Row,
-} from './subjectModel';
+import { RECORD_KINDS, SUBJECT_API, categoryLabel, recordLabel, violationsOnly, type Row } from './subjectModel';
+import { birthText, displayDay, genderLabel, todayIso } from '../shared/util/format';
+import { errorText } from '../shared/util/apiError';
 
 export type Field = {
   key: string;

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AppUser } from '../gis/types';
 // Adds the selected hamlet to every /api/subjects request.
-import '../roster/hamletScope';
+import '../shared/hamlet/hamletScope';
 
 export const SUBJECT_API = '/api/subjects';
 
@@ -44,44 +44,6 @@ export function subjectAccess(user?: Pick<AppUser, 'role' | 'subAdminPermissions
     manage,
     political: superadmin || p?.canViewPoliticalSubjects === true,
   };
-}
-
-export const genderLabel = (code: unknown) => (code === 'MALE' ? 'Nam' : code === 'FEMALE' ? 'Nữ' : code === 'OTHER' ? 'Khác' : 'Chưa rõ');
-
-export const displayDay = (value: unknown) => {
-  if (!value) return '';
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(str(value));
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : str(value);
-};
-
-export const birthText = (row: Row) =>
-  row.birth_date_precision === 'DAY' && row.birth_date ? displayDay(row.birth_date) : row.birth_year ? String(row.birth_year) : 'Chưa rõ';
-
-export const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
-/**
- * The server's own Vietnamese reason from an error body. JHipster problem responses carry it in `detail`; `message` is then a
- * translation key such as "error.http.409", which must never reach the officer.
- */
-export function problemText(data: unknown): string {
-  const body = (data ?? {}) as Record<string, unknown>;
-  const useful = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '' && !/^error\.[\w.]+$/.test(value);
-  const text = [body.detail, body.message, body.title].find(useful) ?? '';
-  // A ResponseStatusException reads `409 CONFLICT "reason"`: keep only the reason.
-  return /^\d{3} [A-Z_]+ "([\s\S]*)"$/.exec(text)?.[1] ?? text;
-}
-
-export function errorText(e: unknown) {
-  if (axios.isAxiosError(e)) {
-    const message = problemText(e.response?.data);
-    if (message) return message;
-    if (e.response?.status === 403) return 'Chưa được cấp quyền cho thao tác này.';
-    if (e.response?.status === 409) return 'Dữ liệu đã có hoặc đã được người khác sửa; tải lại rồi thử lại.';
-  }
-  return 'Không thể hoàn tất thao tác. Kiểm tra quyền và kết nối.';
 }
 
 export type SubjectSummary = {

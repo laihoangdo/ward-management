@@ -138,7 +138,9 @@ public class KeycloakAdminClient {
     public Map<String, Object> user(String id) {
         String key = UUID.fromString(id).toString();
         Map<String, Object> cached = users.get(key, k ->
-            Collections.unmodifiableMap(new LinkedHashMap<>(request(HttpMethod.GET, "/users/" + k, null, Map.class)))
+            Collections.unmodifiableMap(
+                new LinkedHashMap<String, Object>((Map<String, Object>) request(HttpMethod.GET, "/users/" + k, null, Map.class))
+            )
         );
         return new LinkedHashMap<>(cached);
     }

@@ -1,24 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
-
-const WIDE_QUERY = '(min-width: 1024px)';
-
-/**
- * True from 1024px up, where a list and its detail sit side by side (same breakpoint as Danh sách hộ dân).
- * `fallback` is used where matchMedia is unavailable (tests, very old browsers).
- */
-export function useWideScreen(fallback = false): boolean {
-  const [wide, setWide] = useState(() => (typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_QUERY).matches : fallback));
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia(WIDE_QUERY);
-    const update = () => setWide(media.matches);
-    media.addEventListener('change', update);
-    update();
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return wide;
-}
 
 export interface DetailPaneProps {
   /** Changes when another record is shown, so focus moves to the pane again. */

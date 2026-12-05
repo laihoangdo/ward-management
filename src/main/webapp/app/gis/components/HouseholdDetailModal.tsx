@@ -34,7 +34,7 @@ import { BADIEM_51_HAMLETS } from '../data/baDiemHamlets';
 import { RosterHouseholdInlineEdit } from './RosterHouseholdInlineEdit';
 import { InspectionImage } from './InspectionImage';
 import { useInspectionImageUrl } from '../services/inspectionPhotos';
-import { errorText } from '../../subjects/subjectModel';
+import { errorText } from '../../shared/util/apiError';
 
 const ALLEY_BADGE_CLASS = 'text-[12px] px-2 py-0.5 rounded-full font-bold bg-purple-900/60 text-purple-200 border border-purple-700'; // taste-skill-ignore: màu phân loại tuyến hẻm đồng bộ sơ đồ địa bàn
 const PHOTO_SCRIM_CLASS =

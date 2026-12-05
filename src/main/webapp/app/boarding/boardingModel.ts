@@ -1,6 +1,6 @@
 import axios from 'axios';
 // Adds the selected hamlet to every /api/boarding-houses request.
-import '../roster/hamletScope';
+import '../shared/hamlet/hamletScope';
 
 export const BOARDING_API = '/api/boarding-houses';
 export type Row = Record<string, any>;

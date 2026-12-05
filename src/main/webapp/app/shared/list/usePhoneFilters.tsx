@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ResponsiveDialog } from '../shared/ui';
+import { ResponsiveDialog } from '../ui/index';
 
 /**
  * Phone layout of a `.roster-filter-bar`: the select filters and export actions fold behind a "Bộ lọc" button (shown below

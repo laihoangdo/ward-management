@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { displayDate } from './dateDisplay';
+import { displayDate } from '../shared/util/format';
 import { qualityLabel } from './linkQuality';
 
 type Visit = { outcome: string; observed_at: string } | null;

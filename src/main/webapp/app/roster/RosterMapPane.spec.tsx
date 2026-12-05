@@ -391,7 +391,9 @@ describe('Roster map pane', () => {
     const toolbar = screen.getByRole('toolbar', { name: 'Công cụ bản đồ' });
     expect(toolbar.className).toContain('roster-map-tools');
 
-    const rosterCss = fs.readFileSync(path.resolve(__dirname, 'roster.css'), 'utf8');
+    const rosterCss =
+      fs.readFileSync(path.resolve(__dirname, '../shared/list/listPage.css'), 'utf8') +
+      fs.readFileSync(path.resolve(__dirname, 'roster.css'), 'utf8');
     expect(rosterCss).toMatch(/@media \(max-width: 639\.98px\)[\s\S]*?\.roster-map-tools[\s\S]*?left:\s*8px/);
     expect(rosterCss).toMatch(
       /@media \(max-width: 1023\.98px\), \(pointer: coarse\)[\s\S]*?\.roster-map-tools button[\s\S]*?min-height:\s*44px/,

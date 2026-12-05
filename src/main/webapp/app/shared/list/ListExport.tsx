@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { FileSpreadsheet, Printer, X } from 'lucide-react';
-import './residentExport.css';
-import { problemText } from '../subjects/subjectModel';
+import './printSheet.css';
+import { problemText } from '../util/apiError';
 
 /** A printable list from `/api/{screen}/export/print` (subjects, establishments, guidance documents). */
 export type ListSheet = {

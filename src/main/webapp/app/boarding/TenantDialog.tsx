@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import { ResponsiveDialog } from '../shared/ui';
-import { birthText, errorText, todayIso } from '../subjects/subjectModel';
+import { birthText, todayIso } from '../shared/util/format';
+import { errorText } from '../shared/util/apiError';
 import { BOARDING_API, type Row } from './boardingModel';
 
 type Person = { id: string; full_name: string; birth_date?: string; birth_year?: number; birth_date_precision?: string };

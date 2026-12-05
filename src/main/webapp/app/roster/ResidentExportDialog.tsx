@@ -19,6 +19,7 @@ import {
 } from './residentExport';
 import ResidentPrintView from './ResidentPrintView';
 import './residentExport.css';
+import { blobProblemText } from '../shared/util/apiError';
 import '../shared/stack-table.css';
 
 const api = '/api/roster/residents/export';
@@ -26,17 +27,10 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 const errorText = async (error: unknown): Promise<string> => {
   const response = (error as { response?: { status?: number; data?: unknown } })?.response;
-  let data = response?.data;
-  if (data instanceof Blob) {
-    try {
-      data = JSON.parse(await data.text());
-    } catch {
-      data = null;
-    }
-  }
-  const message = (data as { message?: string; detail?: string } | null)?.detail ?? (data as { message?: string } | null)?.message;
-  if (response?.status === 403) return message ?? 'Bạn chưa được cấp quyền xuất danh sách này.';
-  return message ?? 'Không tải được danh sách. Kiểm tra kết nối rồi thử lại.';
+  const message = await blobProblemText(response?.data);
+  if (message) return message;
+  if (response?.status === 403) return 'Bạn chưa được cấp quyền xuất danh sách này.';
+  return 'Không tải được danh sách. Kiểm tra kết nối rồi thử lại.';
 };
 
 const fileNameFrom = (header: string | undefined, fallback: string) => {

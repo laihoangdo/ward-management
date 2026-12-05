@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, useLocation } from 'react-router';
 import axios from 'axios';
 import RosterPage from './RosterPage';
-import { ALL_HAMLETS, setActiveHamlet } from './hamletScope';
+import { ALL_HAMLETS, setActiveHamlet } from '../shared/hamlet/hamletScope';
 
 vi.mock('axios', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), isCancel: () => false, isAxiosError: () => false } }));
 vi.mock('maplibre-gl', () => ({ default: {}, setWorkerUrl: vi.fn() }));
