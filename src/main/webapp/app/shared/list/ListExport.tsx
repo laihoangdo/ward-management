@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { FullscreenDialog } from '../ui/FullscreenDialog';
 import axios from 'axios';
 import { FileSpreadsheet, Printer, X } from 'lucide-react';
 import './printSheet.css';
@@ -126,23 +126,15 @@ export function ListPrintView({ data, onClose }: { data: ListSheet; onClose: () 
   useEffect(() => {
     printRef.current?.focus();
     document.body.classList.add('resident-printing');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
     return () => {
       document.body.classList.remove('resident-printing');
-      window.removeEventListener('keydown', onKey, true);
     };
   }, [onClose]);
 
   const totalWidth = data.columns.reduce((sum, c) => sum + c.width, 0) || 1;
   const agency = `CÔNG AN ${data.commune ? data.commune.toLocaleUpperCase('vi-VN') : 'XÃ'}`;
-  return createPortal(
-    <div className="resident-print-root" role="dialog" aria-modal="true" aria-label={`Bản in ${data.title.toLocaleLowerCase('vi-VN')}`}>
+  return (
+    <FullscreenDialog open onClose={onClose} label={`Bản in ${data.title.toLocaleLowerCase('vi-VN')}`} className="resident-print-root">
       <div className="resident-print-toolbar">
         <span>
           Bản in khổ A4 ngang · {data.rows.length.toLocaleString('vi-VN')} dòng{data.truncated ? ' (đã cắt bớt)' : ''}
@@ -210,7 +202,6 @@ export function ListPrintView({ data, onClose }: { data: ListSheet; onClose: () 
           In lúc {data.generatedAt} bởi {data.generatedBy}
         </p>
       </article>
-    </div>,
-    document.body,
+    </FullscreenDialog>
   );
 }

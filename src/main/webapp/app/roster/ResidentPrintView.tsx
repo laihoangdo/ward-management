@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { FullscreenDialog } from '../shared/ui/FullscreenDialog';
 import { Printer, Share2, X } from 'lucide-react';
 import '../shared/list/printSheet.css';
 import { ExportResult } from './residentExport';
@@ -73,16 +73,8 @@ export default function ResidentPrintView({
   useEffect(() => {
     printRef.current?.focus();
     document.body.classList.add('resident-printing');
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
     return () => {
       document.body.classList.remove('resident-printing');
-      window.removeEventListener('keydown', onKey, true);
     };
   }, [onClose]);
 
@@ -114,8 +106,8 @@ export default function ResidentPrintView({
     );
   });
 
-  return createPortal(
-    <div className="resident-print-root" role="dialog" aria-modal="true" aria-label="Bản in danh sách nhân khẩu">
+  return (
+    <FullscreenDialog open onClose={onClose} label="Bản in danh sách nhân khẩu" className="resident-print-root">
       <div className="resident-print-toolbar">
         <span>
           Bản in khổ A4 ngang · {data.total.toLocaleString('vi-VN')} người
@@ -208,7 +200,6 @@ export default function ResidentPrintView({
           In lúc {data.generatedAt} bởi {data.generatedBy}
         </p>
       </article>
-    </div>,
-    document.body,
+    </FullscreenDialog>
   );
 }

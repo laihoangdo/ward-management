@@ -543,7 +543,8 @@ describe('Real roster workflows', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Bộ lọc' });
     expect(dialog.classList.contains('roster-filter-sheet')).toBe(true);
     fireEvent.change(within(dialog).getByLabelText('Loại hồ sơ'), { target: { value: 'TEMPORARY' } });
-    expect(screen.getByRole('button', { name: 'Bộ lọc (1)' })).toBeTruthy();
+    // The page behind a modal sheet is hidden from assistive technology while the sheet is open.
+    expect(screen.getByRole('button', { name: 'Bộ lọc (1)', hidden: true })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bộ lọc' })).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc (1)' }));

@@ -14,3 +14,4 @@ export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 export type { DropdownMenuContentProps, DropdownMenuItemProps } from './dropdown-menu';
 export { Popover, PopoverTrigger, PopoverContent } from './popover';
 export type { PopoverContentProps } from './popover';
+export { Dialog, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogDescription, DialogClose } from './dialog';

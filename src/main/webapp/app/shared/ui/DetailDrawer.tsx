@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
-import { useOverlaySurface } from './overlayStack';
+import { Dialog, DialogContent, DialogPortal, DialogTitle } from './primitives/dialog';
+import { useOpenerFocus } from './useOpenerFocus';
 
 export interface DetailDrawerProps {
   open: boolean;
@@ -24,7 +24,10 @@ export interface DetailDrawerProps {
   children: React.ReactNode;
 }
 
-/** Right-docked detail drawer on desktop/tablet (≥ 768px) and bottom sheet on mobile (< 768px). */
+/**
+ * Right-docked detail drawer on desktop/tablet (≥ 768px) and bottom sheet on mobile (< 768px), on Radix Dialog.
+ * `mode="non-modal"` leaves the page usable (no focus trap, clicks outside do nothing); Escape closes in both modes.
+ */
 export function DetailDrawer({
   open,
   onClose,
@@ -44,102 +47,116 @@ export function DetailDrawer({
   portalContainer,
   className,
   children,
-}: DetailDrawerProps): React.ReactPortal | null {
-  const titleId = useId();
+}: DetailDrawerProps): React.JSX.Element {
   const bodyId = useId();
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const pointerDownInsideRef = useRef(false);
+  const returnFocus = useOpenerFocus(open);
 
   const isModal = mode !== 'non-modal';
   const isCollapsed = collapsed !== undefined ? collapsed : internalCollapsed;
-  const container = open ? (portalContainer ?? document.body) : null;
-  const panelRef = useOverlaySurface({
-    open,
-    modal: isModal,
-    preventClose,
-    onClose,
-    ownerDocument: container?.ownerDocument,
-  });
-
-  if (!open || !container) return null;
-
+  const shown = (node: React.ReactNode) => node !== undefined && node !== null && node !== false;
   const handleToggleCollapse = () => {
-    if (onToggleCollapse) {
-      onToggleCollapse();
-    } else {
-      setInternalCollapsed(prev => !prev);
+    if (onToggleCollapse) onToggleCollapse();
+    else setInternalCollapsed(prev => !prev);
+  };
+  const keepOpen = (event: Event) => event.preventDefault();
+  // Modal mode keeps Tab inside the panel. The Radix layer itself stays non-modal so switching modes (HouseholdDetailModal
+  // locks the drawer while a note is edited) never remounts the panel and the person keeps typing where they were.
+  const trapTab = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!isModal || event.key !== 'Tab') return;
+    const focusables = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !event.currentTarget.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !event.currentTarget.contains(active))) {
+      event.preventDefault();
+      first.focus();
     }
   };
 
-  return createPortal(
-    <div
-      className={`ui-drawer-scrim${isModal ? '' : ' ui-drawer-scrim--passthrough'}`}
-      onMouseDown={event => {
-        pointerDownInsideRef.current = event.target !== event.currentTarget;
+  const panel = (
+    <DialogContent
+      aria-modal={isModal ? 'true' : 'false'}
+      data-ui-overlay="true"
+      aria-describedby={undefined}
+      className={`ui-drawer${isCollapsed ? ' ui-drawer--collapsed' : ''}${className ? ` ${className}` : ''}`}
+      onEscapeKeyDown={event => {
+        if (preventClose) event.preventDefault();
       }}
-      onClick={event => {
-        const startedInside = pointerDownInsideRef.current;
-        pointerDownInsideRef.current = false;
-        if (isModal && !startedInside && event.target === event.currentTarget && !preventClose) {
-          onClose();
-        }
-      }}
+      onPointerDownOutside={keepOpen}
+      onInteractOutside={keepOpen}
+      onCloseAutoFocus={returnFocus}
+      onKeyDown={trapTab}
     >
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal={isModal ? 'true' : 'false'}
-        aria-labelledby={titleId}
-        data-ui-overlay="true"
-        tabIndex={-1}
-        className={`ui-drawer${isCollapsed ? ' ui-drawer--collapsed' : ''}${className ? ` ${className}` : ''}`}
-      >
-        <div className="ui-drawer-head">
-          <div className="ui-drawer-heading">
-            <h2 id={titleId} className="ui-drawer-title">
-              {title}
-            </h2>
-            {subtitle !== undefined && subtitle !== null && subtitle !== false && <p className="ui-drawer-subtitle">{subtitle}</p>}
-            {badge !== undefined && badge !== null && badge !== false && <div className="ui-drawer-badge">{badge}</div>}
-          </div>
-          <div className="ui-drawer-head-actions">
-            {headerActions !== undefined && headerActions !== null && headerActions !== false && (
-              <div className="ui-drawer-header-extra">{headerActions}</div>
-            )}
-            {Boolean(collapsible) && (
-              <button
-                type="button"
-                className="ui-drawer-icon-btn"
-                disabled={collapseDisabled}
-                aria-expanded={!isCollapsed}
-                aria-controls={bodyId}
-                aria-label={isCollapsed ? 'Mở rộng' : 'Thu gọn'}
-                onClick={handleToggleCollapse}
-              >
-                {isCollapsed ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
-              </button>
-            )}
+      <div className="ui-drawer-head">
+        <div className="ui-drawer-heading">
+          <DialogTitle className="ui-drawer-title">{title}</DialogTitle>
+          {shown(subtitle) && <p className="ui-drawer-subtitle">{subtitle}</p>}
+          {shown(badge) && <div className="ui-drawer-badge">{badge}</div>}
+        </div>
+        <div className="ui-drawer-head-actions">
+          {shown(headerActions) && <div className="ui-drawer-header-extra">{headerActions}</div>}
+          {Boolean(collapsible) && (
             <button
               type="button"
               className="ui-drawer-icon-btn"
-              disabled={closeDisabled}
-              aria-label={closeLabel || 'Đóng'}
-              onClick={onClose}
+              disabled={collapseDisabled}
+              aria-expanded={!isCollapsed}
+              aria-controls={bodyId}
+              aria-label={isCollapsed ? 'Mở rộng' : 'Thu gọn'}
+              onClick={handleToggleCollapse}
             >
-              <X aria-hidden="true" size={20} />
+              {isCollapsed ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
             </button>
-          </div>
+          )}
+          <button type="button" className="ui-drawer-icon-btn" disabled={closeDisabled} aria-label={closeLabel || 'Đóng'} onClick={onClose}>
+            <X aria-hidden="true" size={20} />
+          </button>
         </div>
-        {!isCollapsed && (
-          <>
-            <div id={bodyId} className="ui-drawer-body">
-              {children}
-            </div>
-            {footer !== undefined && footer !== null && footer !== false && <div className="ui-drawer-foot">{footer}</div>}
-          </>
-        )}
       </div>
-    </div>,
-    container,
+      {!isCollapsed && (
+        <>
+          <div id={bodyId} className="ui-drawer-body">
+            {children}
+          </div>
+          {shown(footer) && <div className="ui-drawer-foot">{footer}</div>}
+        </>
+      )}
+    </DialogContent>
+  );
+
+  return (
+    <Dialog
+      open={open}
+      modal={false}
+      onOpenChange={next => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogPortal container={portalContainer ?? undefined}>
+        <div
+          className={`ui-drawer-scrim${isModal ? '' : ' ui-drawer-scrim--passthrough'}`}
+          onMouseDown={event => {
+            pointerDownInsideRef.current = event.target !== event.currentTarget;
+          }}
+          onClick={event => {
+            const startedInside = pointerDownInsideRef.current;
+            pointerDownInsideRef.current = false;
+            if (isModal && !startedInside && event.target === event.currentTarget && !preventClose) onClose();
+          }}
+        >
+          {panel}
+        </div>
+      </DialogPortal>
+    </Dialog>
   );
 }

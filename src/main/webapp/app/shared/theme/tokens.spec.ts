@@ -21,6 +21,25 @@ describe('design tokens', () => {
     }
   });
 
+  it('aliases the legacy --gis-* names on :root and html.dark so portaled legacy markup follows the theme', () => {
+    for (const name of [
+      'surface',
+      'surface-soft',
+      'background',
+      'border',
+      'control-border',
+      'text',
+      'muted',
+      'primary',
+      'selected',
+      'on-selected',
+      'focus',
+    ]) {
+      expect(css).toMatch(new RegExp(String.raw`:root\s*\{[^}]*--gis-${name}:`));
+    }
+    expect(css).toMatch(/html\.dark\s*\{[^}]*--gis-accent-text:\s*#a7dfbd/);
+  });
+
   it('is imported by the Tailwind entry right after tailwindcss', () => {
     expect(gisCss).toMatch(/@import 'tailwindcss';\s*@import '\.\.\/shared\/theme\/tokens\.css';/);
   });

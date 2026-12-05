@@ -21,3 +21,5 @@ export type { ActionMenuItem, ActionMenuProps } from './ActionMenu';
 export { DetailPane } from './DetailPane';
 export { useWideScreen, WIDE_SCREEN_QUERY } from './useWideScreen';
 export type { DetailPaneProps } from './DetailPane';
+export { FullscreenDialog } from './FullscreenDialog';
+export type { FullscreenDialogProps } from './FullscreenDialog';

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActionMenu, DetailDrawer, EmptyState, FilterBar, PageHeader, ResponsiveDialog, Section, StatTiles, StatusPill } from './index';
 
@@ -9,6 +9,18 @@ afterEach(cleanup);
 
 /** Radix menus open on pointerdown (a real click always starts with one) or from the keyboard. */
 const openMenu = (trigger: HTMLElement) => fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+
+/** Outside tap as a browser sends it: pointerdown then click; Radix listens one tick after opening. */
+async function tapOutside(target: HTMLElement) {
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  await act(async () => {
+    fireEvent.pointerDown(target, { button: 0, pointerType: 'mouse' });
+    fireEvent.click(target, { button: 0 });
+    await Promise.resolve();
+  });
+}
 
 describe('PageHeader', () => {
   it('renders one heading at the given level with count, scope and actions', () => {
@@ -179,7 +191,7 @@ describe('StatusPill and EmptyState', () => {
 });
 
 describe('ResponsiveDialog', () => {
-  it('renders modal dialog with sticky header, footer and closes on Escape or scrim click', () => {
+  it('renders modal dialog with sticky header, footer and closes on Escape or scrim click', async () => {
     const onClose = vi.fn();
     const opener = document.createElement('button');
     opener.textContent = 'Mở hộp thoại';
@@ -212,12 +224,12 @@ describe('ResponsiveDialog', () => {
     expect(dialog.querySelector('.ui-dialog-foot')?.textContent).toContain('Lưu');
     expect(dialog.contains(document.activeElement)).toBe(true);
 
-    fireEvent.click(dialog);
+    fireEvent.pointerDown(dialog);
     expect(onClose).not.toHaveBeenCalled();
 
     const scrim = dialog.parentElement as HTMLElement;
     expect(scrim.className).toContain('ui-dialog-scrim');
-    fireEvent.click(scrim);
+    await tapOutside(scrim);
     expect(onClose).toHaveBeenCalledTimes(1);
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -235,7 +247,7 @@ describe('ResponsiveDialog', () => {
     expect(customClose).toBeTruthy();
     expect(customClose.disabled).toBe(true);
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(screen.getByRole('dialog').parentElement as HTMLElement);
+    await tapOutside(screen.getByRole('dialog').parentElement as HTMLElement);
     expect(onClose).toHaveBeenCalledTimes(3);
 
     rerender(
@@ -244,7 +256,7 @@ describe('ResponsiveDialog', () => {
       </ResponsiveDialog>,
     );
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(opener);
+    await waitFor(() => expect(document.activeElement).toBe(opener));
     opener.remove();
   });
 
@@ -264,7 +276,7 @@ describe('ResponsiveDialog', () => {
     expect(dialog.getAttribute('aria-describedby')).toBe(screen.getByText('Tiếp tục hoặc bỏ thay đổi.').id);
   });
 
-  it('retains autoFocus on child input when opening and restores focus to opener on close', () => {
+  it('retains autoFocus on child input when opening and restores focus to opener on close', async () => {
     const onClose = vi.fn();
     const opener = document.createElement('button');
     opener.textContent = 'Mở biểu mẫu';
@@ -287,7 +299,7 @@ describe('ResponsiveDialog', () => {
     );
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(opener);
+    await waitFor(() => expect(document.activeElement).toBe(opener));
     opener.remove();
   });
 });
@@ -352,6 +364,26 @@ describe('Overlay stacking', () => {
 });
 
 describe('DetailDrawer', () => {
+  it('keeps the same panel and focus when switching from non-modal to modal while editing', () => {
+    const props = { open: true, onClose: vi.fn(), title: 'Hồ sơ hộ' };
+    const { rerender } = render(
+      <DetailDrawer {...props} mode="non-modal">
+        <textarea aria-label="Ghi chú" />
+      </DetailDrawer>,
+    );
+    const panel = screen.getByRole('dialog');
+    const note = screen.getByLabelText('Ghi chú');
+    note.focus();
+    rerender(
+      <DetailDrawer {...props} mode="modal">
+        <textarea aria-label="Ghi chú" />
+      </DetailDrawer>,
+    );
+    expect(screen.getByRole('dialog')).toBe(panel);
+    expect(panel.getAttribute('aria-modal')).toBe('true');
+    expect(document.activeElement).toBe(note);
+  });
+
   it('DetailDrawer non-modal mode sets aria-modal false, supports collapse toggle and portals into custom fullscreen container', () => {
     const onClose = vi.fn();
     const onToggleCollapse = vi.fn();
@@ -386,6 +418,7 @@ describe('DetailDrawer', () => {
     expect(screen.getByText('Danh sách nhân khẩu')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Mở hồ sơ đầy đủ' })).toBeTruthy();
 
+    fireEvent.pointerDown(scrim);
     fireEvent.click(scrim);
     expect(onClose).not.toHaveBeenCalled();
 

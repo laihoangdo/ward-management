@@ -45,6 +45,22 @@
   --status-neutral: #526170;
   --status-neutral-soft: #f1f5f3;
   --status-neutral-line: #dce3e6;
+
+  /* Legacy names, kept while older markup still uses var(--gis-*): same values, now also outside #__page-root. */
+  --gis-primary: var(--primary);
+  --gis-primary-hover: var(--primary-hover);
+  --gis-on-primary: var(--primary-foreground);
+  --gis-selected: var(--accent);
+  --gis-on-selected: var(--accent-foreground);
+  --gis-surface: var(--card);
+  --gis-surface-soft: var(--muted);
+  --gis-background: var(--background);
+  --gis-border: var(--border);
+  --gis-control-border: var(--input);
+  --gis-text: var(--foreground);
+  --gis-muted: var(--muted-foreground);
+  --gis-accent-text: #1c4e3a;
+  --gis-focus: var(--ring);
 }
 
 html.dark {
@@ -88,6 +104,8 @@ html.dark {
   --status-neutral: #a8bac8;
   --status-neutral-soft: #1b2c3a;
   --status-neutral-line: #2c4050;
+
+  --gis-accent-text: #a7dfbd;
 }
 
 @theme inline {

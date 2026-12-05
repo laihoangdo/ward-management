@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Layers } from 'lucide-react';
+import { FullscreenDialog } from '../../shared/ui/FullscreenDialog';
 import { matchesHouseholdSearch } from '../utils/householdSearch';
 import axios from 'axios';
 import html2canvas from 'html2canvas-pro';
@@ -1700,69 +1701,68 @@ export default function MapLibreAreaMap({ households: sourceHouseholds, onSelect
         )}
       </div>
       {screenshotUrl && (
-        <div
-          className="tc2-capture-backdrop"
-          role="presentation"
-          onMouseDown={event => {
-            if (event.target === event.currentTarget) setScreenshotUrl(null);
-          }}
+        <FullscreenDialog
+          open
+          onClose={() => setScreenshotUrl(null)}
+          label="Ảnh chụp trích xuất bản đồ an ninh địa bàn"
+          overlayClassName="tc2-capture-backdrop"
+          className="tc2-capture-modal"
+          portalContainer={typeof document !== 'undefined' ? document.fullscreenElement : null}
         >
-          <div className="tc2-capture-modal" role="dialog" aria-modal="true" aria-label="Ảnh chụp trích xuất bản đồ an ninh địa bàn">
-            <header className="tc2-capture-header">
-              <div>
-                <h3>Ảnh chụp trích xuất bản đồ an ninh địa bàn</h3>
-                <p>Bản đồ địa bàn kèm khung tiêu đề hành chính và thông số giám sát</p>
-              </div>
+          <header className="tc2-capture-header">
+            <div>
+              <h3>Ảnh chụp trích xuất bản đồ an ninh địa bàn</h3>
+              <p>Bản đồ địa bàn kèm khung tiêu đề hành chính và thông số giám sát</p>
+            </div>
+            <button type="button" className="tc2-capture-share" onClick={() => void shareScreenshot()}>
+              Chia sẻ
+            </button>
+            <button type="button" className="tc2-capture-close" aria-label="Đóng ảnh chụp" onClick={() => setScreenshotUrl(null)}>
+              ×
+            </button>
+          </header>
+          <div className="tc2-capture-preview">
+            <img src={screenshotUrl} alt="Ảnh chụp bản đồ địa bàn" />
+          </div>
+          {shareOpen && (
+            <div className="tc2-capture-share-menu">
+              <button type="button" onClick={() => void copyScreenshot()}>
+                Sao chép ảnh để chia sẻ
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard
+                    .writeText(window.location.href)
+                    .then(() => setCaptureFeedback('Đã sao chép liên kết bản đồ.'))
+                    .catch(() => setCaptureFeedback('Không sao chép được liên kết.'));
+                }}
+              >
+                Sao chép liên kết bản đồ
+              </button>
+              <button type="button" onClick={downloadScreenshot}>
+                Tải ảnh để gửi qua ứng dụng khác
+              </button>
+            </div>
+          )}
+          <footer className="tc2-capture-footer">
+            <span role="status">{captureFeedback || 'Độ phân giải cao (2x) · Định dạng PNG · Có thông tin trích xuất'}</span>
+            <div>
               <button type="button" className="tc2-capture-share" onClick={() => void shareScreenshot()}>
                 Chia sẻ
               </button>
-              <button type="button" className="tc2-capture-close" aria-label="Đóng ảnh chụp" onClick={() => setScreenshotUrl(null)}>
-                ×
+              <button type="button" onClick={() => void copyScreenshot()}>
+                Sao chép ảnh
               </button>
-            </header>
-            <div className="tc2-capture-preview">
-              <img src={screenshotUrl} alt="Ảnh chụp bản đồ địa bàn" />
+              <button type="button" onClick={printScreenshot}>
+                In ảnh
+              </button>
+              <button type="button" className="tc2-capture-download" onClick={downloadScreenshot}>
+                Tải về (.PNG)
+              </button>
             </div>
-            {shareOpen && (
-              <div className="tc2-capture-share-menu">
-                <button type="button" onClick={() => void copyScreenshot()}>
-                  Sao chép ảnh để chia sẻ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard
-                      .writeText(window.location.href)
-                      .then(() => setCaptureFeedback('Đã sao chép liên kết bản đồ.'))
-                      .catch(() => setCaptureFeedback('Không sao chép được liên kết.'));
-                  }}
-                >
-                  Sao chép liên kết bản đồ
-                </button>
-                <button type="button" onClick={downloadScreenshot}>
-                  Tải ảnh để gửi qua ứng dụng khác
-                </button>
-              </div>
-            )}
-            <footer className="tc2-capture-footer">
-              <span role="status">{captureFeedback || 'Độ phân giải cao (2x) · Định dạng PNG · Có thông tin trích xuất'}</span>
-              <div>
-                <button type="button" className="tc2-capture-share" onClick={() => void shareScreenshot()}>
-                  Chia sẻ
-                </button>
-                <button type="button" onClick={() => void copyScreenshot()}>
-                  Sao chép ảnh
-                </button>
-                <button type="button" onClick={printScreenshot}>
-                  In ảnh
-                </button>
-                <button type="button" className="tc2-capture-download" onClick={downloadScreenshot}>
-                  Tải về (.PNG)
-                </button>
-              </div>
-            </footer>
-          </div>
-        </div>
+          </footer>
+        </FullscreenDialog>
       )}
       <p className="tc2-map-footer text-xs text-slate-500">
         Cuộn hoặc chụm hai ngón để phóng to/thu nhỏ; kéo để di chuyển. Dùng nút xoay và thanh góc nghiêng để khám phá bản đồ 3D.

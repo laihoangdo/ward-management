@@ -1,7 +1,7 @@
-import React, { useId, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useRef } from 'react';
 import { X } from 'lucide-react';
-import { useOverlaySurface } from './overlayStack';
+import { Dialog, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogTitle } from './primitives/dialog';
+import { useOpenerFocus } from './useOpenerFocus';
 
 export interface ResponsiveDialogProps {
   open: boolean;
@@ -23,7 +23,12 @@ export interface ResponsiveDialogProps {
   children: React.ReactNode;
 }
 
-/** Modal dialog on tablet/desktop (≥ 640px) and bottom sheet on mobile (< 640px). */
+const shown = (node: React.ReactNode) => node !== undefined && node !== null && node !== false;
+
+/**
+ * Modal dialog on tablet/desktop (≥ 640px) and bottom sheet on mobile (< 640px), on Radix Dialog: focus trap, Escape and
+ * outside pointer close only the top layer, focus returns to the opener. `preventClose` blocks Escape and outside clicks.
+ */
 export function ResponsiveDialog({
   open,
   onClose,
@@ -40,72 +45,75 @@ export function ResponsiveDialog({
   portalContainer,
   className,
   children,
-}: ResponsiveDialogProps): React.ReactPortal | null {
-  const titleId = useId();
-  const descriptionId = useId();
+}: ResponsiveDialogProps): React.JSX.Element {
+  const returnFocus = useOpenerFocus(open);
   const pointerDownInsideRef = useRef(false);
-  const container = open ? (portalContainer ?? document.body) : null;
-  const panelRef = useOverlaySurface({
-    open,
-    modal: true,
-    preventClose,
-    onClose,
-    ownerDocument: container?.ownerDocument,
-  });
-
-  if (!open || !container) return null;
-
-  return createPortal(
-    <div
-      className="ui-dialog-scrim"
-      onMouseDown={event => {
-        pointerDownInsideRef.current = event.target !== event.currentTarget;
-      }}
-      onClick={event => {
-        const startedInside = pointerDownInsideRef.current;
-        pointerDownInsideRef.current = false;
-        if (!startedInside && event.target === event.currentTarget && !preventClose) {
-          onClose();
-        }
+  const guard = (event: Event) => {
+    if (preventClose) event.preventDefault();
+  };
+  // The scrim closes on its own click (as before); Radix's outside-pointer dismissal is turned off so a press that starts
+  // inside the panel and ends on the scrim (text selection) never closes the dialog.
+  const keepOpen = (event: Event) => event.preventDefault();
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onClose();
       }}
     >
-      <div
-        ref={panelRef}
-        role={role}
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        data-ui-overlay="true"
-        tabIndex={-1}
-        className={`ui-dialog ui-dialog--${size}${className ? ` ${className}` : ''}`}
-      >
-        <div className="ui-dialog-head">
-          <div className="ui-dialog-heading">
-            <h2 id={titleId} className="ui-dialog-title">
-              {title}
-            </h2>
-            {subtitle !== undefined && subtitle !== null && subtitle !== false && <p className="ui-dialog-subtitle">{subtitle}</p>}
-          </div>
-          <div className="ui-dialog-head-actions">
-            {headerExtra !== undefined && headerExtra !== null && headerExtra !== false && (
-              <div className="ui-dialog-header-extra">{headerExtra}</div>
-            )}
-            <button type="button" className="ui-dialog-close" disabled={closeDisabled} aria-label={closeLabel || 'Đóng'} onClick={onClose}>
-              <X aria-hidden="true" size={20} />
-            </button>
-          </div>
-        </div>
-        <div className="ui-dialog-body">
-          {description ? (
-            <p id={descriptionId} className="ui-dialog-description m-0 mb-3 text-sm text-muted-foreground">
-              {description}
-            </p>
-          ) : null}
-          {children}
-        </div>
-        {footer !== undefined && footer !== null && footer !== false && <div className="ui-dialog-foot">{footer}</div>}
-      </div>
-    </div>,
-    container,
+      <DialogPortal container={portalContainer ?? undefined}>
+        <DialogOverlay
+          className="ui-dialog-scrim"
+          onMouseDown={event => {
+            pointerDownInsideRef.current = event.target !== event.currentTarget;
+          }}
+          onClick={event => {
+            const startedInside = pointerDownInsideRef.current;
+            pointerDownInsideRef.current = false;
+            if (!startedInside && event.target === event.currentTarget && !preventClose) onClose();
+          }}
+        >
+          <DialogContent
+            role={role}
+            aria-modal="true"
+            data-ui-overlay="true"
+            aria-describedby={shown(description) ? undefined : undefined}
+            className={`ui-dialog ui-dialog--${size}${className ? ` ${className}` : ''}`}
+            onEscapeKeyDown={guard}
+            onPointerDownOutside={keepOpen}
+            onInteractOutside={keepOpen}
+            onCloseAutoFocus={returnFocus}
+          >
+            <div className="ui-dialog-head">
+              <div className="ui-dialog-heading">
+                <DialogTitle className="ui-dialog-title">{title}</DialogTitle>
+                {shown(subtitle) && <p className="ui-dialog-subtitle">{subtitle}</p>}
+              </div>
+              <div className="ui-dialog-head-actions">
+                {shown(headerExtra) && <div className="ui-dialog-header-extra">{headerExtra}</div>}
+                <button
+                  type="button"
+                  className="ui-dialog-close"
+                  disabled={closeDisabled}
+                  aria-label={closeLabel || 'Đóng'}
+                  onClick={onClose}
+                >
+                  <X aria-hidden="true" size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="ui-dialog-body">
+              {shown(description) && (
+                <DialogDescription className="ui-dialog-description m-0 mb-3 text-sm text-muted-foreground">
+                  {description}
+                </DialogDescription>
+              )}
+              {children}
+            </div>
+            {shown(footer) && <div className="ui-dialog-foot">{footer}</div>}
+          </DialogContent>
+        </DialogOverlay>
+      </DialogPortal>
+    </Dialog>
   );
 }
