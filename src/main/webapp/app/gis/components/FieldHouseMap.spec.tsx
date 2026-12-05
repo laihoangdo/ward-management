@@ -1073,7 +1073,7 @@ describe('compact toolbar and collapsed three banner', () => {
 
     const toolsTrigger = screen.getByRole('button', { name: 'Công cụ' });
     expect(toolsTrigger.getAttribute('aria-haspopup')).toBe('menu');
-    fireEvent.click(toolsTrigger);
+    fireEvent.pointerDown(toolsTrigger, { button: 0, ctrlKey: false });
 
     expect(screen.getByRole('menuitem', { name: 'Chụp ảnh PNG' })).toBeDefined();
     expect(screen.getByRole('menuitem', { name: 'Tắt hiệu ứng Three.js' })).toBeDefined();
@@ -1083,10 +1083,10 @@ describe('compact toolbar and collapsed three banner', () => {
 
     // Toggling Three.js through the menu calls the real handler.
     await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
-    fireEvent.click(toolsTrigger);
+    fireEvent.pointerDown(toolsTrigger, { button: 0, ctrlKey: false });
     fireEvent.click(screen.getByRole('menuitem', { name: 'Tắt hiệu ứng Three.js' }));
     await waitFor(() => expect(mocks.effectsDispose).toHaveBeenCalled());
-    fireEvent.click(toolsTrigger);
+    fireEvent.pointerDown(toolsTrigger, { button: 0, ctrlKey: false });
     expect(screen.getByRole('menuitem', { name: 'Hiệu ứng Three.js' })).toBeDefined();
     expect(fetchSpy).not.toHaveBeenCalled();
   });

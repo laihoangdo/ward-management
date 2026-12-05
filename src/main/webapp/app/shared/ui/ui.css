@@ -599,106 +599,379 @@ body.jhipster-shell kbd.ui-kbd {
   background: var(--gis-surface, #ffffff);
 }
 
-/* ActionMenu */
+/* ActionMenu: styled by shared/ui/primitives/dropdown-menu (Radix); the classes below remain as hooks only. */
 .ui-menu {
   position: relative;
   display: inline-flex;
   align-items: center;
 }
-.ui-menu .ui-menu-trigger {
+
+/* Focus visibility for overlays and menus even outside #__page-root (e.g. standalone /roster) */
+.ui-dialog :is(button, a, input, select, textarea):focus-visible,
+.ui-drawer :is(button, a, input, select, textarea):focus-visible,
+.ui-menu :is(button, a):focus-visible {
+  outline: 3px solid var(--gis-focus, #2563eb);
+  outline-offset: 2px;
+}
+
+/* Dark tokens for portals mounted on document.body (outside #__page-root) and standalone /roster */
+html.dark .ui-dialog-scrim,
+html.dark .ui-drawer-scrim,
+html.dark .ui-menu,
+html.dark .ui-kbd,
+html.dark body.jhipster-shell kbd.ui-kbd {
+  --gis-background: #0b1520;
+  --gis-surface: #111f2c;
+  --gis-surface-soft: #1b2c3a;
+  --gis-border: #2c4050;
+  --gis-control-border: #607787;
+  --gis-text: #edf3f7;
+  --gis-muted: #a8bac8;
+  --gis-primary: #1c4e3a;
+  --gis-primary-hover: #25634a;
+  --gis-on-primary: #ffffff;
+  --gis-selected: #17362b;
+  --gis-on-selected: #a7dfbd;
+  --gis-accent-text: #a7dfbd;
+  --gis-focus: #93c5fd;
+}
+html.dark .ui-kbd,
+html.dark body.jhipster-shell kbd.ui-kbd {
+  background: var(--gis-surface-soft, #1b2c3a);
+  color: var(--gis-text, #edf3f7);
+  border-color: var(--gis-control-border, #607787);
+}
+
+.ui-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--gis-muted, #526170);
+}
+.ui-empty .ui-empty-title {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gis-text, #172c35);
+}
+.ui-empty .ui-empty-text {
+  margin: 0;
+  font-size: 14px;
+}
+.ui-empty-action {
+  margin-top: 12px;
+}
+
+/* Keyboard keycap */
+.ui-kbd,
+body.jhipster-shell kbd.ui-kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--gis-control-border, #84939c);
+  border-radius: 4px;
+  background: var(--gis-surface-soft, #f1f5f3);
+  color: var(--gis-text, #172c35);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* ResponsiveDialog (modal on >= 640px, bottom sheet on < 640px) */
+.ui-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  font-family:
+    Roboto,
+    Inter,
+    Arial,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gis-text, #172c35);
+}
+.ui-dialog-scrim .ui-dialog {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+  max-height: 86dvh;
+  overflow: hidden;
+  border: 1px solid var(--gis-border, #dce3e6);
+  border-radius: 12px;
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+}
+.ui-dialog-scrim .ui-dialog:focus {
+  outline: none;
+}
+.ui-dialog--sm {
+  max-width: 440px;
+}
+.ui-dialog--md {
+  max-width: 560px;
+}
+.ui-dialog--lg {
+  max-width: 720px;
+}
+.ui-dialog--xl {
+  max-width: 920px;
+}
+.ui-dialog .ui-dialog-head {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--gis-border, #dce3e6);
+  background: var(--gis-surface, #ffffff);
+}
+.ui-dialog .ui-dialog-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ui-dialog .ui-dialog-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--gis-text, #172c35);
+  overflow-wrap: break-word;
+}
+.ui-dialog .ui-dialog-subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--gis-muted, #526170);
+}
+.ui-dialog .ui-dialog-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ui-dialog .ui-dialog-header-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ui-dialog .ui-dialog-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  min-width: 40px;
   min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--gis-control-border, #84939c);
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--gis-surface, #ffffff);
-  color: var(--gis-text, #172c35);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  white-space: nowrap;
+  background: transparent;
+  color: var(--gis-muted, #526170);
   cursor: pointer;
   transition-property: background-color, border-color, color;
   transition-duration: 120ms;
 }
-.ui-menu .ui-menu-trigger:hover {
+.ui-dialog .ui-dialog-close:hover:not(:disabled) {
   background: var(--gis-surface-soft, #f1f5f3);
+  color: var(--gis-text, #172c35);
 }
-.ui-menu .ui-menu-trigger[aria-expanded='true'] {
-  background: var(--gis-selected, #e8f1ec);
-  border-color: var(--gis-primary, #1c4e3a);
-  color: var(--gis-on-selected, #153c2c);
+.ui-dialog .ui-dialog-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
-.ui-menu .ui-menu-icon,
-.ui-menu .ui-menu-item-icon,
-.ui-menu .ui-menu-chevron {
+.ui-dialog .ui-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+}
+.ui-dialog .ui-dialog-foot {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--gis-border, #dce3e6);
+  background: var(--gis-surface, #ffffff);
+}
+
+/* DetailDrawer (right-docked on >= 768px, bottom sheet on < 768px) */
+.ui-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  background: rgba(15, 23, 42, 0.45);
+  font-family:
+    Roboto,
+    Inter,
+    Arial,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gis-text, #172c35);
+}
+.ui-drawer-scrim.ui-drawer-scrim--passthrough {
+  background: transparent;
+  pointer-events: none;
+}
+.ui-drawer-scrim .ui-drawer {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: min(560px, 90vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  border-left: 1px solid var(--gis-border, #dce3e6);
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.16);
+}
+.ui-drawer-scrim .ui-drawer:focus {
+  outline: none;
+}
+.ui-drawer-scrim .ui-drawer.ui-drawer--collapsed {
+  height: auto;
+  align-self: flex-start;
+  margin: 12px;
+  border: 1px solid var(--gis-border, #dce3e6);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.16);
+}
+.ui-drawer .ui-drawer-head {
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--gis-border, #dce3e6);
+  background: var(--gis-surface, #ffffff);
+}
+.ui-drawer.ui-drawer--collapsed .ui-drawer-head {
+  border-bottom: 0;
+}
+.ui-drawer .ui-drawer-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ui-drawer .ui-drawer-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--gis-text, #172c35);
+  overflow-wrap: break-word;
+}
+.ui-drawer .ui-drawer-subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--gis-muted, #526170);
+}
+.ui-drawer .ui-drawer-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ui-drawer .ui-drawer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ui-drawer .ui-drawer-header-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ui-drawer .ui-drawer-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-}
-.ui-menu .ui-menu-popover {
-  position: absolute;
-  top: calc(100% + 4px);
-  z-index: 50;
-  min-width: 200px;
-  max-width: min(320px, 90vw);
-  padding: 4px;
-  border: 1px solid var(--gis-border, #dce3e6);
-  border-radius: 8px;
-  background: var(--gis-surface, #ffffff);
-  color: var(--gis-text, #172c35);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ui-menu .ui-menu-popover--left {
-  left: 0;
-}
-.ui-menu .ui-menu-popover--right {
-  right: 0;
-}
-.ui-menu-popover .ui-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
+  min-width: 40px;
   min-height: 40px;
-  padding: 6px 10px;
-  border: 0;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: var(--gis-text, #172c35);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  text-align: left;
+  color: var(--gis-muted, #526170);
   cursor: pointer;
-  transition-property: background-color, color;
+  transition-property: background-color, border-color, color;
   transition-duration: 120ms;
 }
-.ui-menu-popover .ui-menu-item:hover:not(:disabled) {
+.ui-drawer .ui-drawer-icon-btn:hover:not(:disabled) {
   background: var(--gis-surface-soft, #f1f5f3);
+  color: var(--gis-text, #172c35);
 }
-.ui-menu-popover .ui-menu-item.ui-menu-item--active {
-  background: var(--gis-selected, #e8f1ec);
-  color: var(--gis-on-selected, #153c2c);
-  font-weight: 600;
-}
-.ui-menu-popover .ui-menu-item.ui-menu-item--danger {
-  color: var(--gis-error, #b42318);
-}
-.ui-menu-popover .ui-menu-item.ui-menu-item--danger:hover:not(:disabled) {
-  background: #fde8e6;
-}
-.ui-menu-popover .ui-menu-item:disabled {
+.ui-drawer .ui-drawer-icon-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.ui-drawer .ui-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+}
+.ui-drawer .ui-drawer-foot {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--gis-border, #dce3e6);
+  background: var(--gis-surface, #ffffff);
+}
+
+/* ActionMenu: styled by shared/ui/primitives/dropdown-menu (Radix); the classes below remain as hooks only. */
+.ui-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Focus visibility for overlays and menus even outside #__page-root (e.g. standalone /roster) */

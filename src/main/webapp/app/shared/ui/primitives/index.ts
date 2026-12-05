@@ -10,3 +10,7 @@ export type { BadgeProps, Tone } from './badge';
 export { Alert } from './alert';
 export type { AlertProps } from './alert';
 export { Skeleton } from './skeleton';
+export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from './dropdown-menu';
+export type { DropdownMenuContentProps, DropdownMenuItemProps } from './dropdown-menu';
+export { Popover, PopoverTrigger, PopoverContent } from './popover';
+export type { PopoverContentProps } from './popover';

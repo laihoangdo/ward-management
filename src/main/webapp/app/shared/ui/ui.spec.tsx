@@ -7,6 +7,9 @@ import { ActionMenu, DetailDrawer, EmptyState, FilterBar, PageHeader, Responsive
 
 afterEach(cleanup);
 
+/** Radix menus open on pointerdown (a real click always starts with one) or from the keyboard. */
+const openMenu = (trigger: HTMLElement) => fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+
 describe('PageHeader', () => {
   it('renders one heading at the given level with count, scope and actions', () => {
     render(
@@ -319,7 +322,7 @@ describe('Overlay stacking', () => {
     );
 
     const menuTrigger = screen.getByRole('button', { name: 'Thao tác' });
-    fireEvent.click(menuTrigger);
+    openMenu(menuTrigger);
     expect(screen.getByRole('menu')).toBeTruthy();
 
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -438,10 +441,10 @@ describe('ActionMenu', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('menu')).toBeNull();
 
-    fireEvent.click(trigger);
+    openMenu(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     const menu = screen.getByRole('menu');
-    expect(menu.className).toContain('ui-menu-popover--right');
+    expect(menu.getAttribute('data-align')).toBe('end');
 
     const disabledItem = screen.getByRole('menuitem', { name: 'Xuất dữ liệu' });
     expect((disabledItem as HTMLButtonElement).disabled).toBe(true);
@@ -454,7 +457,7 @@ describe('ActionMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
-    fireEvent.click(trigger);
+    openMenu(trigger);
     expect(screen.getByRole('menu')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
@@ -507,16 +510,25 @@ describe('ActionMenu', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
 
-    fireEvent.click(trigger);
+    openMenu(trigger);
     expect(screen.getByRole('menu')).toBeTruthy();
     fireEvent.keyDown(trigger, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Mục 1' }));
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(trigger);
+    openMenu(trigger);
     expect(screen.getByRole('menu')).toBeTruthy();
     fireEvent.keyDown(trigger, { key: 'Tab' });
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('renders the menu inside its own container so it works in fullscreen maps and portaled dialogs', () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    render(<ActionMenu label="Công cụ" items={[{ key: 'a', label: 'Mục 1', onSelect: vi.fn() }]} />, { container: host });
+    openMenu(screen.getByRole('button', { name: 'Công cụ' }));
+    expect(host.contains(screen.getByRole('menu'))).toBe(true);
+    host.remove();
   });
 });
 
