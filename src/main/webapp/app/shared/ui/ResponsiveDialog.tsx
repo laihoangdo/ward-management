@@ -8,6 +8,10 @@ export interface ResponsiveDialogProps {
   onClose: () => void;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  /** 'alertdialog' for confirmations that interrupt (e.g. unsaved changes). */
+  role?: 'dialog' | 'alertdialog';
+  /** Short text read with the title (aria-describedby). */
+  description?: React.ReactNode;
   headerExtra?: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -25,6 +29,8 @@ export function ResponsiveDialog({
   onClose,
   title,
   subtitle,
+  role = 'dialog',
+  description,
   headerExtra,
   footer,
   size = 'md',
@@ -36,6 +42,7 @@ export function ResponsiveDialog({
   children,
 }: ResponsiveDialogProps): React.ReactPortal | null {
   const titleId = useId();
+  const descriptionId = useId();
   const pointerDownInsideRef = useRef(false);
   const container = open ? (portalContainer ?? document.body) : null;
   const panelRef = useOverlaySurface({
@@ -64,9 +71,10 @@ export function ResponsiveDialog({
     >
       <div
         ref={panelRef}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
         data-ui-overlay="true"
         tabIndex={-1}
         className={`ui-dialog ui-dialog--${size}${className ? ` ${className}` : ''}`}
@@ -87,7 +95,14 @@ export function ResponsiveDialog({
             </button>
           </div>
         </div>
-        <div className="ui-dialog-body">{children}</div>
+        <div className="ui-dialog-body">
+          {description ? (
+            <p id={descriptionId} className="ui-dialog-description m-0 mb-3 text-sm text-muted-foreground">
+              {description}
+            </p>
+          ) : null}
+          {children}
+        </div>
         {footer !== undefined && footer !== null && footer !== false && <div className="ui-dialog-foot">{footer}</div>}
       </div>
     </div>,

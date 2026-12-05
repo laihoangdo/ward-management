@@ -1,40 +1,29 @@
 import React from 'react';
-import { useDialogFocus } from '../utils/useDialogFocus';
+import { ResponsiveDialog } from '../../shared/ui';
+import { Button } from '../../shared/ui/primitives';
 
+/** Asks before closing a form with unsaved changes; "Tiếp tục chỉnh sửa" is the safe default (focused, Escape). */
 export function DiscardChangesDialog({ open, onContinue, onDiscard }: { open: boolean; onContinue: () => void; onDiscard: () => void }) {
-  const ref = useDialogFocus(open, onContinue);
-  if (!open) return null;
   return (
-    <div
-      ref={ref}
+    <ResponsiveDialog
+      open={open}
+      onClose={onContinue}
       role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="discard-title"
-      aria-describedby="discard-description"
-      tabIndex={-1}
-      className="fixed inset-0 z-[100] flex items-center justify-center gis-modal-scrim p-4"
-    >
-      <div className="w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 p-5 shadow-xl">
-        <h2 id="discard-title" className="text-lg font-bold">
-          Bạn có thay đổi chưa lưu
-        </h2>
-        <p id="discard-description" className="text-sm text-slate-600 dark:text-slate-300">
-          Tiếp tục chỉnh sửa để giữ nội dung, hoặc bỏ thay đổi để đóng biểu mẫu.
-        </p>
+      size="sm"
+      title="Bạn có thay đổi chưa lưu"
+      description="Tiếp tục chỉnh sửa để giữ nội dung, hoặc bỏ thay đổi để đóng biểu mẫu."
+      footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={onDiscard} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700">
+          <Button variant="outline" className="border-status-danger-line text-status-danger" onClick={onDiscard}>
             Bỏ thay đổi
-          </button>
-          <button
-            type="button"
-            autoFocus
-            onClick={onContinue}
-            className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white"
-          >
+          </Button>
+          <Button autoFocus onClick={onContinue}>
             Tiếp tục chỉnh sửa
-          </button>
+          </Button>
         </div>
-      </div>
-    </div>
+      }
+    >
+      {null}
+    </ResponsiveDialog>
   );
 }

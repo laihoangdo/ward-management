@@ -248,6 +248,22 @@ describe('ResponsiveDialog', () => {
     opener.remove();
   });
 
+  it('can be an alertdialog with a description for confirmations', () => {
+    render(
+      <ResponsiveDialog
+        open={true}
+        onClose={vi.fn()}
+        title="Bạn có thay đổi chưa lưu"
+        role="alertdialog"
+        description="Tiếp tục hoặc bỏ thay đổi."
+      >
+        <p>Nội dung</p>
+      </ResponsiveDialog>,
+    );
+    const dialog = screen.getByRole('alertdialog', { name: 'Bạn có thay đổi chưa lưu' });
+    expect(dialog.getAttribute('aria-describedby')).toBe(screen.getByText('Tiếp tục hoặc bỏ thay đổi.').id);
+  });
+
   it('retains autoFocus on child input when opening and restores focus to opener on close', () => {
     const onClose = vi.fn();
     const opener = document.createElement('button');
