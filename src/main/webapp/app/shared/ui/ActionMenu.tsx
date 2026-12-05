@@ -47,6 +47,18 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
     (edge === 'first' ? enabled[0] : enabled[enabled.length - 1])?.focus();
   };
 
+  // Opened with ArrowDown/ArrowUp: focus the first/last enabled item instead of the menu's default entry focus.
+  // Radix's menu content accepts onOpenAutoFocus at runtime; the DropdownMenu typings leave it out.
+  const openAutoFocus = {
+    onOpenAutoFocus(event: Event) {
+      const edge = pendingFocusRef.current;
+      pendingFocusRef.current = null;
+      if (!edge) return;
+      event.preventDefault();
+      focusEdge(edge);
+    },
+  } as Record<string, unknown>;
+
   const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Tab' && open) {
       setOpen(false);
@@ -84,15 +96,7 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
           aria-label={label}
           align={align === 'right' ? 'end' : 'start'}
           className="ui-menu-popover"
-          onOpenAutoFocus={event => {
-            const edge = pendingFocusRef.current;
-            pendingFocusRef.current = null;
-            if (edge) {
-              event.preventDefault();
-              requestAnimationFrame(() => focusEdge(edge));
-              focusEdge(edge);
-            }
-          }}
+          {...openAutoFocus}
           onKeyDown={event => {
             if (event.key === 'Tab') setOpen(false);
           }}
