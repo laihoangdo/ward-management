@@ -138,14 +138,6 @@ html.dark .jh-card:has(.roster-page) {
   color: #9f1239;
   border: 1px solid #fda4af;
 }
-.roster-dialog {
-  background: var(--roster-surface);
-  color: var(--roster-text);
-  border-radius: 6px;
-  padding: 20px;
-  width: 850px;
-  max-width: 100%;
-}
 .roster-page details {
   margin: 12px 0;
 }
@@ -277,12 +269,6 @@ html.dark .jh-card:has(.roster-page) {
   overflow-x: auto;
   overflow-y: visible;
 }
-.roster-workspace.roster-workspace--drawer .roster-pagination-bar {
-  position: static;
-  bottom: auto;
-  margin: 10px 0 0;
-  padding: 10px 0 0;
-}
 .roster-workspace.has-selection {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
 }
@@ -388,39 +374,9 @@ html.dark .jh-card:has(.roster-page) {
   top: 0;
   z-index: 1;
 }
-.roster-table-row {
-  cursor: pointer;
-  transition: background-color 120ms ease;
-}
-.roster-cell-address {
-  font-weight: 500;
-  color: var(--roster-text);
-}
-.roster-tablet-meta {
-  display: none;
-}
 .roster-list-pane tr[data-selected='true'] {
   background: var(--roster-selected);
   box-shadow: inset 3px 0 var(--roster-primary);
-}
-.roster-pagination-bar {
-  flex-shrink: 0;
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  justify-content: space-between;
-  padding: 8px 14px;
-  margin: auto -14px 0;
-  background: var(--roster-surface);
-  border-top: 1px solid var(--roster-border);
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.roster-pagination-bar button {
-  min-height: 34px;
-  padding: 5px 12px;
-  font-size: 13px;
 }
 .roster-badge {
   display: inline-flex;
@@ -437,16 +393,6 @@ html.dark .jh-card:has(.roster-page) {
   background: var(--roster-selected);
   color: var(--roster-accent);
   border-color: var(--roster-border);
-}
-.roster-badge--warn {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: #fde68a;
-}
-.dark .roster-badge--warn {
-  background: #392b15;
-  color: #fde68a;
-  border-color: #78350f;
 }
 .roster-badge--muted {
   background: var(--roster-soft);
@@ -557,32 +503,12 @@ html.dark .jh-card:has(.roster-page) {
   padding-bottom: 6px;
   border-bottom: 1px solid var(--roster-border);
 }
-.roster-empty-hint {
-  margin: 6px 0;
-  font-size: 13px;
-  color: var(--roster-muted);
-}
 .roster-detail-pane h2,
 .roster-detail-pane p,
 .roster-detail-pane summary {
   overflow-wrap: anywhere;
 }
 /* Tablet (640px–1023.98px): collapse secondary resident columns into compact metadata under full name */
-@media (min-width: 640px) and (max-width: 1023.98px) {
-  .roster-page .roster-col-desktop {
-    display: none;
-  }
-  .roster-page .roster-tablet-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 10px;
-    margin-top: 3px;
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--roster-muted);
-    font-variant-numeric: tabular-nums;
-  }
-}
 /* Tablet & Mobile (< 1024px): natural single-layer vertical scroll + DetailDrawer overlay for RosterPage */
 @media (max-width: 1023.98px) {
   .roster-workspace {
@@ -601,12 +527,6 @@ html.dark .jh-card:has(.roster-page) {
     flex: 0 0 auto;
     overflow-x: auto;
     overflow-y: visible;
-  }
-  .roster-pagination-bar {
-    position: static;
-    bottom: auto;
-    margin: 10px 0 0;
-    padding: 10px 0 0;
   }
   .roster-workspace.has-selection {
     grid-template-columns: minmax(0, 1fr);
@@ -649,9 +569,6 @@ html.dark .jh-card:has(.roster-page) {
   .roster-fields {
     grid-template-columns: 1fr;
   }
-  .roster-dialog {
-    padding: 14px;
-  }
 }
 /* List rows: the record name/code is a text link, numbers line up digit for digit. */
 .roster-page button.roster-row-link {
@@ -673,13 +590,6 @@ html.dark .jh-card:has(.roster-page) {
   font-size: 12px;
   margin-top: 2px;
 }
-.roster-page .roster-num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.roster-cell-identity {
-  min-width: 10.5rem;
-}
 @media (max-width: 639.98px) {
   /* Phone: search first, list visible early, no sideways page scroll. */
   .roster-page :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
@@ -692,9 +602,6 @@ html.dark .jh-card:has(.roster-page) {
   }
   .roster-list-pane {
     padding: 8px 10px;
-  }
-  .roster-tablet-meta {
-    display: none;
   }
   .roster-filter-bar {
     display: grid;
@@ -731,9 +638,6 @@ html.dark .jh-card:has(.roster-page) {
     border-bottom: 1px solid var(--roster-border);
   }
   /* Row number is noise on a card: the card itself is the row. */
-  .roster-list-pane .roster-table td.roster-num[data-label='STT'] {
-    display: none;
-  }
   .roster-list-pane .roster-table td {
     display: flex;
     align-items: baseline;
@@ -750,24 +654,6 @@ html.dark .jh-card:has(.roster-page) {
     color: var(--roster-muted);
     font-size: 12px;
     line-height: 1.4;
-  }
-  .roster-list-pane .roster-table td.roster-cell-identity {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 14px;
-    margin-bottom: 2px;
-  }
-  .roster-pagination-bar {
-    position: static;
-    bottom: auto;
-    margin: 8px 0 0;
-    padding: 8px 0 0;
-  }
-  .roster-pagination-bar button {
-    min-height: 44px;
-    padding: 8px 14px;
   }
 }
 /* Form validation: a focused summary above the fields and a message under each empty required field. */
@@ -817,26 +703,8 @@ html.dark .jh-card:has(.roster-page) {
   min-height: 40px;
 }
 /* Household split dialog: the member group is a plain list, not a page-sized heading. */
-.roster-dialog fieldset {
-  min-width: 0;
-  margin: 12px 0;
-  padding: 0;
-  border: 0;
-}
-.roster-dialog legend {
-  float: none;
-  width: auto;
-  margin: 0 0 8px;
-  padding: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
 
 /* Resident profile (GĐ1): ID column, profile facts, portrait gallery. */
-.roster-mono {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 .roster-page textarea {
   width: 100%;
   padding: 8px 12px;
@@ -965,33 +833,7 @@ html.dark .jh-card:has(.roster-page) {
 }
 
 /* Hamlet of a row in the all-hamlets / commune view. */
-.roster-hamlet-tag {
-  color: var(--roster-muted);
-  font-size: 13px;
-  white-space: nowrap;
-}
 /* Empty list: say why it is empty and what to do next, instead of a blank pane. */
-.roster-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 12px 0;
-  padding: 20px 16px;
-  border: 1px dashed var(--roster-border);
-  border-radius: 6px;
-  background: var(--roster-surface);
-  color: var(--roster-muted);
-  text-align: center;
-  font-size: 14px;
-}
-.roster-empty strong {
-  color: var(--roster-text);
-  font-size: 15px;
-}
-.roster-empty button {
-  align-self: center;
-  margin-top: 8px;
-}
 /* An empty table keeps its min-height and pushed the empty-state message below the fold on phones. */
 .roster-list-pane .roster-table:has(tbody:empty) {
   display: none;
@@ -1086,11 +928,6 @@ html.dark .jh-card:has(.roster-page) {
   .roster-list-pane .roster-filter-search input {
     font-size: 16px;
   }
-}
-.facility-hint {
-  margin: -2px 0 10px;
-  font-size: 13px;
-  color: var(--roster-muted);
 }
 @media (max-width: 639.98px) {
   /* Heading: title and count on top; the hamlet picker and the main action share the next row. */
@@ -1447,9 +1284,4 @@ html.dark :is(.roster-entry-dialog, .roster-filter-sheet, .roster-detail-drawer)
 }
 html.dark :is(.roster-entry-dialog, .roster-detail-drawer) .roster-field-error {
   color: #fecdd3;
-}
-html.dark .roster-detail-drawer .roster-badge--warn {
-  background: #392b15;
-  color: #fde68a;
-  border-color: #78350f;
 }

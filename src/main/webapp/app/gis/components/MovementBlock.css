@@ -95,33 +95,6 @@ html.dark .movement-bars rect[data-current='true'] {
   justify-content: space-between;
   gap: 8px;
 }
-.movement-detail .movement-table {
-  width: 100%;
-  margin-top: 8px;
-  font-size: 14px;
-  border-collapse: collapse;
-}
-.movement-table th {
-  text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--gis-muted, #526170);
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--gis-border, #cbd2d9);
-}
-.movement-table td {
-  padding: 8px;
-  border-bottom: 1px solid var(--gis-border, #cbd2d9);
-  color: var(--gis-text, #172c35);
-}
-.movement-pages {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 13px;
-}
 @media (max-width: 639.98px) {
   /* Phone: label and button on the first line, figures on the second. */
   .movement-row {

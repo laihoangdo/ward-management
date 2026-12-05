@@ -246,16 +246,9 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
     display: block;
   }
 }
-.gis-pagination {
-  flex-wrap: wrap;
-}
 @media (max-width: 767px) {
   .gis-header {
     gap: 6px;
-  }
-  .gis-pagination button {
-    min-height: 40px;
-    min-width: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -311,19 +304,6 @@ html.dark .gis-hh-panel {
   --hh-ok-text: #a7dfbd;
   --hh-ok-border: #2d5e42;
 }
-.gis-hh-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 12px 10px 16px;
-  border-bottom: 1px solid var(--gis-border, #cbd2d9);
-  flex-shrink: 0;
-}
-.gis-hh-heading {
-  flex: 1;
-  min-width: 0;
-}
 .gis-hh-meta {
   display: flex;
   flex-wrap: wrap;
@@ -337,38 +317,11 @@ html.dark .gis-hh-panel {
   color: var(--gis-accent-text, #1c4e3a);
   font-variant-numeric: tabular-nums;
 }
-#__page-root .gis-hh-panel .gis-hh-title {
-  font-size: 18px;
-  line-height: 1.35;
-  font-weight: 700;
-  color: var(--gis-text, #172c35);
-  overflow-wrap: anywhere;
-}
 .gis-hh-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
-}
-.gis-hh-head-actions {
-  display: flex;
-  gap: 2px;
-  flex-shrink: 0;
-}
-.gis-hh-panel .gis-hh-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--gis-muted, #526170);
-  transition:
-    background-color 0.15s,
-    color 0.15s;
 }
 .gis-hh-panel .gis-hh-icon-btn:hover:not(:disabled) {
   background: var(--gis-surface-soft, #f1f5f3);
@@ -707,13 +660,6 @@ html.dark .gis-hh-panel {
   background: var(--hh-danger-bg);
   border-color: var(--hh-danger-border);
   color: var(--hh-danger-text);
-}
-.gis-hh-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding: 10px 16px;
-  border-top: 1px solid var(--gis-border, #cbd2d9);
-  flex-shrink: 0;
 }
 
 @media (min-width: 768px) and (max-width: 1279px) {
@@ -1574,11 +1520,6 @@ html.dark .gis-form-summary {
 
 /* Horizontal filter/chip strips with hidden scrollbars: subtle right-edge fade hints that more items follow,
    and end padding lets the last item clear the fade when scrolled to the end. */
-.gis-scroll-fade-x {
-  padding-inline-end: 16px;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); /* taste-skill-ignore */
-  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%); /* taste-skill-ignore */
-}
 
 /* ---------------------------------------------------------------------------------------------
    UI/UX pass 11/2026 (see design-system/municipal-administration/MASTER.md, "Đợt cải thiện 11/2026").
