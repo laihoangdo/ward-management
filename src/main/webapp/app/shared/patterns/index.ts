@@ -7,3 +7,7 @@ export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
 export { FormErrorSummary } from './FormErrorSummary';
 export type { FormError } from './FormErrorSummary';
+export { EntryDialog } from './EntryDialog';
+export type { EntryDialogProps, Field } from './EntryDialog';
+export { FilterChips } from './FilterChips';
+export type { FilterChip, FilterChipsProps } from './FilterChips';

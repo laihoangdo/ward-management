@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { EntryDialog } from '../subjects/SubjectDetail';
+import { EntryDialog } from '../shared/patterns';
 import { displayDay, genderLabel, todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 import { fetchFacility, licenseLabel } from '../facilities/facilityModel';

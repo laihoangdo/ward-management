@@ -1,150 +1,54 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import axios from 'axios';
 import ResidentPhotos from '../roster/ResidentPhotos';
 import SubjectForm from './SubjectForm';
-import { ResponsiveDialog } from '../shared/ui';
 import { RECORD_KINDS, SUBJECT_API, categoryLabel, recordLabel, violationsOnly, type Row } from './subjectModel';
 import { birthText, displayDay, genderLabel, todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
-
-export type Field = {
-  key: string;
-  label: string;
-  type?: 'date' | 'textarea' | 'select';
-  required?: boolean;
-  options?: string[][];
-  max?: number;
-};
-
-/** Small form dialog for a record, an interview or ending the management period. */
-export function EntryDialog({
-  title,
-  fields,
-  initial,
-  submit,
-  onClose,
-}: {
-  title: string;
-  fields: Field[];
-  initial: Record<string, string>;
-  submit: (data: Record<string, string>) => Promise<void>;
-  onClose: () => void;
-}) {
-  const [data, setData] = useState(initial);
-  const [error, setError] = useState('');
-  const [missingKeys, setMissingKeys] = useState<string[]>([]);
-  const errorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (error) errorRef.current?.focus();
-  }, [error]);
-  const [busy, setBusy] = useState(false);
-  const formId = useId();
-  const save = async () => {
-    const missing = fields.filter(f => f.required && !String(data[f.key] ?? '').trim());
-    setMissingKeys(missing.map(f => f.key));
-    if (missing.length) {
-      setError(`Nhập: ${missing.map(f => f.label.toLowerCase()).join(', ')}`);
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await submit(data);
-      onClose();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <ResponsiveDialog
-      open={true}
-      onClose={onClose}
-      title={title}
-      size="lg"
-      preventClose={busy}
-      closeDisabled={busy}
-      className="roster-entry-dialog"
-      footer={
-        <div className="roster-actions roster-entry-actions">
-          <button type="button" disabled={busy} onClick={onClose}>
-            Hủy
-          </button>
-          <button className="roster-primary" type="submit" form={formId} disabled={busy}>
-            {busy ? 'Đang lưu…' : 'Lưu'}
-          </button>
-        </div>
-      }
-    >
-      {error && (
-        <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
-          {error}
-        </div>
-      )}
-      <form
-        id={formId}
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <div className="roster-fields">
-          {fields.map((f, index) => (
-            <div key={f.key} className={`roster-field ${f.type === 'textarea' ? 'subject-field-wide' : ''}`}>
-              <label>
-                {f.label}
-                {f.required && ' *'}
-                {f.type === 'select' ? (
-                  <select autoFocus={index === 0} value={data[f.key]} onChange={e => setData({ ...data, [f.key]: e.target.value })}>
-                    {f.options?.map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                ) : f.type === 'textarea' ? (
-                  <textarea
-                    autoFocus={index === 0}
-                    aria-invalid={missingKeys.includes(f.key) || undefined}
-                    rows={3}
-                    maxLength={f.max ?? 2000}
-                    value={data[f.key] ?? ''}
-                    onChange={e => setData({ ...data, [f.key]: e.target.value })}
-                  />
-                ) : (
-                  <input
-                    autoFocus={index === 0}
-                    aria-invalid={missingKeys.includes(f.key) || undefined}
-                    type={f.type ?? 'text'}
-                    max={f.type === 'date' ? todayIso() : undefined}
-                    maxLength={f.max ?? 1000}
-                    value={data[f.key] ?? ''}
-                    onChange={e => setData({ ...data, [f.key]: e.target.value })}
-                  />
-                )}
-              </label>
-            </div>
-          ))}
-        </div>
-      </form>
-    </ResponsiveDialog>
-  );
-}
+import { Badge, Button } from '../shared/ui/primitives';
+import { EntryDialog, StatusBadge } from '../shared/patterns';
 
 /** Due badges shared with the list. */
 export function DueBadges({ subject }: { subject: Row }) {
+  const flags: [boolean, string][] = [
+    [subject.status === 'ENDED', 'ENDED'],
+    [Boolean(subject.management_expired), 'MANAGEMENT_EXPIRED'],
+    [Boolean(subject.management_due), 'MANAGEMENT_DUE'],
+    [Boolean(subject.summon_overdue), 'SUMMON_OVERDUE'],
+    [Boolean(subject.summon_due), 'SUMMON_DUE'],
+  ];
   return (
     <>
-      {subject.status === 'ENDED' && <span className="roster-badge roster-badge--muted">Đã kết thúc</span>}
-      {subject.management_expired && <span className="roster-badge subject-badge--danger">Quá hạn quản lý</span>}
-      {subject.management_due && <span className="roster-badge roster-badge--warn">Sắp hết hạn quản lý</span>}
-      {subject.summon_overdue && <span className="roster-badge subject-badge--danger">Quá hạn gọi hỏi</span>}
-      {subject.summon_due && <span className="roster-badge roster-badge--warn">Sắp đến hạn gọi hỏi</span>}
+      {flags
+        .filter(([on]) => on)
+        .map(([, value]) => (
+          <StatusBadge key={value} kind="subjectDue" value={value} />
+        ))}
     </>
   );
 }
+
+const Fact = ({ label, wide = false, children }: { label: string; wide?: boolean; children: React.ReactNode }) => (
+  <div className={wide ? 'sm:col-span-2' : undefined}>
+    <dt className="text-xs text-muted-foreground">{label}</dt>
+    <dd className="m-0 break-words">{children}</dd>
+  </div>
+);
+
+const Entries = ({ title, empty, children, count }: { title: string; empty: string; count: number; children: React.ReactNode }) => (
+  <details open className="rounded-lg border border-border bg-card">
+    <summary className="cursor-pointer px-3 py-2.5 font-semibold">
+      {title} ({count})
+    </summary>
+    <div className="border-t border-border px-3 py-2">
+      {count === 0 ? (
+        <p className="m-0 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">{children}</ul>
+      )}
+    </div>
+  </details>
+);
 
 export default function SubjectDetail({
   subject,
@@ -196,169 +100,126 @@ export default function SubjectDetail({
   };
 
   return (
-    <section className="roster-detail" aria-label={`Hồ sơ đối tượng ${subject.full_name}`}>
+    <section className="flex flex-col gap-4 text-sm" aria-label={`Hồ sơ đối tượng ${subject.full_name}`}>
       {(!inDrawer || (canManage && active) || Boolean(onClose)) && (
-        <div className="roster-detail-header">
+        <div className="flex flex-col gap-3">
           {!inDrawer && (
-            <div>
-              <h2>{subject.full_name}</h2>
-              <p className="roster-subline">
+            <div className="flex flex-col gap-1">
+              <h2 className="m-0 text-lg font-semibold">{subject.full_name}</h2>
+              <p className="m-0 text-muted-foreground">
                 {categoryLabel(subject.category)}
                 {subject.subgroup ? ` · ${subject.subgroup}` : ''}
               </p>
-              <div className="roster-actions subject-badges">
+              <div className="flex flex-wrap gap-1">
                 <DueBadges subject={subject} />
               </div>
             </div>
           )}
-          <div className="roster-actions">
+          <div className="flex flex-wrap gap-2">
             {canManage && active && (
               <>
-                <button className="roster-primary" onClick={() => setDialog('summon')}>
-                  + Ghi gọi hỏi, răn đe
-                </button>
-                <button onClick={() => setDialog('record')}>
+                <Button onClick={() => setDialog('summon')}>+ Ghi gọi hỏi, răn đe</Button>
+                <Button variant="outline" onClick={() => setDialog('record')}>
                   + {violationsOnly(subject.category) ? 'Vi phạm' : 'Tiền án / tiền sự / vi phạm'}
-                </button>
-                <button onClick={() => setDialog('edit')}>Sửa diện quản lý</button>
-                <button onClick={() => setDialog('end')}>Kết thúc quản lý</button>
+                </Button>
+                <Button variant="outline" onClick={() => setDialog('edit')}>
+                  Sửa diện quản lý
+                </Button>
+                <Button variant="outline" onClick={() => setDialog('end')}>
+                  Kết thúc quản lý
+                </Button>
               </>
             )}
-            {onClose && <button onClick={onClose}>Đóng</button>}
+            {onClose && (
+              <Button variant="ghost" onClick={onClose}>
+                Đóng
+              </Button>
+            )}
           </div>
         </div>
       )}
 
-      <dl className="roster-profile">
-        <div>
-          <dt>Ngày sinh</dt>
-          <dd>{birthText(subject)}</dd>
-        </div>
-        <div>
-          <dt>Giới tính</dt>
-          <dd>{genderLabel(subject.gender)}</dd>
-        </div>
-        <div>
-          <dt>Số ĐDCN</dt>
-          <dd>
-            <span className="roster-mono">{shownNumber ?? (subject.identity_masked || 'Chưa có')}</span>
+      <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        <Fact label="Ngày sinh">{birthText(subject)}</Fact>
+        <Fact label="Giới tính">{genderLabel(subject.gender)}</Fact>
+        <Fact label="Số ĐDCN">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="tabular-nums">{shownNumber ?? (subject.identity_masked || 'Chưa có')}</span>
             {canRevealIdentity && subject.identity_id && (
-              <button type="button" className="roster-btn-sm" onClick={() => void toggleIdentity()}>
+              <Button variant="link" size="sm" onClick={() => void toggleIdentity()}>
                 {shownNumber ? 'Ẩn số' : 'Xem số đầy đủ (ghi nhật ký)'}
-              </button>
+              </Button>
             )}
-            {revealError && (
-              <span role="alert" className="roster-field-error">
-                {revealError}
-              </span>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Số HSCT</dt>
-          <dd>{subject.case_number || 'Chưa có'}</dd>
-        </div>
-        <div className="roster-profile-wide">
-          <dt>Địa chỉ</dt>
-          <dd>{subject.address || 'Chưa gắn hộ'}</dd>
-        </div>
-        <div>
-          <dt>Nghề nghiệp</dt>
-          <dd>{subject.occupation || 'Chưa có'}</dd>
-        </div>
-        <div>
-          <dt>Ngày đưa vào quản lý</dt>
-          <dd>{displayDay(subject.managed_from)}</dd>
-        </div>
-        <div>
-          <dt>Thời hạn quản lý</dt>
-          <dd>{subject.managed_until ? displayDay(subject.managed_until) : 'Không thời hạn'}</dd>
-        </div>
-        <div>
-          <dt>Chu kỳ gọi hỏi</dt>
-          <dd>{subject.summon_interval_months} tháng / lần</dd>
-        </div>
-        <div>
-          <dt>Gọi hỏi gần nhất</dt>
-          <dd>{subject.last_summon ? displayDay(subject.last_summon) : 'Chưa gọi hỏi'}</dd>
-        </div>
-        <div>
-          <dt>Gọi hỏi tiếp theo</dt>
-          <dd>{active ? displayDay(subject.next_summon_due) : '—'}</dd>
-        </div>
+          </span>
+          {revealError && (
+            <span role="alert" className="block text-xs text-status-danger">
+              {revealError}
+            </span>
+          )}
+        </Fact>
+        <Fact label="Số HSCT">{subject.case_number || 'Chưa có'}</Fact>
+        <Fact label="Địa chỉ" wide>
+          {subject.address || 'Chưa gắn hộ'}
+        </Fact>
+        <Fact label="Nghề nghiệp">{subject.occupation || 'Chưa có'}</Fact>
+        <Fact label="Ngày đưa vào quản lý">{displayDay(subject.managed_from)}</Fact>
+        <Fact label="Thời hạn quản lý">{subject.managed_until ? displayDay(subject.managed_until) : 'Không thời hạn'}</Fact>
+        <Fact label="Chu kỳ gọi hỏi">{subject.summon_interval_months} tháng / lần</Fact>
+        <Fact label="Gọi hỏi gần nhất">{subject.last_summon ? displayDay(subject.last_summon) : 'Chưa gọi hỏi'}</Fact>
+        <Fact label="Gọi hỏi tiếp theo">{active ? displayDay(subject.next_summon_due) : '—'}</Fact>
         {subject.category === 'NV' && (
           <>
-            <div>
-              <dt>Diện quản lý TB136</dt>
-              <dd>{subject.tb136_scope || 'Chưa ghi'}</dd>
-            </div>
-            <div className="roster-profile-wide">
-              <dt>Biểu hiện nghi vấn</dt>
-              <dd>{subject.suspicious_signs || 'Chưa ghi'}</dd>
-            </div>
+            <Fact label="Diện quản lý TB136">{subject.tb136_scope || 'Chưa ghi'}</Fact>
+            <Fact label="Biểu hiện nghi vấn" wide>
+              {subject.suspicious_signs || 'Chưa ghi'}
+            </Fact>
           </>
         )}
-        <div className="roster-profile-wide">
-          <dt>Lưu ý khác</dt>
-          <dd>{subject.notes || 'Chưa có'}</dd>
-        </div>
+        <Fact label="Lưu ý khác" wide>
+          {subject.notes || 'Chưa có'}
+        </Fact>
         {subject.status === 'ENDED' && (
-          <div className="roster-profile-wide">
-            <dt>Kết thúc quản lý</dt>
-            <dd>
-              {displayDay(subject.ended_on)} · {subject.end_reason}
-            </dd>
-          </div>
+          <Fact label="Kết thúc quản lý" wide>
+            {displayDay(subject.ended_on)} · {subject.end_reason}
+          </Fact>
         )}
       </dl>
 
       <ResidentPhotos residentId={subject.resident_id} api="/api/roster" />
 
-      <details open className="roster-subcard">
-        <summary>
-          {violationsOnly(subject.category) ? 'Thông tin vi phạm' : 'Tiền án, tiền sự, vi phạm'} ({records.length})
-        </summary>
-        {records.length === 0 && <p className="roster-subline">Chưa ghi nhận.</p>}
-        <ul className="subject-entries">
-          {records.map(r => (
-            <li key={r.id} className="roster-member-card">
-              <div className="roster-member-info">
-                <div className="roster-member-title-row">
-                  <span className={`roster-badge ${r.kind === 'VI_PHAM' ? 'roster-badge--warn' : 'subject-badge--danger'}`}>
-                    {recordLabel(r.kind)}
-                  </span>
-                  <strong>{r.offense}</strong>
-                </div>
-                <span className="roster-member-meta">
-                  {[displayDay(r.occurred_on), r.decision_no && `QĐ/BA số ${r.decision_no}`, r.authority, r.penalty]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                {r.notes && <span className="roster-member-meta">{r.notes}</span>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <Entries
+        title={violationsOnly(subject.category) ? 'Thông tin vi phạm' : 'Tiền án, tiền sự, vi phạm'}
+        empty="Chưa ghi nhận."
+        count={records.length}
+      >
+        {records.map(r => (
+          <li key={r.id} className="flex flex-col gap-1 rounded-md border border-border px-3 py-2">
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge tone={r.kind === 'VI_PHAM' ? 'warning' : 'danger'}>{recordLabel(r.kind)}</Badge>
+              <strong>{r.offense}</strong>
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {[displayDay(r.occurred_on), r.decision_no && `QĐ/BA số ${r.decision_no}`, r.authority, r.penalty]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {r.notes && <span className="text-xs text-muted-foreground">{r.notes}</span>}
+          </li>
+        ))}
+      </Entries>
 
-      <details open className="roster-subcard">
-        <summary>Gọi hỏi, răn đe ({summons.length})</summary>
-        {summons.length === 0 && <p className="roster-subline">Chưa gọi hỏi lần nào.</p>}
-        <ul className="subject-entries">
-          {summons.map(s => (
-            <li key={s.id} className="roster-member-card">
-              <div className="roster-member-info">
-                <div className="roster-member-title-row">
-                  <strong>{displayDay(s.summoned_on)}</strong>
-                  <span className="roster-member-meta">{s.officer}</span>
-                </div>
-                <span>{s.content}</span>
-                {s.result && <span className="roster-member-meta">Kết quả: {s.result}</span>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <Entries title="Gọi hỏi, răn đe" empty="Chưa gọi hỏi lần nào." count={summons.length}>
+        {summons.map(s => (
+          <li key={s.id} className="flex flex-col gap-1 rounded-md border border-border px-3 py-2">
+            <span className="flex flex-wrap items-baseline gap-2">
+              <strong>{displayDay(s.summoned_on)}</strong>
+              <span className="text-xs text-muted-foreground">{s.officer}</span>
+            </span>
+            <span>{s.content}</span>
+            {s.result && <span className="text-xs text-muted-foreground">Kết quả: {s.result}</span>}
+          </li>
+        ))}
+      </Entries>
 
       {dialog === 'edit' && (
         <SubjectForm

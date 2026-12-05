@@ -1,11 +1,25 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import axios from 'axios';
+import { useForm } from 'react-hook-form';
 import { ResponsiveDialog } from '../shared/ui';
+import { Alert, Button, Input, NativeSelect, Textarea } from '../shared/ui/primitives';
+import { FormErrorSummary, FormField, type FormError } from '../shared/patterns';
 import { CATEGORIES, SUBJECT_API, type Row, type SubjectCategory } from './subjectModel';
 import { birthText, todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 
 type Person = { id: string; full_name: string; birth_date?: string; birth_year?: number; birth_date_precision?: string };
+
+type Values = {
+  category: SubjectCategory;
+  subgroup: string;
+  managedFrom: string;
+  managedUntil: string;
+  summonIntervalMonths: string;
+  suspiciousSigns: string;
+  tb136Scope: string;
+  notes: string;
+};
 
 /**
  * Put a resident under management, or edit an active subject's period, interval and notes.
@@ -28,33 +42,35 @@ export default function SubjectForm({
 }) {
   const editing = Boolean(subject);
   const categories = CATEGORIES.filter(c => political || c.code !== 'CT');
+  const formId = useId();
+  const ids = { person: `${formId}-person`, managedFrom: `${formId}-managedFrom` };
   const [chosen, setChosen] = useState<Person | undefined>(
     person ?? (subject ? { id: subject.resident_id, full_name: subject.full_name, ...subject } : undefined),
   );
   const [query, setQuery] = useState('');
   const [matches, setMatches] = useState<Person[]>([]);
-  const [data, setData] = useState({
-    category: (subject?.category as SubjectCategory) ?? categories[0]?.code ?? 'HS',
-    subgroup: subject?.subgroup ?? '',
-    managedFrom: subject?.managed_from ?? todayIso(),
-    managedUntil: subject?.managed_until ?? '',
-    summonIntervalMonths: String(subject?.summon_interval_months ?? 1),
-    suspiciousSigns: subject?.suspicious_signs ?? '',
-    tb136Scope: subject?.tb136_scope ?? '',
-    notes: subject?.notes ?? '',
-  });
-  const [error, setError] = useState('');
-  const errorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (error) errorRef.current?.focus();
-  }, [error]);
-  const [busy, setBusy] = useState(false);
-  const firstFieldRef = useRef<HTMLInputElement | HTMLSelectElement>(null);
-  const formId = useId();
+  const [personMissing, setPersonMissing] = useState(false);
+  const [serverError, setServerError] = useState('');
 
-  useEffect(() => {
-    firstFieldRef.current?.focus();
-  }, []);
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors, isSubmitting, submitCount },
+  } = useForm<Values>({
+    defaultValues: {
+      category: (subject?.category as SubjectCategory) ?? categories[0]?.code ?? 'HS',
+      subgroup: subject?.subgroup ?? '',
+      managedFrom: subject?.managed_from ?? todayIso(),
+      managedUntil: subject?.managed_until ?? '',
+      summonIntervalMonths: String(subject?.summon_interval_months ?? 1),
+      suspiciousSigns: subject?.suspicious_signs ?? '',
+      tb136Scope: subject?.tb136_scope ?? '',
+      notes: subject?.notes ?? '',
+    },
+  });
+  const managedFrom = watch('managedFrom');
+  const suspect = watch('category') === 'NV';
 
   useEffect(() => {
     if (chosen || query.trim().length < 2) {
@@ -69,7 +85,7 @@ export default function SubjectForm({
           if (!cancelled) setMatches(Array.isArray(r.data) ? r.data : []);
         })
         .catch(e => {
-          if (!cancelled) setError(errorText(e));
+          if (!cancelled) setServerError(errorText(e));
         });
     }, 250);
     return () => {
@@ -78,28 +94,31 @@ export default function SubjectForm({
     };
   }, [query, chosen]);
 
-  const set = (key: keyof typeof data, value: string) => setData(d => ({ ...d, [key]: value }));
-  const suspect = data.category === 'NV';
+  const summary: FormError[] =
+    submitCount > 0
+      ? [
+          ...(personMissing ? [{ field: ids.person, message: 'Chọn nhân khẩu cần đưa vào diện quản lý' }] : []),
+          ...(errors.managedFrom?.message ? [{ field: ids.managedFrom, message: errors.managedFrom.message }] : []),
+        ]
+      : [];
 
-  const save = async () => {
-    setError('');
+  const save = async (values: Values) => {
+    setServerError('');
     if (!chosen) {
-      setError('Chọn nhân khẩu cần đưa vào diện quản lý');
+      setPersonMissing(true);
       return;
     }
-    if (!data.managedFrom) {
-      setError('Nhập ngày đưa vào quản lý');
-      return;
-    }
-    setBusy(true);
+    const body = {
+      ...values,
+      category: values.category ?? subject?.category,
+      residentId: chosen.id,
+      version: subject?.version,
+    };
     try {
-      const body = { ...data, residentId: chosen.id, version: subject?.version };
       const response = editing ? await axios.put<Row>(`${SUBJECT_API}/${subject?.id}`, body) : await axios.post<Row>(SUBJECT_API, body);
       onSaved(response.data);
     } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
+      setServerError(errorText(e));
     }
   };
 
@@ -110,152 +129,130 @@ export default function SubjectForm({
       onClose={onClose}
       title={title}
       size="lg"
-      preventClose={busy}
-      closeDisabled={busy}
+      preventClose={isSubmitting}
+      closeDisabled={isSubmitting}
       className="roster-entry-dialog"
       footer={
-        <div className="roster-actions roster-entry-actions">
-          <button type="button" disabled={busy} onClick={onClose}>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" disabled={isSubmitting} onClick={onClose}>
             Hủy
-          </button>
-          <button className="roster-primary" type="submit" form={formId} disabled={busy}>
-            {busy ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Đưa vào diện quản lý'}
-          </button>
+          </Button>
+          <Button type="submit" form={formId} disabled={isSubmitting}>
+            {isSubmitting ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Đưa vào diện quản lý'}
+          </Button>
         </div>
       }
     >
-      <p className="roster-entry-note">
-        Thông tin cá nhân, ảnh và địa chỉ lấy từ hồ sơ nhân khẩu; ở đây chỉ ghi diện quản lý. Mọi thay đổi đều được ghi nhật ký.
-      </p>
-      {error && (
-        <div ref={errorRef} tabIndex={-1} role="alert" className="roster-error">
-          {error}
-        </div>
-      )}
-      <form
-        id={formId}
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <div className="roster-fields">
+      <div className="flex flex-col gap-3">
+        <p className="m-0 text-sm text-muted-foreground">
+          Thông tin cá nhân, ảnh và địa chỉ lấy từ hồ sơ nhân khẩu; ở đây chỉ ghi diện quản lý. Mọi thay đổi đều được ghi nhật ký.
+        </p>
+        <FormErrorSummary errors={summary} />
+        {serverError && <Alert tone="danger">{serverError}</Alert>}
+        <form
+          id={formId}
+          noValidate
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          onSubmit={e => {
+            if (!chosen) setPersonMissing(true);
+            void handleSubmit(save)(e);
+          }}
+        >
           {chosen ? (
-            <div className="roster-field subject-field-wide">
-              <span className="roster-meta-label">Nhân khẩu</span>
-              <div className="roster-member-card">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <span className="text-sm font-medium">Nhân khẩu</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-sm">
                 <span>
                   <strong>{chosen.full_name}</strong> · {birthText(chosen)}
                 </span>
                 {!editing && !person && (
-                  <button type="button" className="roster-btn-sm" onClick={() => setChosen(undefined)}>
+                  <Button variant="outline" size="sm" onClick={() => setChosen(undefined)}>
                     Chọn người khác
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           ) : (
-            <div className="roster-field subject-field-wide">
-              <label>
-                Tìm nhân khẩu theo họ tên hoặc số ĐDCN *
-                <input
-                  ref={firstFieldRef as React.RefObject<HTMLInputElement>}
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <FormField
+                label="Tìm nhân khẩu theo họ tên hoặc số ĐDCN"
+                required
+                error={personMissing && submitCount > 0 ? 'Chọn nhân khẩu cần đưa vào diện quản lý' : undefined}
+              >
+                <Input
+                  id={ids.person}
+                  autoFocus
                   type="search"
                   value={query}
                   maxLength={100}
-                  onChange={e => setQuery(e.target.value)}
                   placeholder="Nhập ít nhất 2 ký tự"
+                  onChange={e => setQuery(e.target.value)}
                 />
-              </label>
+              </FormField>
               {matches.length > 0 && (
-                <ul className="subject-match-list" aria-label="Kết quả tìm nhân khẩu">
+                <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Kết quả tìm nhân khẩu">
                   {matches.map(m => (
-                    <li key={m.id}>
-                      <button type="button" className="roster-row-link" onClick={() => setChosen(m)}>
+                    <li key={m.id} className="flex flex-wrap items-baseline gap-2">
+                      <Button
+                        variant="link"
+                        onClick={() => {
+                          setChosen(m);
+                          setPersonMissing(false);
+                        }}
+                      >
                         {m.full_name}
-                      </button>{' '}
-                      <span className="roster-subline">{birthText(m)}</span>
+                      </Button>
+                      <span className="text-xs text-muted-foreground">{birthText(m)}</span>
                     </li>
                   ))}
                 </ul>
               )}
               {query.trim().length >= 2 && matches.length === 0 && (
-                <span className="roster-subline">Không thấy? Thêm nhân khẩu ở mục Quản lý nhân khẩu trước.</span>
+                <span className="text-xs text-muted-foreground">Không thấy? Thêm nhân khẩu ở mục Quản lý nhân khẩu trước.</span>
               )}
             </div>
           )}
-          <div className="roster-field">
-            <label>
-              Hệ đối tượng *
-              <select
-                ref={chosen ? (firstFieldRef as React.RefObject<HTMLSelectElement>) : undefined}
-                value={data.category}
-                disabled={editing}
-                onChange={e => set('category', e.target.value)}
-              >
-                {categories.map(c => (
-                  <option key={c.code} value={c.code}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="roster-field">
-            <label>
-              Hệ / loại đối tượng (ghi rõ)
-              <input value={data.subgroup} maxLength={200} onChange={e => set('subgroup', e.target.value)} />
-            </label>
-          </div>
-          <div className="roster-field">
-            <label>
-              Ngày đưa vào quản lý *
-              <input type="date" value={data.managedFrom} max={todayIso()} onChange={e => set('managedFrom', e.target.value)} />
-            </label>
-          </div>
-          <div className="roster-field">
-            <label>
-              Thời hạn quản lý đến (nếu có)
-              <input type="date" value={data.managedUntil} min={data.managedFrom} onChange={e => set('managedUntil', e.target.value)} />
-            </label>
-          </div>
-          <div className="roster-field">
-            <label>
-              Gọi hỏi, răn đe mỗi (tháng)
-              <input
-                type="number"
-                min={1}
-                max={12}
-                value={data.summonIntervalMonths}
-                onChange={e => set('summonIntervalMonths', e.target.value)}
-              />
-            </label>
-          </div>
+          <FormField label="Hệ đối tượng" required>
+            <NativeSelect autoFocus={Boolean(chosen)} disabled={editing} {...register('category')}>
+              {categories.map(c => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          <FormField label="Hệ / loại đối tượng (ghi rõ)">
+            <Input maxLength={200} {...register('subgroup')} />
+          </FormField>
+          <FormField label="Ngày đưa vào quản lý" required error={errors.managedFrom?.message}>
+            <Input
+              id={ids.managedFrom}
+              type="date"
+              max={todayIso()}
+              {...register('managedFrom', { required: 'Nhập ngày đưa vào quản lý' })}
+            />
+          </FormField>
+          <FormField label="Thời hạn quản lý đến (nếu có)">
+            <Input type="date" min={managedFrom} {...register('managedUntil')} />
+          </FormField>
+          <FormField label="Gọi hỏi, răn đe mỗi (tháng)">
+            <Input type="number" min={1} max={12} {...register('summonIntervalMonths')} />
+          </FormField>
           {suspect && (
             <>
-              <div className="roster-field">
-                <label>
-                  Diện quản lý theo TB136
-                  <input value={data.tb136Scope} maxLength={200} onChange={e => set('tb136Scope', e.target.value)} />
-                </label>
-              </div>
-              <div className="roster-field subject-field-wide">
-                <label>
-                  Biểu hiện nghi vấn
-                  <textarea rows={3} value={data.suspiciousSigns} maxLength={2000} onChange={e => set('suspiciousSigns', e.target.value)} />
-                </label>
-              </div>
+              <FormField label="Diện quản lý theo TB136">
+                <Input maxLength={200} {...register('tb136Scope')} />
+              </FormField>
+              <FormField label="Biểu hiện nghi vấn" className="sm:col-span-2">
+                <Textarea rows={3} maxLength={2000} {...register('suspiciousSigns')} />
+              </FormField>
             </>
           )}
-          <div className="roster-field subject-field-wide">
-            <label>
-              Lưu ý khác
-              <textarea rows={3} value={data.notes} maxLength={2000} onChange={e => set('notes', e.target.value)} />
-            </label>
-          </div>
-        </div>
-      </form>
+          <FormField label="Lưu ý khác" className="sm:col-span-2">
+            <Textarea rows={3} maxLength={2000} {...register('notes')} />
+          </FormField>
+        </form>
+      </div>
     </ResponsiveDialog>
   );
 }

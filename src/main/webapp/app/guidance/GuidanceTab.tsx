@@ -6,7 +6,7 @@ import '../subjects/subjects.css';
 import AttachmentGallery from '../shared/attachments/AttachmentGallery';
 import { ListExportActions } from '../shared/list/ListExport';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
-import { EntryDialog, type Field } from '../subjects/SubjectDetail';
+import { EntryDialog, type Field } from '../shared/patterns';
 import { displayDay } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 import { ListPagination } from '../shared/list/ListPagination';

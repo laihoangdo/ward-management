@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
 import '../shared/list/listPage.css';
 import './subjects.css';
 import type { AppUser } from '../gis/types';
@@ -20,14 +21,16 @@ import { birthText, displayDay } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 import { useHamletScope } from '../shared/hamlet/HamletScopePicker';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
-import { PageHeader, StatTiles } from '../shared/ui';
-import { ListPagination } from '../shared/list/ListPagination';
+import { PageHeader, StatTiles, type StatTileItem } from '../shared/ui';
+import { Button, Input, Label, NativeSelect } from '../shared/ui/primitives';
+import { DataTable, DataTablePagination, FilterChips } from '../shared/patterns';
+import { useListQuery } from '../shared/hooks/useListQuery';
 import { ListDetailLayout, type ListDetail } from '../shared/list/ListDetailLayout';
 
 type Due = '' | 'MANAGEMENT' | 'SUMMON';
+type Filters = { status: string; category: string; due: Due };
 
 /** "Quản lý đối tượng": subjects of the selected hamlet by category, with management and interview deadlines. */
-/** Subjects of the hamlet view picked above (one hamlet, the commune or all hamlets). */
 export default function SubjectsTab({ currentUser }: { currentUser: AppUser }) {
   const scope = useHamletScope();
   return (
@@ -37,6 +40,128 @@ export default function SubjectsTab({ currentUser }: { currentUser: AppUser }) {
       allHamlets={scope.all}
       scopePicker={scope.picker ?? (scope.label ? <span className="roster-scope-name">{scope.label}</span> : null)}
     />
+  );
+}
+
+const subjectColumns = (allHamlets: boolean, rowNumber: (index: number) => number): ColumnDef<Row, any>[] => [
+  {
+    id: 'index',
+    header: 'STT',
+    meta: { priority: 'low', mobile: 'hidden', align: 'end' },
+    cell: ({ row }) => rowNumber(row.index).toLocaleString('vi-VN'),
+  },
+  { accessorKey: 'full_name', header: 'Họ và tên', meta: { mobile: 'title' } },
+  { id: 'birth', header: 'Ngày sinh', meta: { priority: 'low' }, cell: ({ row }) => birthText(row.original) },
+  {
+    accessorKey: 'identity_masked',
+    header: 'Số ĐDCN',
+    meta: { priority: 'low' },
+    cell: ({ getValue }) => <span className="tabular-nums">{getValue() || '—'}</span>,
+  },
+  {
+    accessorKey: 'category',
+    header: 'Hệ',
+    cell: ({ row }) => (
+      <>
+        {categoryShort(row.original.category)}
+        {row.original.subgroup ? <span className="text-muted-foreground"> · {row.original.subgroup}</span> : null}
+      </>
+    ),
+  },
+  {
+    accessorKey: 'address',
+    header: 'Địa chỉ',
+    cell: ({ row }) => (
+      <>
+        {row.original.address || 'Chưa gắn hộ'}
+        {allHamlets && row.original.hamlet_name ? <span className="text-muted-foreground"> · {row.original.hamlet_name}</span> : null}
+      </>
+    ),
+  },
+  { id: 'managedFrom', header: 'Đưa vào QL', meta: { priority: 'low' }, cell: ({ row }) => displayDay(row.original.managed_from) },
+  {
+    id: 'managedUntil',
+    header: 'Hạn QL',
+    meta: { priority: 'low' },
+    cell: ({ row }) => (row.original.managed_until ? displayDay(row.original.managed_until) : '—'),
+  },
+  {
+    id: 'nextSummon',
+    header: 'Gọi hỏi tiếp',
+    meta: { priority: 'low' },
+    cell: ({ row }) => (row.original.status === 'ACTIVE' ? displayDay(row.original.next_summon_due) : '—'),
+  },
+  {
+    id: 'due',
+    header: 'Cảnh báo',
+    meta: { mobile: 'badge' },
+    cell: ({ row }) => (
+      <span className="flex flex-wrap gap-1">
+        <DueBadges subject={row.original} />
+      </span>
+    ),
+  },
+];
+
+const subjectStatItems = (summary: SubjectSummary | null): StatTileItem[] => [
+  { key: '', label: 'Đang quản lý', value: summary ? summary.active : null },
+  {
+    key: 'MANAGEMENT',
+    label: 'Hết / sắp hết hạn quản lý',
+    value: summary ? summary.managementDue : null,
+    tone: 'warning',
+    hint: `Cảnh báo trước ${summary?.managementWarningDays ?? 30} ngày`,
+  },
+  {
+    key: 'SUMMON',
+    label: 'Đến hạn gọi hỏi, răn đe',
+    value: summary ? summary.summonDue : null,
+    tone: 'warning',
+    hint: `Cảnh báo trước ${summary?.summonWarningDays ?? 7} ngày`,
+  },
+];
+
+/** Status filter and export actions: inline from 640px, inside the "Bộ lọc" sheet on phones. */
+function SubjectFilterControls({
+  filters,
+  search,
+  onStatus,
+  canExport,
+  canReveal,
+}: {
+  filters: Filters;
+  search: string;
+  onStatus: (status: string) => void;
+  canExport: boolean;
+  canReveal: boolean;
+}) {
+  const searchText = search.trim();
+  return (
+    <>
+      <div className="flex min-w-44 flex-col gap-1.5">
+        <Label htmlFor="subjects-status">Trạng thái</Label>
+        <NativeSelect id="subjects-status" value={filters.status} onChange={e => onStatus(e.target.value)}>
+          <option value="ACTIVE">Đang quản lý</option>
+          <option value="ENDED">Đã kết thúc</option>
+          <option value="ALL">Tất cả</option>
+        </NativeSelect>
+      </div>
+      {canExport && (
+        <div className="roster-actions roster-list-export">
+          <ListExportActions
+            base="/api/subjects"
+            fallbackName="danh-sach-doi-tuong.xlsx"
+            fullIdentityOption={canReveal}
+            params={{
+              status: filters.status,
+              ...(filters.category ? { category: filters.category } : {}),
+              ...(filters.due ? { due: filters.due } : {}),
+              ...(searchText ? { search: searchText } : {}),
+            }}
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -51,19 +176,13 @@ function SubjectsList({
 }) {
   const access = subjectAccess(currentUser);
   const [summary, setSummary] = useState<SubjectSummary | null>(null);
-  const [category, setCategory] = useState('');
-  const [due, setDue] = useState<Due>('');
-  const [status, setStatus] = useState('ACTIVE');
-  const phoneFilters = usePhoneFilters(status === 'ACTIVE' ? 0 : 1);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
-  const [items, setItems] = useState<Row[]>([]);
-  const [total, setTotal] = useState(0);
-  const [pageSize, setPageSize] = useState(30);
+  const [summaryError, setSummaryError] = useState('');
+  const list = useListQuery<Row, Filters>(fetchSubjects, { initialFilters: { status: 'ACTIVE', category: '', due: '' } });
+  const { filters } = list;
+  const phoneFilters = usePhoneFilters(filters.status === 'ACTIVE' ? 0 : 1);
   const [selected, setSelected] = useState<Row | null>(null);
+  const [openError, setOpenError] = useState('');
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const political = summary?.canViewPolitical ?? access.political;
   const canManage = summary?.canManage ?? access.manage;
   const canExport = currentUser?.role === 'superadmin' || currentUser?.subAdminPermissions?.canExportReports === true;
@@ -71,282 +190,138 @@ function SubjectsList({
   const canReveal = currentUser?.role === 'superadmin' || currentUser?.subAdminPermissions?.canRevealIdentity === true;
 
   const loadSummary = useCallback(() => {
+    setSummaryError('');
     fetchSummary()
       .then(setSummary)
-      .catch(e => setError(errorText(e)));
+      .catch(e => setSummaryError(errorText(e)));
   }, []);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const params: Record<string, string | number> = { status, page };
-      if (category) params.category = category;
-      if (due) params.due = due;
-      if (search.trim()) params.search = search.trim();
-      const data = await fetchSubjects(params);
-      setItems(data.items);
-      setTotal(data.total);
-      setPageSize(data.pageSize || 30);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [category, due, status, search, page]);
-
   useEffect(loadSummary, [loadSummary]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), search ? 300 : 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
 
   const open = async (id: string) => {
+    setOpenError('');
     try {
       setSelected(await fetchSubject(id));
     } catch (e) {
-      setError(errorText(e));
+      setOpenError(errorText(e));
     }
   };
   const changed = (subject: Row) => {
     setSelected(subject);
     loadSummary();
-    void load();
+    list.reload();
   };
-  const closeDetail = () => setSelected(null);
-  const pick = (next: { category?: string; due?: Due }) => {
-    if (next.category !== undefined) setCategory(next.category);
-    if (next.due !== undefined) setDue(next.due);
-    setPage(0);
+  const retry = () => {
+    loadSummary();
+    list.reload();
   };
 
-  const visibleCategories = CATEGORIES.filter(c => political || c.code !== 'CT');
-  const resetFoldedFilters = () => {
-    setStatus('ACTIVE');
-    setPage(0);
-  };
-  const foldedFilterControls = (
-    <>
-      <label className="roster-filter-select">
-        Trạng thái
-        <select
-          value={status}
-          onChange={e => {
-            setStatus(e.target.value);
-            setPage(0);
-          }}
-        >
-          <option value="ACTIVE">Đang quản lý</option>
-          <option value="ENDED">Đã kết thúc</option>
-          <option value="ALL">Tất cả</option>
-        </select>
-      </label>
-      {canExport && (
-        <div className="roster-actions roster-list-export">
-          <ListExportActions
-            base="/api/subjects"
-            fallbackName="danh-sach-doi-tuong.xlsx"
-            fullIdentityOption={canReveal}
-            params={{
-              status,
-              ...(category ? { category } : {}),
-              ...(due ? { due } : {}),
-              ...(search.trim() ? { search: search.trim() } : {}),
-            }}
-          />
-        </div>
-      )}
-    </>
+  const columns = useMemo(
+    () => subjectColumns(allHamlets, index => list.page * list.pageSize + index + 1),
+    [allHamlets, list.page, list.pageSize],
   );
-  const detailTitle = selected?.full_name ?? 'Hồ sơ đối tượng';
-  const detailSubtitle = selected ? `${categoryLabel(selected.category)}${selected.subgroup ? ` · ${selected.subgroup}` : ''}` : undefined;
-  const detailBadge = selected ? <DueBadges subject={selected} /> : undefined;
-  const detailBody = selected && (
-    <SubjectDetail
-      subject={selected}
-      canManage={canManage}
-      canRevealIdentity={canReveal}
-      political={political}
-      onChanged={changed}
-      inDrawer
+  const visibleCategories = CATEGORIES.filter(c => political || c.code !== 'CT');
+
+  const foldedFilterControls = (
+    <SubjectFilterControls
+      filters={filters}
+      search={list.search}
+      onStatus={value => list.setFilter('status', value)}
+      canExport={canExport}
+      canReveal={canReveal}
     />
   );
 
   const detail: ListDetail | null = selected
-    ? { key: selected.id, title: detailTitle, subtitle: detailSubtitle, badge: detailBadge, body: detailBody }
+    ? {
+        key: selected.id,
+        title: selected.full_name ?? 'Hồ sơ đối tượng',
+        subtitle: `${categoryLabel(selected.category)}${selected.subgroup ? ` · ${selected.subgroup}` : ''}`,
+        badge: <DueBadges subject={selected} />,
+        body: (
+          <SubjectDetail
+            subject={selected}
+            canManage={canManage}
+            canRevealIdentity={canReveal}
+            political={political}
+            onChanged={changed}
+            inDrawer
+          />
+        ),
+      }
     : null;
 
+  const error = list.error || summaryError || openError || null;
+
   return (
-    <div className="roster-page roster-embedded subjects-page">
+    <div className="roster-page roster-embedded subjects-page flex flex-col gap-3">
       <PageHeader
         title="Đối tượng"
         count={summary ? `${summary.active.toLocaleString('vi-VN')} đang quản lý` : undefined}
         scope={scopePicker}
-        actions={
-          canManage ? (
-            <button className="roster-primary" onClick={() => setCreating(true)}>
-              + Đưa vào diện quản lý
-            </button>
-          ) : undefined
-        }
+        actions={canManage ? <Button onClick={() => setCreating(true)}>+ Đưa vào diện quản lý</Button> : undefined}
       />
-      {error && (
-        <div role="alert" className="roster-error roster-error--retry">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={() => {
-              loadSummary();
-              void load();
-            }}
-          >
-            Thử lại
-          </button>
-        </div>
-      )}
 
       <StatTiles
         label="Số liệu nhanh đối tượng"
-        items={[
-          { key: '', label: 'Đang quản lý', value: summary?.active ?? null },
-          {
-            key: 'MANAGEMENT',
-            label: 'Hết / sắp hết hạn quản lý',
-            value: summary?.managementDue ?? null,
-            tone: 'warning',
-            hint: `Cảnh báo trước ${summary?.managementWarningDays ?? 30} ngày`,
-          },
-          {
-            key: 'SUMMON',
-            label: 'Đến hạn gọi hỏi, răn đe',
-            value: summary?.summonDue ?? null,
-            tone: 'warning',
-            hint: `Cảnh báo trước ${summary?.summonWarningDays ?? 7} ngày`,
-          },
-        ]}
-        selected={due}
-        onSelect={key => pick({ due: (key ?? '') as Due })}
+        items={subjectStatItems(summary)}
+        selected={filters.due}
+        onSelect={key => list.setFilter('due', (key ?? '') as Due)}
       />
-      <div className="subject-summary subject-categories" role="group" aria-label="Lọc theo hệ đối tượng">
-        <button aria-pressed={category === ''} onClick={() => pick({ category: '' })}>
-          <span className="subject-count">{summary?.active ?? '…'}</span> Tất cả
-        </button>
-        {visibleCategories.map(c => (
-          <button key={c.code} aria-pressed={category === c.code} onClick={() => pick({ category: c.code })} title={c.label}>
-            <span className="subject-count">{summary?.byCategory?.[c.code] ?? 0}</span> {c.short}
-          </button>
-        ))}
-        {!political && <span className="subject-summary-note">Hệ chính trị được ẩn vì tài khoản chưa có quyền riêng.</span>}
-      </div>
-      <ListDetailLayout listLabel="Danh sách đối tượng" detail={detail} onClose={closeDetail}>
-        <section>
-          <div className="roster-actions roster-filter-bar roster-filter-bar--sheet" {...phoneFilters.barProps}>
+      <FilterChips
+        label="Lọc theo hệ đối tượng"
+        selected={filters.category}
+        onSelect={key => list.setFilter('category', key)}
+        items={[
+          { key: '', label: 'Tất cả', count: summary ? summary.active : null },
+          ...visibleCategories.map(c => ({
+            key: c.code,
+            label: c.short,
+            title: c.label,
+            count: summary ? (summary.byCategory?.[c.code] ?? 0) : null,
+          })),
+        ]}
+        note={political ? undefined : 'Hệ chính trị được ẩn vì tài khoản chưa có quyền riêng.'}
+      />
+
+      <ListDetailLayout listLabel="Danh sách đối tượng" detail={detail} onClose={() => setSelected(null)}>
+        <section className="flex flex-col gap-3">
+          <div className="roster-filter-bar roster-filter-bar--sheet flex flex-wrap items-end gap-2" {...phoneFilters.barProps}>
             {phoneFilters.toggle}
-            <label className="roster-filter-search">
-              Tìm họ tên hoặc số ĐDCN
-              <input
+            <div className="flex min-w-60 flex-1 flex-col gap-1.5">
+              <Label htmlFor="subjects-search">Tìm họ tên hoặc số ĐDCN</Label>
+              <Input
+                id="subjects-search"
                 type="search"
-                value={search}
+                value={list.search}
                 maxLength={100}
                 placeholder="Họ tên, hoặc số giấy tờ (4 số trở lên)"
-                onChange={e => {
-                  setSearch(e.target.value);
-                  setPage(0);
-                }}
+                onChange={e => list.setSearch(e.target.value)}
               />
-            </label>
+            </div>
             {!phoneFilters.open && foldedFilterControls}
           </div>
-          {phoneFilters.sheet(phoneFilters.open ? foldedFilterControls : null, { onReset: resetFoldedFilters })}
-          <div className="roster-table">
-            <table>
-              <thead>
-                <tr>
-                  <th className="roster-num roster-col-desktop">STT</th>
-                  <th>Họ và tên</th>
-                  <th className="roster-col-desktop">Ngày sinh</th>
-                  <th className="roster-col-desktop">Số ĐDCN</th>
-                  <th>Hệ</th>
-                  <th>Địa chỉ</th>
-                  <th className="roster-col-desktop">Đưa vào QL</th>
-                  <th className="roster-col-desktop">Hạn QL</th>
-                  <th className="roster-col-desktop">Gọi hỏi tiếp</th>
-                  <th>Cảnh báo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((s, index) => {
-                  const birth = birthText(s);
-                  const tabletMeta = [
-                    birth !== 'Chưa rõ' ? `Sinh ${birth}` : null,
-                    s.identity_masked ? `ĐDCN ${s.identity_masked}` : null,
-                    s.managed_until ? `Hạn QL ${displayDay(s.managed_until)}` : null,
-                    s.status === 'ACTIVE' && s.next_summon_due ? `Gọi hỏi ${displayDay(s.next_summon_due)}` : null,
-                  ].filter(Boolean);
-                  return (
-                    <tr key={s.id} className="roster-table-row" data-selected={selected?.id === s.id} onClick={() => void open(s.id)}>
-                      <td data-label="STT" className="roster-num roster-col-desktop">
-                        {(page * pageSize + index + 1).toLocaleString('vi-VN')}
-                      </td>
-                      <td className="roster-cell-identity">
-                        <button
-                          className="roster-row-link"
-                          onClick={e => {
-                            e.stopPropagation();
-                            void open(s.id);
-                          }}
-                        >
-                          {s.full_name}
-                        </button>
-                        {tabletMeta.length > 0 && (
-                          <div className="roster-tablet-meta">
-                            {tabletMeta.map((part, partIndex) => (
-                              <span key={partIndex}>{part}</span>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td data-label="Ngày sinh" className="roster-col-desktop">
-                        {birth}
-                      </td>
-                      <td data-label="Số ĐDCN" className="roster-mono roster-col-desktop">
-                        {s.identity_masked || '—'}
-                      </td>
-                      <td data-label="Hệ">
-                        {categoryShort(s.category)}
-                        {s.subgroup ? <span className="roster-subline"> · {s.subgroup}</span> : null}
-                      </td>
-                      <td data-label="Địa chỉ" className="roster-cell-address">
-                        {s.address || 'Chưa gắn hộ'}
-                        {allHamlets && s.hamlet_name ? <span className="roster-hamlet-tag"> · {s.hamlet_name}</span> : null}
-                      </td>
-                      <td data-label="Đưa vào QL" className="roster-col-desktop">
-                        {displayDay(s.managed_from)}
-                      </td>
-                      <td data-label="Hạn QL" className="roster-col-desktop">
-                        {s.managed_until ? displayDay(s.managed_until) : '—'}
-                      </td>
-                      <td data-label="Gọi hỏi tiếp" className="roster-col-desktop">
-                        {s.status === 'ACTIVE' ? displayDay(s.next_summon_due) : '—'}
-                      </td>
-                      <td data-label="Cảnh báo">
-                        <span className="subject-badges">
-                          <DueBadges subject={s} />
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {loading && items.length === 0 && (
-            <p role="status" className="roster-empty-hint">
-              Đang tải…
-            </p>
-          )}
-          {!loading && items.length === 0 && <p>Không có đối tượng phù hợp trong địa bàn được giao.</p>}
-          <ListPagination page={page} pageSize={pageSize} total={total} itemLabel="đối tượng" onPageChange={setPage} />
+          {phoneFilters.sheet(phoneFilters.open ? foldedFilterControls : null, {
+            onReset: () => list.setFilter('status', 'ACTIVE'),
+          })}
+          <DataTable
+            label="Danh sách đối tượng"
+            columns={columns}
+            rows={list.rows}
+            getRowId={row => String(row.id)}
+            loading={list.loading}
+            error={error}
+            onRetry={retry}
+            empty="Không có đối tượng phù hợp trong địa bàn được giao."
+            selectedId={selected?.id ?? null}
+            onRowClick={row => void open(String(row.id))}
+          />
+          <DataTablePagination
+            page={list.page}
+            pageSize={list.pageSize}
+            total={list.total}
+            itemLabel="đối tượng"
+            onPageChange={list.setPage}
+          />
         </section>
       </ListDetailLayout>
 

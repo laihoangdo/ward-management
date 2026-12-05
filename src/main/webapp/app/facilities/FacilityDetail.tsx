@@ -2,7 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import AttachmentGallery from '../shared/attachments/AttachmentGallery';
 import HouseholdInspectionPhotos from '../roster/HouseholdInspectionPhotos';
-import { EntryDialog } from '../subjects/SubjectDetail';
+import { EntryDialog } from '../shared/patterns';
 import { ResponsiveDialog } from '../shared/ui';
 import { birthText, displayDay, genderLabel, todayIso } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';

@@ -5,6 +5,7 @@ import axios from 'axios';
 import { stubViewport } from '../shared/ui/stubViewport';
 import SubjectsTab from './SubjectsTab';
 import SubjectDetail from './SubjectDetail';
+import SubjectForm from './SubjectForm';
 import ResidentSubjects from './ResidentSubjects';
 import type { AppUser } from '../gis/types';
 
@@ -202,15 +203,51 @@ describe('Subjects tab', () => {
     expect(container.querySelector('.roster-workspace')?.classList.contains('has-selection')).toBe(false);
   });
 
-  it('opens SubjectForm inside ResponsiveDialog and marks secondary columns with roster-col-desktop', async () => {
+  it('opens SubjectForm inside ResponsiveDialog and marks secondary columns as low priority', async () => {
     render(<SubjectsTab currentUser={user({ canViewSubjects: true, canManageSubjects: true })} />);
     const row = (await screen.findByText('Nguyễn Văn Mẫu')).closest('tr') as HTMLElement;
-    expect(row.closest('table')?.querySelectorAll('th.roster-col-desktop').length).toBeGreaterThanOrEqual(4);
+    const lowPriority = Array.from(row.closest('table')?.querySelectorAll('th[data-priority="low"]') ?? []).map(th => th.textContent);
+    expect(lowPriority).toEqual(expect.arrayContaining(['Ngày sinh', 'Số ĐDCN', 'Đưa vào QL', 'Hạn QL', 'Gọi hỏi tiếp']));
 
     fireEvent.click(screen.getByRole('button', { name: '+ Đưa vào diện quản lý' }));
     const dialog = screen.getByRole('dialog', { name: 'Đưa nhân khẩu vào diện quản lý đối tượng' });
     expect(dialog.classList.contains('ui-dialog')).toBe(true);
     expect(dialog.querySelector('.ui-dialog-foot')?.textContent).toContain('Đưa vào diện quản lý');
+  });
+  it('shows an error with Thử lại and keeps the list when a page fails to load', async () => {
+    let failNext = false;
+    vi.mocked(axios.get).mockImplementation(url => {
+      const u = String(url);
+      if (u.endsWith('/summary')) return Promise.resolve({ data: summary });
+      if (failNext) {
+        failNext = false;
+        return Promise.reject(new Error('offline'));
+      }
+      return Promise.resolve({ data: { items: [subject], total: 95, page: 0, pageSize: 30 } });
+    });
+    render(<SubjectsTab currentUser={user({ canViewSubjects: true })} />);
+    await screen.findByText('Nguyễn Văn Mẫu');
+    failNext = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Không thể hoàn tất thao tác');
+    expect(screen.getByText('Nguyễn Văn Mẫu')).toBeTruthy();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+});
+
+describe('Subject form', () => {
+  afterEach(cleanup);
+
+  it('asks for a resident before saving and focuses the error summary', async () => {
+    vi.mocked(axios.post).mockReset();
+    render(<SubjectForm political={false} onSaved={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Đưa vào diện quản lý' }));
+    const errorSummary = await screen.findByRole('alert');
+    expect(errorSummary.textContent).toContain('Chọn nhân khẩu cần đưa vào diện quản lý');
+    await waitFor(() => expect(document.activeElement).toBe(errorSummary));
+    expect(axios.post).not.toHaveBeenCalled();
   });
 });
 
