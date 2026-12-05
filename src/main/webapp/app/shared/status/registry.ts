@@ -18,6 +18,11 @@ export const STATUS_REGISTRY: Record<string, Record<string, StatusInfo>> = {
     SUMMON_OVERDUE: { label: 'Quá hạn gọi hỏi', tone: 'danger' },
     SUMMON_DUE: { label: 'Sắp đến hạn gọi hỏi', tone: 'warning' },
   },
+  facilityLicense: {
+    CONDITIONAL: { label: 'Ngành nghề có điều kiện về ANTT', tone: 'ok' },
+    EXPIRED: { label: 'Giấy phép hết hạn', tone: 'danger' },
+    DUE: { label: 'Giấy phép sắp hết hạn', tone: 'warning' },
+  },
 };
 
 export function statusOf(kind: string, value: string): StatusInfo | null {

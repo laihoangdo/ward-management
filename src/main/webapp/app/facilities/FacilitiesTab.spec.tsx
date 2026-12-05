@@ -81,6 +81,22 @@ describe('Facilities tab', () => {
     expect(within(groups).getByText('Cơ sở, DN địa bàn')).toBeTruthy();
   });
 
+  it('marks owner, licence, employee and violation columns as low priority', async () => {
+    renderTab();
+    const row = (await screen.findByText('Nhà trọ Bình An')).closest('tr') as HTMLElement;
+    const low = Array.from(row.closest('table')?.querySelectorAll('th[data-priority="low"]') ?? []).map(th => th.textContent);
+    expect(low).toEqual(expect.arrayContaining(['Chủ / người đại diện', 'Số giấy phép', 'Hạn giấy phép', 'Nhân viên', 'Vi phạm']));
+  });
+
+  it('offers "Xem tất cả" on an empty filtered list and clears every filter', async () => {
+    vi.mocked(axios.get).mockImplementation(url =>
+      Promise.resolve({ data: String(url).endsWith('/summary') ? summary : { items: [], total: 0, page: 0, pageSize: 30 } }),
+    );
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem tất cả (7 cơ sở)' }));
+    await waitFor(() => expect(vi.mocked(axios.get).mock.lastCall).toEqual(['/api/facilities', { params: { page: 0 } }]));
+  });
+
   it('shows a load error with a retry that loads the list again', async () => {
     let failList = true;
     vi.mocked(axios.get).mockImplementation(url => {
