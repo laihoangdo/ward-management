@@ -117,7 +117,7 @@ export function RenewDocumentDialog({
             type="button"
             disabled={saving}
             onClick={requestClose}
-            className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] px-4 py-2 text-sm font-semibold min-h-[40px] cursor-pointer"
+            className="rounded-lg border border-border bg-card text-foreground px-4 py-2 text-sm font-semibold min-h-[40px] cursor-pointer"
           >
             Hủy
           </button>
@@ -125,7 +125,7 @@ export function RenewDocumentDialog({
             type="submit"
             form={formId}
             disabled={saving || !householdId || !reason.trim()}
-            className="rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] px-4 py-2 text-sm font-semibold text-white min-h-[40px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rounded-lg bg-primary hover:bg-primary-hover px-4 py-2 text-sm font-semibold text-white min-h-[40px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {action}
           </button>
@@ -142,11 +142,11 @@ export function RenewDocumentDialog({
         className="space-y-4"
       >
         <FormCheckSummary id="renew-document-form-errors" problems={renewCheck.problems} summaryRef={renewCheck.summaryRef} />
-        <p className="text-xs text-[var(--gis-muted,#526170)] m-0">
+        <p className="text-xs text-muted-foreground m-0">
           Chỉ dùng cho hồ sơ có ngày hết hạn xác định. Không nhập ngày giả cho giấy tờ không thời hạn hoặc chưa biết hạn.
         </p>
         {document && (
-          <div className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] p-3 text-sm">
+          <div className="rounded-lg border border-border bg-muted p-3 text-sm">
             <strong>{document.title}</strong>
             <p className="mb-1">
               {document.docCode} · {document.targetName}
@@ -186,7 +186,7 @@ export function RenewDocumentDialog({
                     type="button"
                     aria-pressed={householdId === h.id}
                     onClick={() => setHouseholdId(h.id)}
-                    className="block w-full rounded border border-[var(--gis-border,#dce3e6)] p-2 text-left text-sm cursor-pointer"
+                    className="block w-full rounded border border-border p-2 text-left text-sm cursor-pointer"
                   >
                     {householdId === h.id && <Check className="inline-block h-4 w-4 mr-1" aria-hidden="true" />}
                     {h.code} — {h.address}

@@ -49,11 +49,10 @@ const MOBILE_QUICK_TILES: { tab: NavigationTab; label: string; icon: React.Compo
   { tab: 'documents', label: 'Giấy tờ', icon: FileText },
 ];
 
-const CARD_BASE_CLASS =
-  'rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)]';
-const KPI_BUTTON_CLASS = `${CARD_BASE_CLASS} p-3.5 sm:p-4 text-left flex flex-col justify-between gap-2 transition-colors hover:bg-[var(--gis-surface-soft,#f1f5f3)] cursor-pointer disabled:cursor-not-allowed disabled:hover:bg-[var(--gis-surface,#ffffff)]`;
+const CARD_BASE_CLASS = 'rounded-lg border border-border bg-card text-foreground';
+const KPI_BUTTON_CLASS = `${CARD_BASE_CLASS} p-3.5 sm:p-4 text-left flex flex-col justify-between gap-2 transition-colors hover:bg-muted cursor-pointer disabled:cursor-not-allowed disabled:hover:bg-card`;
 const LINK_ACTION_CLASS =
-  'inline-flex items-center gap-1 text-xs font-semibold text-[var(--gis-accent-text,#1c4e3a)] hover:underline px-2 py-1 rounded-md cursor-pointer bg-transparent border-0 shrink-0 min-h-[40px]';
+  'inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline px-2 py-1 rounded-md cursor-pointer bg-transparent border-0 shrink-0 min-h-[40px]';
 
 export function countExpiringDocuments(documents: Pick<DocumentRecord, 'status'>[]): number {
   return documents.filter(doc => doc.status === 'expiring_soon' || doc.status === 'expired').length;
@@ -197,7 +196,7 @@ const WarningKpiCard: React.FC<WarningKpiCardProps> = ({
           <button
             type="button"
             onClick={onRetryExpiringDocuments}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-xs font-semibold text-[var(--gis-accent-text,#1c4e3a)] cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-card hover:bg-muted text-xs font-semibold text-accent-text cursor-pointer min-h-[40px]"
           >
             <RotateCcw aria-hidden="true" className="w-3 h-3" />
             <span>Thử lại</span>
@@ -225,9 +224,7 @@ const WarningKpiCard: React.FC<WarningKpiCardProps> = ({
     <div
       id="stat-warning-card"
       className={`rounded-lg border p-3.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors ${
-        hasActionable
-          ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/40 dark:bg-amber-950/25'
-          : 'border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)]'
+        hasActionable ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/40 dark:bg-amber-950/25' : 'border-border bg-card'
       }`}
     >
       <button
@@ -239,27 +236,25 @@ const WarningKpiCard: React.FC<WarningKpiCardProps> = ({
         <div className="w-full flex items-start justify-between gap-2">
           <span
             id="stat-warning-label"
-            className={`text-xs font-semibold ${hasActionable ? 'text-amber-800 dark:text-amber-300' : 'text-[var(--gis-muted,#526170)]'}`}
+            className={`text-xs font-semibold ${hasActionable ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}
           >
             Hồ sơ sắp hết hạn / Cảnh báo
           </span>
           <AlertTriangle
             aria-hidden="true"
-            className={`w-4 h-4 shrink-0 mt-0.5 ${
-              hasActionable ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--gis-muted,#526170)]'
-            }`}
+            className={`w-4 h-4 shrink-0 mt-0.5 ${hasActionable ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}`}
           />
         </div>
         <div className="flex items-baseline gap-1.5 flex-wrap">
           <span
             id="stat-warning-value"
             className={`text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight ${
-              hasActionable ? 'text-amber-950 dark:text-amber-200' : 'text-[var(--gis-text,#172c35)]'
+              hasActionable ? 'text-amber-950 dark:text-amber-200' : 'text-foreground'
             }`}
           >
             {combinedCount.toLocaleString('vi-VN')}
           </span>
-          <span className={`text-xs ${hasActionable ? 'text-amber-800 dark:text-amber-300' : 'text-[var(--gis-muted,#526170)]'}`}>
+          <span className={`text-xs ${hasActionable ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
             {hasActionable ? 'cần xử lý' : 'hồ sơ'}
           </span>
         </div>
@@ -269,7 +264,7 @@ const WarningKpiCard: React.FC<WarningKpiCardProps> = ({
         className={`pt-2 border-t text-xs flex items-center justify-between gap-2 flex-wrap ${
           hasActionable
             ? 'border-amber-200/80 dark:border-amber-800/70 text-amber-900 dark:text-amber-200'
-            : 'border-[var(--gis-border,#dce3e6)] text-[var(--gis-muted,#526170)]'
+            : 'border-border text-muted-foreground'
         }`}
       >
         {footerContent}
@@ -290,23 +285,23 @@ const DemographicsSection: React.FC<DemographicsSectionProps> = ({ totalCount, s
     className={`${CARD_BASE_CLASS} p-4 flex flex-col gap-4 min-w-0 ${spanTabletFull ? 'md:col-span-2 xl:col-span-1' : ''}`}
   >
     <div className="flex items-center justify-between gap-2">
-      <h3 id="demographic-stats-title" className="gis-panel-title text-[var(--gis-text,#172c35)]">
+      <h3 id="demographic-stats-title" className="gis-panel-title text-foreground">
         Cơ cấu nhân khẩu
       </h3>
-      <span className="text-xs font-medium tabular-nums text-[var(--gis-muted,#526170)]">
+      <span className="text-xs font-medium tabular-nums text-muted-foreground">
         {stats.totalResidents.toLocaleString('vi-VN')} nhân khẩu
       </span>
     </div>
 
     <div id="gender-orb-card" className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h4 id="gender-orb-title" className="m-0 text-xs font-semibold text-[var(--gis-muted,#526170)]">
+        <h4 id="gender-orb-title" className="m-0 text-xs font-semibold text-muted-foreground">
           Tỷ lệ nam nữ
         </h4>
-        <span className="text-xs text-[var(--gis-muted,#526170)] tabular-nums">{totalCount.toLocaleString('vi-VN')} hộ & cơ sở</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{totalCount.toLocaleString('vi-VN')} hộ & cơ sở</span>
       </div>
 
-      <div className="w-full h-2.5 bg-[var(--gis-surface-soft,#f1f5f3)] rounded-full overflow-hidden flex gap-px border border-[var(--gis-border,#dce3e6)]">
+      <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden flex gap-px border border-border">
         <div
           className="h-full bg-rose-600 dark:bg-rose-400 transition-[width] duration-300"
           style={{ width: `${stats.femalePercent}%` }}
@@ -321,25 +316,25 @@ const DemographicsSection: React.FC<DemographicsSectionProps> = ({ totalCount, s
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[var(--gis-muted,#526170)]">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-rose-600 dark:bg-rose-400 shrink-0" />
             <span>Nữ</span>
           </span>
-          <span id="gender-female-label" className="font-semibold tabular-nums text-[var(--gis-text,#172c35)]">
+          <span id="gender-female-label" className="font-semibold tabular-nums text-foreground">
             {stats.totalFemale.toLocaleString('vi-VN')} ({stats.femalePercent}%)
           </span>
         </div>
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[var(--gis-muted,#526170)]">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-sky-700 dark:bg-sky-400 shrink-0" />
             <span>Nam</span>
           </span>
-          <span id="gender-male-label" className="font-semibold tabular-nums text-[var(--gis-text,#172c35)]">
+          <span id="gender-male-label" className="font-semibold tabular-nums text-foreground">
             {stats.totalMale.toLocaleString('vi-VN')} ({stats.malePercent}%)
           </span>
         </div>
         {stats.unknownGender > 0 && (
-          <div className="col-span-2 flex items-center justify-between gap-1.5 text-[var(--gis-muted,#526170)]">
+          <div className="col-span-2 flex items-center justify-between gap-1.5 text-muted-foreground">
             <span>Chưa rõ giới tính</span>
             <span className="tabular-nums font-medium">{stats.unknownGender.toLocaleString('vi-VN')}</span>
           </div>
@@ -347,14 +342,14 @@ const DemographicsSection: React.FC<DemographicsSectionProps> = ({ totalCount, s
       </div>
     </div>
 
-    <div id="age-orb-card" className="space-y-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
-      <h4 id="age-orb-title" className="m-0 text-xs font-semibold text-[var(--gis-muted,#526170)]">
+    <div id="age-orb-card" className="space-y-2 pt-3 border-t border-border">
+      <h4 id="age-orb-title" className="m-0 text-xs font-semibold text-muted-foreground">
         Cơ cấu độ tuổi
       </h4>
 
-      <div className="w-full h-2.5 bg-[var(--gis-surface-soft,#f1f5f3)] rounded-full overflow-hidden flex gap-px border border-[var(--gis-border,#dce3e6)]">
+      <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden flex gap-px border border-border">
         <div
-          className="h-full bg-[var(--gis-primary,#1c4e3a)] dark:bg-emerald-400 transition-[width] duration-300"
+          className="h-full bg-primary dark:bg-emerald-400 transition-[width] duration-300"
           style={{ width: `${stats.above18Percent}%` }}
           title={`Từ 18 trở lên: ${stats.totalAbove18.toLocaleString('vi-VN')} (${stats.above18Percent}%)`}
         />
@@ -367,25 +362,25 @@ const DemographicsSection: React.FC<DemographicsSectionProps> = ({ totalCount, s
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[var(--gis-muted,#526170)]">
-            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-[var(--gis-primary,#1c4e3a)] dark:bg-emerald-400 shrink-0" />
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-primary dark:bg-emerald-400 shrink-0" />
             <span>Từ 18 tuổi</span>
           </span>
-          <span id="age-adult-label" className="font-semibold tabular-nums text-[var(--gis-text,#172c35)]">
+          <span id="age-adult-label" className="font-semibold tabular-nums text-foreground">
             {stats.totalAbove18.toLocaleString('vi-VN')} ({stats.above18Percent}%)
           </span>
         </div>
         <div className="flex items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[var(--gis-muted,#526170)]">
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0" />
             <span>Dưới 18</span>
           </span>
-          <span id="age-under-label" className="font-semibold tabular-nums text-[var(--gis-text,#172c35)]">
+          <span id="age-under-label" className="font-semibold tabular-nums text-foreground">
             {stats.totalUnder18.toLocaleString('vi-VN')} ({stats.under18Percent}%)
           </span>
         </div>
         {stats.unknownAge > 0 && (
-          <div className="col-span-2 flex items-center justify-between gap-1.5 text-[var(--gis-muted,#526170)]">
+          <div className="col-span-2 flex items-center justify-between gap-1.5 text-muted-foreground">
             <span>Chưa rõ độ tuổi</span>
             <span className="tabular-nums font-medium">{stats.unknownAge.toLocaleString('vi-VN')}</span>
           </div>
@@ -394,7 +389,7 @@ const DemographicsSection: React.FC<DemographicsSectionProps> = ({ totalCount, s
     </div>
 
     {(stats.unknownAge > 0 || stats.unknownGender > 0) && (
-      <p className="m-0 mt-auto text-xs text-[var(--gis-muted,#526170)]">
+      <p className="m-0 mt-auto text-xs text-muted-foreground">
         Chưa đủ dữ liệu phân loại tuổi: {stats.unknownAge.toLocaleString('vi-VN')}; chưa có giới tính:{' '}
         {stats.unknownGender.toLocaleString('vi-VN')}. Không tự suy đoán từ họ tên hoặc địa chỉ.
       </p>
@@ -425,7 +420,7 @@ const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({ logs, loa
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-xs font-semibold text-[var(--gis-accent-text,#1c4e3a)] cursor-pointer min-h-[40px]"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-border bg-card hover:bg-muted text-xs font-semibold text-accent-text cursor-pointer min-h-[40px]"
           >
             <RotateCcw aria-hidden="true" className="w-3 h-3" />
             <span>Thử lại</span>
@@ -435,15 +430,15 @@ const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({ logs, loa
     );
   } else if (loading && visibleLogs.length === 0) {
     body = (
-      <p role="status" className="m-0 text-sm text-[var(--gis-muted,#526170)]">
+      <p role="status" className="m-0 text-sm text-muted-foreground">
         Đang tải hoạt động gần đây…
       </p>
     );
   } else if (visibleLogs.length === 0) {
-    body = <p className="m-0 text-sm text-[var(--gis-muted,#526170)]">Chưa có hoạt động nào được ghi nhận gần đây.</p>;
+    body = <p className="m-0 text-sm text-muted-foreground">Chưa có hoạt động nào được ghi nhận gần đây.</p>;
   } else {
     body = (
-      <ul className="m-0 p-0 list-none divide-y divide-[var(--gis-border,#dce3e6)]">
+      <ul className="m-0 p-0 list-none divide-y divide-border">
         {visibleLogs.map(log => {
           const heading = formatLogHeading(log);
           const cleanedAction = stripEmbeddedUuids(log.actionLabel);
@@ -460,12 +455,10 @@ const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({ logs, loa
           return (
             <li key={log.id} className="py-2.5 px-1 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium text-[var(--gis-text,#172c35)] truncate">{primaryTitle}</div>
-                <div className="text-xs text-[var(--gis-muted,#526170)] truncate">{subtitle}</div>
+                <div className="text-sm font-medium text-foreground truncate">{primaryTitle}</div>
+                <div className="text-xs text-muted-foreground truncate">{subtitle}</div>
               </div>
-              {timeLabel && (
-                <span className="text-xs tabular-nums text-[var(--gis-muted,#526170)] shrink-0 whitespace-nowrap">{timeLabel}</span>
-              )}
+              {timeLabel && <span className="text-xs tabular-nums text-muted-foreground shrink-0 whitespace-nowrap">{timeLabel}</span>}
             </li>
           );
         })}
@@ -476,7 +469,7 @@ const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({ logs, loa
   return (
     <section aria-labelledby="recent-activity-title" className={`${CARD_BASE_CLASS} p-4 flex flex-col gap-3 min-w-0`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 id="recent-activity-title" className="gis-panel-title text-[var(--gis-text,#172c35)] truncate">
+        <h3 id="recent-activity-title" className="gis-panel-title text-foreground truncate">
           Hoạt động địa bàn gần đây
         </h3>
         <button type="button" onClick={onOpenLogs} className={LINK_ACTION_CLASS}>
@@ -549,7 +542,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const attention = (
     <section aria-labelledby="work-queue-title" className={`${CARD_BASE_CLASS} p-4 flex flex-col gap-3 min-w-0`}>
       <div className="flex items-center justify-between gap-2">
-        <h3 id="work-queue-title" className="gis-panel-title text-[var(--gis-text,#172c35)]">
+        <h3 id="work-queue-title" className="gis-panel-title text-foreground">
           Cần chú ý
         </h3>
         {warningCount > 0 && <StatusPill tone="warning">{warningCount.toLocaleString('vi-VN')} hộ</StatusPill>}
@@ -557,8 +550,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
       {warningCount === 0 ? (
         <div className="space-y-2.5">
-          <p className="m-0 text-sm text-[var(--gis-muted,#526170)] flex items-start gap-2">
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0 mt-0.5" />
+          <p className="m-0 text-sm text-muted-foreground flex items-start gap-2">
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-accent-text shrink-0 mt-0.5" />
             <span>Không có hộ mang trạng thái cảnh báo trong phạm vi đang xem.</span>
           </p>
           {expiringDocumentCount != null && docIssueCount > 0 && canOpenDocuments && (
@@ -570,22 +563,22 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
       ) : (
         <div className="space-y-3">
-          <ul className="m-0 p-0 list-none divide-y divide-[var(--gis-border,#dce3e6)]">
+          <ul className="m-0 p-0 list-none divide-y divide-border">
             {paginatedWarnings.map(household => (
               <li key={household.id}>
                 <button
                   type="button"
                   onClick={() => onSelectHousehold(household)}
-                  className="w-full py-2.5 px-1.5 text-left flex items-center gap-2.5 hover:bg-[var(--gis-surface-soft,#f1f5f3)] rounded-lg transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-1.5 text-left flex items-center gap-2.5 hover:bg-muted rounded-lg transition-colors cursor-pointer"
                 >
                   <AlertTriangle aria-hidden="true" className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
                   <span className="flex-1 min-w-0">
-                    <strong className="block text-sm font-semibold text-[var(--gis-text,#172c35)] truncate">
+                    <strong className="block text-sm font-semibold text-foreground truncate">
                       {[household.ownerName || household.businessName, household.code].filter(Boolean).join(' · ') || 'Hộ chưa có tên'}
                     </strong>
-                    <span className="block text-xs text-[var(--gis-muted,#526170)] truncate">{formatAttentionSubtitle(household)}</span>
+                    <span className="block text-xs text-muted-foreground truncate">{formatAttentionSubtitle(household)}</span>
                   </span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4 text-[var(--gis-muted,#526170)] shrink-0" />
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 text-muted-foreground shrink-0" />
                 </button>
               </li>
             ))}
@@ -606,12 +599,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       )}
 
       {(canOpenDocuments || canOpenAreaMap || canOpenHouseholds) && (
-        <div className="mt-auto pt-3 border-t border-[var(--gis-border,#dce3e6)] flex flex-wrap gap-2">
+        <div className="mt-auto pt-3 border-t border-border flex flex-wrap gap-2">
           {canOpenDocuments && (
             <button
               type="button"
               onClick={onOpenExpiringDocuments || (() => onNavigateTab('documents'))}
-              className="min-h-[40px] rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] px-3 py-1.5 text-xs font-semibold text-[var(--gis-accent-text,#1c4e3a)] transition-colors cursor-pointer"
+              className="min-h-[40px] rounded-lg border border-border bg-muted hover:bg-accent px-3 py-1.5 text-xs font-semibold text-accent-text transition-colors cursor-pointer"
             >
               Xem hồ sơ sắp hết hạn
             </button>
@@ -620,7 +613,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('area-map')}
-              className="min-h-[40px] rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] px-3 py-1.5 text-xs font-semibold text-[var(--gis-text,#172c35)] transition-colors cursor-pointer"
+              className="min-h-[40px] rounded-lg border border-border bg-card hover:bg-muted px-3 py-1.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
             >
               Sơ đồ khu vực
             </button>
@@ -629,7 +622,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('households')}
-              className="min-h-[40px] rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] px-3 py-1.5 text-xs font-semibold text-[var(--gis-text,#172c35)] transition-colors cursor-pointer"
+              className="min-h-[40px] rounded-lg border border-border bg-card hover:bg-muted px-3 py-1.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
             >
               Danh sách hộ
             </button>
@@ -642,7 +635,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   return (
     <div className="gis-overview space-y-4 max-w-7xl mx-auto">
       {(hamletNames.length > 0 || totalCount === 0) && (
-        <p id="overview-description" className="m-0 text-xs sm:text-sm text-[var(--gis-muted,#526170)]">
+        <p id="overview-description" className="m-0 text-xs sm:text-sm text-muted-foreground">
           {hamletNames.length > 0
             ? `Phạm vi đang xem: ${hamletNames.join(', ')}`
             : 'Chưa có hộ nào trong phạm vi được giao. Nhập danh sách hoặc thêm hộ để bắt đầu.'}
@@ -659,21 +652,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           className={KPI_BUTTON_CLASS}
         >
           <div className="w-full flex items-start justify-between gap-2">
-            <span id="stat-total-label" className="text-xs font-semibold text-[var(--gis-muted,#526170)]">
+            <span id="stat-total-label" className="text-xs font-semibold text-muted-foreground">
               Hộ dân & cơ sở
             </span>
-            <Building aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)] shrink-0 mt-0.5" />
+            <Building aria-hidden="true" className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span
-              id="stat-total-value"
-              className="text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight text-[var(--gis-text,#172c35)]"
-            >
+            <span id="stat-total-value" className="text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight text-foreground">
               {totalCount.toLocaleString('vi-VN')}
             </span>
-            <span className="text-xs text-[var(--gis-muted,#526170)]">hộ & cơ sở</span>
+            <span className="text-xs text-muted-foreground">hộ & cơ sở</span>
           </div>
-          <div className="w-full pt-2 border-t border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)]">
+          <div className="w-full pt-2 border-t border-border text-xs text-muted-foreground">
             {hamletNames.length > 0 ? `${hamletNames.length.toLocaleString('vi-VN')} ấp trong phạm vi` : 'Hồ sơ trong phạm vi quản lý'}
           </div>
         </button>
@@ -687,21 +677,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           title="Mở danh sách Quản lý nhân khẩu"
         >
           <div className="w-full flex items-start justify-between gap-2">
-            <span id="stat-population-label" className="text-xs font-semibold text-[var(--gis-muted,#526170)]">
+            <span id="stat-population-label" className="text-xs font-semibold text-muted-foreground">
               Nhân khẩu
             </span>
-            <UserCheck aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)] shrink-0 mt-0.5" />
+            <UserCheck aria-hidden="true" className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span
-              id="stat-population-value"
-              className="text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight text-[var(--gis-text,#172c35)]"
-            >
+            <span id="stat-population-value" className="text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight text-foreground">
               {demographicStats.totalResidents.toLocaleString('vi-VN')}
             </span>
-            <span className="text-xs text-[var(--gis-muted,#526170)]">người dân</span>
+            <span className="text-xs text-muted-foreground">người dân</span>
           </div>
-          <div className="w-full pt-2 border-t border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)] tabular-nums">
+          <div className="w-full pt-2 border-t border-border text-xs text-muted-foreground tabular-nums">
             {totalCount > 0
               ? `TB ~${(demographicStats.totalResidents / totalCount).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} người / hộ`
               : 'Theo hồ sơ cư trú'}
@@ -716,23 +703,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           className={KPI_BUTTON_CLASS}
         >
           <div className="w-full flex items-start justify-between gap-2">
-            <span id="stat-business-label" className="text-xs font-semibold text-[var(--gis-muted,#526170)]">
+            <span id="stat-business-label" className="text-xs font-semibold text-muted-foreground">
               CSKD có điều kiện
             </span>
-            <Store aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)] shrink-0 mt-0.5" />
+            <Store aria-hidden="true" className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
           </div>
           <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span
-              id="stat-business-value"
-              className="text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight text-[var(--gis-text,#172c35)]"
-            >
+            <span id="stat-business-value" className="text-2xl sm:text-[28px] font-semibold tabular-nums leading-tight text-foreground">
               {businessCount.toLocaleString('vi-VN')}
             </span>
-            <span className="text-xs text-[var(--gis-muted,#526170)]">cơ sở</span>
+            <span className="text-xs text-muted-foreground">cơ sở</span>
           </div>
-          <div className="w-full pt-2 border-t border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)]">
-            Cơ sở ngành nghề có điều kiện
-          </div>
+          <div className="w-full pt-2 border-t border-border text-xs text-muted-foreground">Cơ sở ngành nghề có điều kiện</div>
         </button>
 
         <WarningKpiCard
@@ -751,7 +733,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       {/* Mobile 3x2 Quick-Access Launcher (<768px) */}
       {permittedQuickTiles.length > 0 && (
         <section aria-labelledby="quick-access-title" className="md:hidden space-y-2">
-          <h3 id="quick-access-title" className="gis-panel-title text-[var(--gis-text,#172c35)]">
+          <h3 id="quick-access-title" className="gis-panel-title text-foreground">
             Truy cập nhanh
           </h3>
           <div className="grid grid-cols-3 gap-2">
@@ -762,12 +744,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                   key={tile.tab}
                   type="button"
                   onClick={() => onNavigateTab(tile.tab)}
-                  className={`${CARD_BASE_CLASS} min-h-[68px] p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors cursor-pointer`}
+                  className={`${CARD_BASE_CLASS} min-h-[68px] p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-muted transition-colors cursor-pointer`}
                 >
-                  <span className="w-8 h-8 rounded-md bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-accent-text,#1c4e3a)] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-md bg-accent text-accent-text flex items-center justify-center shrink-0">
                     <Icon aria-hidden="true" className="w-4 h-4" />
                   </span>
-                  <span className="text-xs font-semibold text-[var(--gis-text,#172c35)] leading-tight">{tile.label}</span>
+                  <span className="text-xs font-semibold text-foreground leading-tight">{tile.label}</span>
                 </button>
               );
             })}
@@ -793,10 +775,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <section aria-labelledby="overview-status-title" className={`${CARD_BASE_CLASS} p-4 flex flex-col gap-3 min-w-0`}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <h3 id="overview-status-title" className="gis-panel-title text-[var(--gis-text,#172c35)] truncate">
+              <h3 id="overview-status-title" className="gis-panel-title text-foreground truncate">
                 Hộ dân nổi bật / cần theo dõi
               </h3>
-              <span className="text-xs tabular-nums text-[var(--gis-muted,#526170)] shrink-0">({totalCount.toLocaleString('vi-VN')})</span>
+              <span className="text-xs tabular-nums text-muted-foreground shrink-0">({totalCount.toLocaleString('vi-VN')})</span>
             </div>
             {canOpenHouseholds && (
               <button type="button" onClick={() => onNavigateTab('households')} className={LINK_ACTION_CLASS}>
@@ -807,9 +789,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </div>
 
           {featuredHouseholds.length === 0 ? (
-            <p className="m-0 text-sm text-[var(--gis-muted,#526170)]">Chưa có hộ dân trong phạm vi đang xem.</p>
+            <p className="m-0 text-sm text-muted-foreground">Chưa có hộ dân trong phạm vi đang xem.</p>
           ) : (
-            <ul className="m-0 p-0 list-none divide-y divide-[var(--gis-border,#dce3e6)]">
+            <ul className="m-0 p-0 list-none divide-y divide-border">
               {featuredHouseholds.map(h => {
                 const pill = getHouseholdStatusPill(h.status);
                 const primaryName = h.ownerName || h.businessName || h.code || 'Hộ chưa định danh';
@@ -819,16 +801,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                       type="button"
                       onClick={() => onSelectHousehold(h)}
                       title={formatFeaturedTitleAttr(h)}
-                      className="w-full py-2.5 px-1.5 text-left flex items-center justify-between gap-3 hover:bg-[var(--gis-surface-soft,#f1f5f3)] rounded-lg transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-1.5 text-left flex items-center justify-between gap-3 hover:bg-muted rounded-lg transition-colors cursor-pointer"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-[var(--gis-text,#172c35)] truncate">
+                        <span className="block text-sm font-semibold text-foreground truncate">
                           {primaryName}
                           {h.code && primaryName !== h.code && (
-                            <span className="ml-1.5 text-xs font-normal tabular-nums text-[var(--gis-muted,#526170)]">({h.code})</span>
+                            <span className="ml-1.5 text-xs font-normal tabular-nums text-muted-foreground">({h.code})</span>
                           )}
                         </span>
-                        <span className="block text-xs text-[var(--gis-muted,#526170)] truncate">{formatHouseholdAddress(h)}</span>
+                        <span className="block text-xs text-muted-foreground truncate">{formatHouseholdAddress(h)}</span>
                       </span>
                       <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
                     </button>

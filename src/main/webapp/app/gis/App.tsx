@@ -1071,7 +1071,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
   return (
     <div
       id="__page-root"
-      className={`flex h-screen h-[100dvh] w-full bg-[var(--gis-background,#f8f9fa)] text-[var(--gis-text,#172c35)] font-sans overflow-hidden ${isMapFullscreen ? 'p-0' : ''}`}
+      className={`flex h-screen h-[100dvh] w-full bg-background text-foreground font-sans overflow-hidden ${isMapFullscreen ? 'p-0' : ''}`}
     >
       {idleSession.secondsLeft !== null && (
         <div
@@ -1182,7 +1182,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
           {!isMapFullscreen && ((needsFullData && isLoading) || dataErrors.length > 0) && (
             <div className="mb-3 space-y-2">
               {needsFullData && isLoading && (
-                <p role="status" className="text-sm text-[var(--gis-muted,#526170)]">
+                <p role="status" className="text-sm text-muted-foreground">
                   Đang tải dữ liệu địa bàn…
                 </p>
               )}
@@ -1233,7 +1233,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
                         <button
                           type="button"
                           onClick={() => setActiveTab('households')}
-                          className="px-2.5 py-1 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold rounded-lg border border-[var(--gis-primary,#1c4e3a)] transition-colors text-[12px] cursor-pointer"
+                          className="px-2.5 py-1 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg border border-primary transition-colors text-[12px] cursor-pointer"
                         >
                           Xem danh sách hộ ({displayedHouseholds.length})
                         </button>
@@ -1424,7 +1424,7 @@ function AuthenticatedDashboard({ currentUser }: { currentUser: AppUser }) {
               {activeTab === 'documents' && (
                 <div className="space-y-3">
                   {documentsLoading && !documentsLoaded && (
-                    <p role="status" className="m-0 text-sm text-[var(--gis-muted,#526170)]">
+                    <p role="status" className="m-0 text-sm text-muted-foreground">
                       Đang tải hồ sơ giấy tờ…
                     </p>
                   )}

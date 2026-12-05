@@ -66,9 +66,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   };
 
   const readonlyInputClass =
-    'w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-[var(--gis-muted,#526170)] cursor-not-allowed text-sm [@media(pointer:coarse)]:text-base';
+    'w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] px-3 py-2 bg-muted border border-border rounded-lg text-muted-foreground cursor-not-allowed text-sm [@media(pointer:coarse)]:text-base';
   const editableInputClass =
-    'w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] px-3 py-2 bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-control-border,#84939c)] rounded-lg focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] text-[var(--gis-text,#172c35)] text-sm [@media(pointer:coarse)]:text-base transition-colors';
+    'w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] px-3 py-2 bg-card border border-input rounded-lg focus:outline-none focus:border-primary text-foreground text-sm [@media(pointer:coarse)]:text-base transition-colors';
 
   return (
     <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto">
@@ -94,13 +94,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* Account Card */}
-        <div
-          id="account-card"
-          className="bg-[var(--gis-surface,#ffffff)] p-4 sm:p-6 rounded-xl border border-[var(--gis-border,#dce3e6)] space-y-4"
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--gis-border,#dce3e6)]">
-            <h3 id="account-title" className="gis-panel-title text-[var(--gis-text,#172c35)] flex items-center gap-2">
-              <User aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)]" />
+        <div id="account-card" className="bg-card p-4 sm:p-6 rounded-xl border border-border space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <h3 id="account-title" className="gis-panel-title text-foreground flex items-center gap-2">
+              <User aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
               <span>Thông tin tài khoản</span>
             </h3>
           </div>
@@ -113,7 +110,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           >
             <FormCheckSummary id="settings-form-errors" problems={settingsCheck.problems} summaryRef={settingsCheck.summaryRef} />
             <div>
-              <label htmlFor="settings-username" className="block text-[var(--gis-text,#172c35)] font-semibold mb-1 text-sm">
+              <label htmlFor="settings-username" className="block text-foreground font-semibold mb-1 text-sm">
                 Tài khoản đăng nhập (Hệ thống điều hành):
               </label>
               <input
@@ -127,7 +124,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="settings-rank" className="block text-[var(--gis-text,#172c35)] font-semibold mb-1 text-sm">
+                <label htmlFor="settings-rank" className="block text-foreground font-semibold mb-1 text-sm">
                   Cấp bậc / Chức vụ:
                 </label>
                 <input
@@ -139,7 +136,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="settings-badge" className="block text-[var(--gis-text,#172c35)] font-semibold mb-1 text-sm">
+                <label htmlFor="settings-badge" className="block text-foreground font-semibold mb-1 text-sm">
                   Số hiệu CAND:
                 </label>
                 <input
@@ -153,7 +150,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
 
             <div>
-              <label htmlFor="settings-name" className="block text-[var(--gis-text,#172c35)] font-semibold mb-1 text-sm">
+              <label htmlFor="settings-name" className="block text-foreground font-semibold mb-1 text-sm">
                 Họ và tên cán bộ CSKV:
               </label>
               <input
@@ -167,7 +164,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
             {trimmedUnit && (
               <div>
-                <label htmlFor="settings-unit" className="block text-[var(--gis-text,#172c35)] font-semibold mb-1 text-sm">
+                <label htmlFor="settings-unit" className="block text-foreground font-semibold mb-1 text-sm">
                   Đơn vị công tác:
                 </label>
                 <input id="settings-unit" type="text" disabled value={trimmedUnit} className={`${readonlyInputClass} font-medium`} />
@@ -177,8 +174,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             {/* Shown only when the user carries real territory or non-rank scope info. */}
             {territoryDisplay && (
               <div>
-                <p className="block text-[var(--gis-text,#172c35)] font-semibold mb-1 text-sm">Phân quyền địa bàn được cấp:</p>
-                <div className="p-3 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-[var(--gis-text,#172c35)] font-semibold leading-relaxed text-sm">
+                <p className="block text-foreground font-semibold mb-1 text-sm">Phân quyền địa bàn được cấp:</p>
+                <div className="p-3 bg-muted border border-border rounded-lg text-foreground font-semibold leading-relaxed text-sm">
                   {territoryDisplay}
                 </div>
               </div>
@@ -198,26 +195,23 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         </div>
 
         {/* Appearance Card */}
-        <div
-          id="appearance-card"
-          className="bg-[var(--gis-surface,#ffffff)] p-4 sm:p-6 rounded-xl border border-[var(--gis-border,#dce3e6)] space-y-4"
-        >
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--gis-border,#dce3e6)]">
-            <h3 id="appearance-title" className="gis-panel-title text-[var(--gis-text,#172c35)] flex items-center gap-2">
-              <Monitor aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)]" />
+        <div id="appearance-card" className="bg-card p-4 sm:p-6 rounded-xl border border-border space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <h3 id="appearance-title" className="gis-panel-title text-foreground flex items-center gap-2">
+              <Monitor aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
               <span>Tùy chọn giao diện</span>
             </h3>
           </div>
 
           <div className="space-y-4 text-sm">
             {/* Dark Mode / Light Mode Theme Selector */}
-            <div className="p-3.5 sm:p-4 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] space-y-3">
+            <div className="p-3.5 sm:p-4 rounded-lg bg-muted border border-border space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-semibold text-[var(--gis-text,#172c35)] flex items-center gap-2">
-                  <Monitor aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)]" />
+                <div className="font-semibold text-foreground flex items-center gap-2">
+                  <Monitor aria-hidden="true" className="w-4 h-4 text-accent-text" />
                   <span>Chế độ giao diện (Sáng / Tối):</span>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-on-selected,#153c2c)] border border-[var(--gis-border,#dce3e6)]">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-accent text-accent-foreground border border-border">
                   {theme === 'dark' ? 'Đang bật: Chế độ Tối' : 'Đang bật: Chế độ Sáng'}
                 </span>
               </div>
@@ -231,21 +225,19 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                   onClick={() => onSetTheme && onSetTheme('light')}
                   className={`min-h-[44px] p-3 rounded-lg border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
                     theme === 'light'
-                      ? 'bg-[var(--gis-selected,#e8f1ec)] border-[var(--gis-primary,#1c4e3a)] text-[var(--gis-text,#172c35)]'
-                      : 'bg-[var(--gis-surface,#ffffff)] border-[var(--gis-border,#dce3e6)] hover:border-[var(--gis-control-border,#84939c)] text-[var(--gis-text,#172c35)]'
+                      ? 'bg-accent border-primary text-foreground'
+                      : 'bg-card border-border hover:border-input text-foreground'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <Sun aria-hidden="true" className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
                     {theme === 'light' && (
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]">
-                        Đang chọn
-                      </span>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-primary text-primary-foreground">Đang chọn</span>
                     )}
                   </div>
                   <div>
-                    <div className="font-semibold text-[var(--gis-text,#172c35)] text-sm">Chế độ Sáng (Light)</div>
-                    <div className="text-xs text-[var(--gis-muted,#526170)] mt-1 leading-snug">
+                    <div className="font-semibold text-foreground text-sm">Chế độ Sáng (Light)</div>
+                    <div className="text-xs text-muted-foreground mt-1 leading-snug">
                       Độ tương phản cao, tối ưu hiển thị ngoài trời nắng khi CSKV đi tuần tra, kiểm tra thực địa.
                     </div>
                   </div>
@@ -259,21 +251,19 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                   onClick={() => onSetTheme && onSetTheme('dark')}
                   className={`min-h-[44px] p-3 rounded-lg border text-left transition-colors cursor-pointer flex flex-col justify-between gap-2 ${
                     theme === 'dark'
-                      ? 'bg-[var(--gis-selected,#17362b)] border-[var(--gis-accent-text,#a7dfbd)] text-[var(--gis-text,#edf3f7)]'
-                      : 'bg-[var(--gis-surface,#ffffff)] border-[var(--gis-border,#dce3e6)] hover:border-[var(--gis-control-border,#84939c)] text-[var(--gis-text,#172c35)]'
+                      ? 'bg-accent border-accent-text text-foreground'
+                      : 'bg-card border-border hover:border-input text-foreground'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Moon aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+                    <Moon aria-hidden="true" className="w-4 h-4 text-accent-text shrink-0" />
                     {theme === 'dark' && (
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]">
-                        Đang chọn
-                      </span>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-primary text-primary-foreground">Đang chọn</span>
                     )}
                   </div>
                   <div>
-                    <div className="font-semibold text-[var(--gis-text,#172c35)] text-sm">Chế độ Tối (Dark)</div>
-                    <div className="text-xs text-[var(--gis-muted,#526170)] mt-1 leading-snug">
+                    <div className="font-semibold text-foreground text-sm">Chế độ Tối (Dark)</div>
+                    <div className="text-xs text-muted-foreground mt-1 leading-snug">
                       Dịu mắt, bảo vệ thị lực trong môi trường thiếu sáng hoặc khi trực ca đêm tại địa bàn.
                     </div>
                   </div>
@@ -282,10 +272,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
 
             {/* Server & Security Status */}
-            <div className="p-3.5 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)]">
+            <div className="p-3.5 rounded-lg bg-muted border border-border text-foreground">
               <div className="font-semibold flex items-center justify-between gap-2 text-sm">
                 <div className="flex items-center gap-2">
-                  <Database aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)]" />
+                  <Database aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
                   <span>Kết nối máy chủ</span>
                 </div>
                 <span

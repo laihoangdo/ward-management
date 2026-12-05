@@ -505,10 +505,10 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
     }
   };
 
-  const cardClass = 'bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] rounded-xl p-4 sm:p-6 space-y-6';
-  const softCardClass = 'bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-xl';
+  const cardClass = 'bg-card border border-border rounded-xl p-4 sm:p-6 space-y-6';
+  const softCardClass = 'bg-muted border border-border rounded-xl';
   const inputClass =
-    'w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-control-border,#84939c)] rounded-lg px-3 py-2 text-sm [@media(pointer:coarse)]:text-base text-[var(--gis-text,#172c35)] placeholder:text-[var(--gis-muted,#526170)] focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] transition-colors';
+    'w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-card border border-input rounded-lg px-3 py-2 text-sm [@media(pointer:coarse)]:text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors';
 
   return (
     <div id="superadmin-hub-tab" className="space-y-5">
@@ -545,7 +545,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           </button>
         </div>
       )}
-      <div className="bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] rounded-xl px-2.5 py-2 relative overflow-hidden">
+      <div className="bg-card border border-border rounded-xl px-2.5 py-2 relative overflow-hidden">
         {/* Sub navigation: one row of tabs that scrolls sideways on narrow screens instead of wrapping. */}
         <nav aria-label="Mục quản trị" className="gis-admin-subnav">
           <div className="flex flex-nowrap gap-1 overflow-x-auto pb-0.5">
@@ -575,8 +575,8 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   onClick={() => setActiveSubTab(tab.id)}
                   className={`shrink-0 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] px-3 rounded-lg text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition-colors border cursor-pointer ${
                     active
-                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)] border-[var(--gis-primary,#1c4e3a)]'
-                      : 'bg-transparent text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] border-transparent'
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-transparent text-muted-foreground hover:text-foreground hover:bg-muted border-transparent'
                   }`}
                 >
                   <Icon aria-hidden="true" className="w-4 h-4 shrink-0" />
@@ -595,15 +595,15 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
         <div className={cardClass}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+              <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <Settings2 aria-hidden="true" className="w-5 h-5 text-amber-600 dark:text-amber-300" />
                 Cấu hình hiển thị menu theo vai trò
               </h2>
-              <p className="text-xs text-[var(--gis-muted,#526170)] mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Chọn vai trò được phép nhìn thấy menu. Quyền thao tác và địa bàn được kiểm tra riêng tại máy chủ.
               </p>
             </div>
-            <span className="text-xs px-3 py-1 rounded-lg bg-[var(--gis-selected,#e8f1ec)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-on-selected,#153c2c)] font-semibold">
+            <span className="text-xs px-3 py-1 rounded-lg bg-accent border border-border text-accent-foreground font-semibold">
               Đồng bộ dữ liệu máy chủ
             </span>
           </div>
@@ -611,7 +611,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           <div className="overflow-x-auto">
             <table className="gis-stack-table w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--gis-border,#dce3e6)] text-xs font-semibold text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)]">
+                <tr className="border-b border-border text-xs font-semibold text-muted-foreground bg-muted">
                   <th className="py-3 px-4">Menu & tính năng</th>
                   <th className="py-3 px-4 text-center">Super Admin</th>
                   <th className="py-3 px-4 text-center">Admin (Trưởng CAX)</th>
@@ -619,21 +619,21 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   <th className="py-3 px-4 text-center">Công an viên</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--gis-border,#dce3e6)] text-xs">
+              <tbody className="divide-y divide-border text-xs">
                 {menus.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-6 px-4 text-center text-sm text-[var(--gis-muted,#526170)]">
+                    <td colSpan={5} className="py-6 px-4 text-center text-sm text-muted-foreground">
                       Máy chủ chưa lưu cấu hình menu nào, nên mọi vai trò đang dùng cấu hình mặc định của ứng dụng.
                     </td>
                   </tr>
                 )}
                 {menus.map(item => (
-                  <tr key={item.id} className="hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors">
+                  <tr key={item.id} className="hover:bg-muted transition-colors">
                     <td data-label="Menu & tính năng" className="py-3.5 px-4">
-                      <div className="font-semibold text-[var(--gis-text,#172c35)]" title={`Mã tab: ${item.id}`}>
+                      <div className="font-semibold text-foreground" title={`Mã tab: ${item.id}`}>
                         {item.label}
                       </div>
-                      <div className="text-xs text-[var(--gis-muted,#526170)] mt-0.5">{item.description}</div>
+                      <div className="text-xs text-muted-foreground mt-0.5">{item.description}</div>
                     </td>
 
                     {/* Role: superadmin */}
@@ -642,7 +642,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('superadmin')}
                         onChange={() => toggleMenuRole(item.id, 'superadmin')}
-                        className="w-6 h-6 rounded border-[var(--gis-control-border,#84939c)] cursor-pointer"
+                        className="w-6 h-6 rounded border-input cursor-pointer"
                       />
                     </td>
 
@@ -652,7 +652,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('admin')}
                         onChange={() => toggleMenuRole(item.id, 'admin')}
-                        className="w-6 h-6 rounded border-[var(--gis-control-border,#84939c)] cursor-pointer"
+                        className="w-6 h-6 rounded border-input cursor-pointer"
                       />
                     </td>
 
@@ -662,7 +662,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('sub-admin')}
                         onChange={() => toggleMenuRole(item.id, 'sub-admin')}
-                        className="w-6 h-6 rounded border-[var(--gis-control-border,#84939c)] cursor-pointer"
+                        className="w-6 h-6 rounded border-input cursor-pointer"
                       />
                     </td>
 
@@ -672,7 +672,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         type="checkbox"
                         checked={item.visibleRoles.includes('officer')}
                         onChange={() => toggleMenuRole(item.id, 'officer')}
-                        className="w-6 h-6 rounded border-[var(--gis-control-border,#84939c)] cursor-pointer"
+                        className="w-6 h-6 rounded border-input cursor-pointer"
                       />
                     </td>
                   </tr>
@@ -688,11 +688,11 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
         <div className={cardClass}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+              <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                 <MapPin aria-hidden="true" className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                 Quản lý đơn vị hành chính & mạng lưới đường hẻm TP. Hồ Chí Minh
               </h2>
-              <p className="text-xs text-[var(--gis-muted,#526170)] mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Import, cập nhật danh mục phường, xã, ấp/khu phố và các tuyến đường, hẻm dân cư mới nhất ở TP.HCM.
               </p>
             </div>
@@ -702,7 +702,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 onClick={() => setShowImportModal(true)}
                 className="gis-btn-secondary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] py-2 px-3 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors"
               >
-                <Upload aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-accent-text,#1c4e3a)]" />
+                <Upload aria-hidden="true" className="w-3.5 h-3.5 text-accent-text" />
                 Import dữ liệu JSON
               </button>
               <button
@@ -719,7 +719,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           {/* Search and Filters */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search aria-hidden="true" className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={hcmSearch}
@@ -732,7 +732,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             <select
               value={selectedDistrict}
               onChange={e => setSelectedDistrict(e.target.value)}
-              className="min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-control-border,#84939c)] rounded-lg px-3 py-2 text-sm [@media(pointer:coarse)]:text-base text-[var(--gis-text,#172c35)] focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)]"
+              className="min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-card border border-input rounded-lg px-3 py-2 text-sm [@media(pointer:coarse)]:text-base text-foreground focus:outline-none focus:border-primary"
             >
               <option value="all">Tất cả Khu vực / Đơn vị TP.HCM</option>
               <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
@@ -755,17 +755,17 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
-                        <span className="px-2 py-0.5 rounded bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-on-selected,#153c2c)] border border-[var(--gis-border,#dce3e6)] text-xs font-semibold">
+                        <span className="px-2 py-0.5 rounded bg-accent text-accent-foreground border border-border text-xs font-semibold">
                           {unit.district}
                         </span>
-                        <h3 className="text-sm font-bold text-[var(--gis-text,#172c35)] mt-1">
+                        <h3 className="text-sm font-bold text-foreground mt-1">
                           {unit.hamlet} — {unit.ward}
                         </h3>
                       </div>
                       <button
                         type="button"
                         onClick={() => deleteHcmAdminUnitOnServer(unit.id)}
-                        className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-rose-700 dark:hover:text-rose-300 hover:bg-[var(--gis-surface,#ffffff)] transition-colors flex items-center justify-center"
+                        className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 hover:bg-card transition-colors flex items-center justify-center"
                         title="Xóa đơn vị"
                         aria-label={`Xóa đơn vị ${unit.hamlet}`}
                       >
@@ -773,14 +773,13 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                       </button>
                     </div>
 
-                    <div className="text-xs text-[var(--gis-muted,#526170)] space-y-1 mb-3">
+                    <div className="text-xs text-muted-foreground space-y-1 mb-3">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span>
-                          Cán bộ phụ trách:{' '}
-                          <strong className="text-[var(--gis-text,#172c35)]">{unit.officerInChargeName || 'Chưa phân công'}</strong>
+                          Cán bộ phụ trách: <strong className="text-foreground">{unit.officerInChargeName || 'Chưa phân công'}</strong>
                         </span>
                         <span className="tabular-nums">
-                          Quy mô: <strong className="text-[var(--gis-text,#172c35)]">{unit.totalHouseholds}</strong> hộ
+                          Quy mô: <strong className="text-foreground">{unit.totalHouseholds}</strong> hộ
                         </span>
                       </div>
                     </div>
@@ -791,10 +790,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {unit.streetsAndAlleys.map((st, i) => (
-                          <span
-                            key={i}
-                            className="px-2 py-0.5 rounded-md bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-text,#172c35)]"
-                          >
+                          <span key={i} className="px-2 py-0.5 rounded-md bg-card border border-border text-xs text-foreground">
                             {st}
                           </span>
                         ))}
@@ -802,7 +798,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-2 border-t border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)] flex justify-between tabular-nums">
+                  <div className="mt-4 pt-2 border-t border-border text-xs text-muted-foreground flex justify-between tabular-nums">
                     <span>Mã dữ liệu: {unit.id}</span>
                     <span>Cập nhật: {unit.updatedAt}</span>
                   </div>
@@ -817,11 +813,11 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
         <div className={cardClass}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
-                <Users aria-hidden="true" className="w-5 h-5 text-[var(--gis-accent-text,#1c4e3a)]" />
+              <h2 className="text-base font-bold text-foreground flex items-center gap-2">
+                <Users aria-hidden="true" className="w-5 h-5 text-accent-text" />
                 Quản lý tất cả tài khoản cán bộ & chiến sĩ CAND
               </h2>
-              <p className="text-xs text-[var(--gis-muted,#526170)] mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Phân quyền chức vụ rõ ràng (Super Admin, Admin Trưởng CAX, Sub-admin CA Ấp, Công an viên).
               </p>
             </div>
@@ -851,7 +847,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
           {/* User Filter */}
           <div className="relative">
-            <Search aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search aria-hidden="true" className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={userSearch}
@@ -865,7 +861,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           <div className="overflow-x-auto">
             <table className="gis-stack-table w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--gis-border,#dce3e6)] text-xs font-semibold text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)]">
+                <tr className="border-b border-border text-xs font-semibold text-muted-foreground bg-muted">
                   <th className="py-3 px-4">Cán bộ & số hiệu</th>
                   <th className="py-3 px-4">Vai trò RBAC</th>
                   <th className="py-3 px-4">Chức vụ & đơn vị</th>
@@ -874,22 +870,22 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   <th className="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--gis-border,#dce3e6)] text-xs">
+              <tbody className="divide-y divide-border text-xs">
                 {effectiveUsersList
                   .filter(u => {
                     return matchesWords(userSearch, [u.fullName, u.username, u.badgeNumber, u.position]);
                   })
                   .map(u => (
-                    <tr key={u.id} className="hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors">
+                    <tr key={u.id} className="hover:bg-muted transition-colors">
                       <td data-label="Cán bộ & số hiệu" className="py-3 px-4">
-                        <div className="font-semibold text-[var(--gis-text,#172c35)] flex items-center gap-1.5">
+                        <div className="font-semibold text-foreground flex items-center gap-1.5">
                           {u.rank} {u.fullName}
                           {u.isOnline && <span className="w-2 h-2 rounded-full bg-emerald-500" title="Đang trực tuyến" />}
                         </div>
-                        <div className="text-xs text-[var(--gis-muted,#526170)] tabular-nums">
+                        <div className="text-xs text-muted-foreground tabular-nums">
                           Số hiệu: <strong className="text-amber-800 dark:text-amber-300">{u.badgeNumber}</strong> | User: {u.username}
                         </div>
-                        {u.email && <div className="text-xs text-[var(--gis-muted,#526170)]">{u.email}</div>}
+                        {u.email && <div className="text-xs text-muted-foreground">{u.email}</div>}
                       </td>
 
                       <td data-label="Vai trò RBAC" className="py-3 px-4">
@@ -909,13 +905,13 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                       </td>
 
                       <td data-label="Chức vụ & đơn vị" className="py-3 px-4">
-                        <div className="text-[var(--gis-text,#172c35)] font-medium">{u.position}</div>
-                        <div className="text-xs text-[var(--gis-muted,#526170)]">{u.unit}</div>
+                        <div className="text-foreground font-medium">{u.position}</div>
+                        <div className="text-xs text-muted-foreground">{u.unit}</div>
                       </td>
 
                       <td data-label="Địa bàn phụ trách" className="py-3 px-4">
-                        <div className="text-[var(--gis-text,#172c35)]">{u.assignedWard}</div>
-                        <div className="text-xs text-[var(--gis-muted,#526170)]">{u.assignedHamlets?.join(', ') || 'Chưa phân công'}</div>
+                        <div className="text-foreground">{u.assignedWard}</div>
+                        <div className="text-xs text-muted-foreground">{u.assignedHamlets?.join(', ') || 'Chưa phân công'}</div>
                       </td>
 
                       <td data-label="Trạng thái" className="py-3 px-4 text-center">
@@ -941,7 +937,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                                 setNewUserForm({ ...u, temporaryPassword: '' });
                                 setIsAddUserOpen(true);
                               }}
-                              className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-accent-text,#1c4e3a)] hover:bg-[var(--gis-selected,#e8f1ec)] transition-colors inline-flex items-center justify-center"
+                              className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-accent-text hover:bg-accent transition-colors inline-flex items-center justify-center"
                             >
                               <Edit2 aria-hidden="true" className="w-3.5 h-3.5" />
                             </button>
@@ -950,7 +946,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleUserStatus(u)}
-                              className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-amber-700 dark:hover:text-amber-300 hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors inline-flex items-center justify-center"
+                              className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-muted-foreground hover:text-amber-700 dark:hover:text-amber-300 hover:bg-muted transition-colors inline-flex items-center justify-center"
                               title={u.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
                               aria-label={u.status === 'active' ? `Khóa tài khoản ${u.username}` : `Mở khóa tài khoản ${u.username}`}
                             >
@@ -968,7 +964,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                                 if (window.confirm('Delete this Keycloak account?'))
                                   void deleteUserOnServer(u.id).catch(() => onShowToast('Cannot delete account'));
                               }}
-                              className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-rose-700 dark:hover:text-rose-300 hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors inline-flex items-center justify-center"
+                              className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 hover:bg-muted transition-colors inline-flex items-center justify-center"
                               title="Xóa tài khoản"
                               aria-label={`Xóa tài khoản ${u.username}`}
                             >
@@ -991,7 +987,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
       {/* SUB-TAB 4: ALLOWED EMAILS WHITELIST */}
       {activeSubTab === 'whitelist' && (
         <div className="space-y-5">
-          <label className="gis-check-row w-full min-h-[44px] flex items-center gap-3 p-4 rounded-xl bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-sm text-[var(--gis-text,#172c35)] cursor-pointer">
+          <label className="gis-check-row w-full min-h-[44px] flex items-center gap-3 p-4 rounded-xl bg-card border border-border text-sm text-foreground cursor-pointer">
             <input
               type="checkbox"
               checked={whitelistEnabled}
@@ -1012,11 +1008,11 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           <div className={cardClass}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+                <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                   <Mail aria-hidden="true" className="w-5 h-5 text-amber-600 dark:text-amber-300" />
                   Danh sách email được cấp phép truy cập (Whitelist)
                 </h2>
-                <p className="text-xs text-[var(--gis-muted,#526170)] mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Khi bật chính sách email, API chỉ chấp nhận tài khoản có email đang hoạt động trong danh sách này.
                 </p>
               </div>
@@ -1037,8 +1033,8 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="truncate">
-                        <span className="text-sm font-bold text-[var(--gis-accent-text,#1c4e3a)] truncate block">{item.email}</span>
-                        <span className="text-xs font-semibold text-[var(--gis-text,#172c35)] block">
+                        <span className="text-sm font-bold text-accent-text truncate block">{item.email}</span>
+                        <span className="text-xs font-semibold text-foreground block">
                           {item.fullName} ({item.position})
                         </span>
                       </div>
@@ -1050,7 +1046,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleDeleteAllowedEmail(item.id, item.email)}
-                          className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-rose-700 dark:hover:text-rose-300 hover:bg-[var(--gis-surface,#ffffff)] transition-colors inline-flex items-center justify-center"
+                          className="p-2 min-h-[36px] min-w-[36px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-muted-foreground hover:text-rose-700 dark:hover:text-rose-300 hover:bg-card transition-colors inline-flex items-center justify-center"
                           title="Xóa khỏi Whitelist"
                           aria-label={`Xóa email ${item.email}`}
                         >
@@ -1059,16 +1055,15 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                       </div>
                     </div>
 
-                    <div className="text-xs text-[var(--gis-muted,#526170)] space-y-1">
+                    <div className="text-xs text-muted-foreground space-y-1">
                       <div>
-                        Địa bàn: <strong className="text-[var(--gis-text,#172c35)]">{item.assignedWard}</strong> (
-                        {item.assignedHamlets?.join(', ')})
+                        Địa bàn: <strong className="text-foreground">{item.assignedWard}</strong> ({item.assignedHamlets?.join(', ')})
                       </div>
                       {item.note && <div className="italic">{item.note}</div>}
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)] flex justify-between gap-2 tabular-nums">
+                  <div className="mt-3 pt-2 border-t border-border text-xs text-muted-foreground flex justify-between gap-2 tabular-nums">
                     <span>Thêm bởi: {item.addedBy}</span>
                     <span>{item.addedAt}</span>
                   </div>
@@ -1084,7 +1079,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
         <div className="space-y-6">
           <section className={`${cardClass} space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-[var(--gis-text,#172c35)]">Nhật ký phân quyền từ máy chủ</h2>
+              <h2 className="text-base font-bold text-foreground">Nhật ký phân quyền từ máy chủ</h2>
               <button
                 type="button"
                 onClick={() => void refreshServerAudit()}
@@ -1096,14 +1091,14 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             <div className="max-h-72 overflow-auto">
               <table className="gis-stack-table w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-muted,#526170)]">
+                  <tr className="border-b border-border bg-muted text-muted-foreground">
                     <th className="py-2 px-3">Thời gian</th>
                     <th className="py-2 px-3">Chủ thể Keycloak</th>
                     <th className="py-2 px-3">Thao tác</th>
                     <th className="py-2 px-3">Đối tượng</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--gis-border,#dce3e6)]">
+                <tbody className="divide-y divide-border">
                   {serverAudit.map(row => (
                     <tr key={row.id}>
                       <td data-label="Thời gian" className="py-2 px-3 tabular-nums">
@@ -1132,18 +1127,18 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           <div className={cardClass}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+                <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                   <ShieldAlert aria-hidden="true" className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                   Giám sát an ninh & cảnh báo cơ sở dữ liệu
                 </h2>
-                <p className="text-xs text-[var(--gis-muted,#526170)] mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Tự động phát hiện các thao tác lạ với database, cập nhật trường trái phép và gửi thông báo khẩn cấp tới email Quản trị.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[var(--gis-muted,#526170)]">Email nhận cảnh báo:</span>
-                <span className="px-2.5 py-1 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <span className="text-xs text-muted-foreground">Email nhận cảnh báo:</span>
+                <span className="px-2.5 py-1 rounded-lg bg-muted border border-border text-xs font-semibold text-amber-800 dark:text-amber-300">
                   {targetAdminEmail}
                 </span>
               </div>
@@ -1155,12 +1150,12 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   key={alert.id}
                   className={`p-4 rounded-xl border flex flex-col justify-between gap-3 transition-colors ${
                     alert.resolved
-                      ? 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+                      ? 'bg-muted border-border'
                       : alert.severity === 'critical'
                         ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/70'
                         : alert.severity === 'high'
                           ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70'
-                          : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+                          : 'bg-muted border-border'
                   }`}
                 >
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
@@ -1177,7 +1172,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         >
                           {alert.severity}
                         </span>
-                        <h4 className="text-sm font-bold text-[var(--gis-text,#172c35)]">{alert.title}</h4>
+                        <h4 className="text-sm font-bold text-foreground">{alert.title}</h4>
 
                         {/* Resolved Status Badge */}
                         {alert.resolved ? (
@@ -1193,17 +1188,17 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         )}
                       </div>
 
-                      <p className="text-xs text-[var(--gis-text,#172c35)] leading-relaxed max-w-3xl">{alert.details}</p>
+                      <p className="text-xs text-foreground leading-relaxed max-w-3xl">{alert.details}</p>
 
-                      <div className="text-xs text-[var(--gis-muted,#526170)] flex flex-wrap gap-3 pt-1">
+                      <div className="text-xs text-muted-foreground flex flex-wrap gap-3 pt-1">
                         <span className="tabular-nums">
-                          Thời gian: <strong className="text-[var(--gis-text,#172c35)]">{alert.timestamp}</strong>
+                          Thời gian: <strong className="text-foreground">{alert.timestamp}</strong>
                         </span>
                         <span className="tabular-nums">
                           IP nguồn: <strong className="text-rose-700 dark:text-rose-300 font-semibold">{alert.sourceIp}</strong>
                         </span>
                         <span>
-                          Đối tượng: <strong className="text-[var(--gis-text,#172c35)]">{alert.attemptedEmailOrUser || 'Không rõ'}</strong>
+                          Đối tượng: <strong className="text-foreground">{alert.attemptedEmailOrUser || 'Không rõ'}</strong>
                         </span>
                         <span className="text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
                           <CheckCircle2 aria-hidden="true" className="w-3 h-3" />{' '}
@@ -1213,10 +1208,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                     </div>
 
                     <div className="shrink-0 flex items-center gap-2">
-                      <span
-                        data-id
-                        className="text-xs px-2.5 py-1 rounded bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-muted,#526170)] tabular-nums"
-                      >
+                      <span data-id className="text-xs px-2.5 py-1 rounded bg-card border border-border text-muted-foreground tabular-nums">
                         {alert.id}
                       </span>
                     </div>
@@ -1235,7 +1227,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                           {alert.resolvedNotes && <div className="text-xs italic mt-0.5">Ghi chú: "{alert.resolvedNotes}"</div>}
                         </div>
                       </div>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--gis-surface,#ffffff)] border border-emerald-200 dark:border-emerald-700/60 shrink-0">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-card border border-emerald-200 dark:border-emerald-700/60 shrink-0">
                         Audit Log: Đã lưu
                       </span>
                     </div>
@@ -1243,7 +1235,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
                   {/* Unresolved Alert Actions */}
                   {!alert.resolved && (
-                    <div className="pt-3 border-t border-[var(--gis-border,#dce3e6)] flex flex-wrap items-center justify-between gap-2 mt-1">
+                    <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2 mt-1">
                       <div className="flex items-center gap-2">
                         {alert.sourceIp && (
                           <button
@@ -1277,19 +1269,19 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
           {/* SECTION 2: IP BLACKLIST MANAGEMENT (TƯỜNG LỬA CHẶN TRUY CẬP) */}
           <div className={cardClass}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--gis-border,#dce3e6)] pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
               <div>
-                <h2 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+                <h2 className="text-base font-bold text-foreground flex items-center gap-2">
                   <Ban aria-hidden="true" className="w-5 h-5 text-rose-600 dark:text-rose-400" />
                   Quản lý danh sách IP chặn truy cập API
                 </h2>
-                <p className="text-xs text-[var(--gis-muted,#526170)] mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   Chặn yêu cầu API từ địa chỉ IP bị khóa. Đây là chính sách truy cập ứng dụng hoặc cập nhật bất thường.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <span className="text-xs text-[var(--gis-muted,#526170)]">Chính sách truy cập API:</span>
+                <span className="text-xs text-muted-foreground">Chính sách truy cập API:</span>
                 <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-700/60 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   Đang bật bảo vệ (Active)
@@ -1305,14 +1297,14 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               className={`${softCardClass} p-4 space-y-3`}
             >
               <FormCheckSummary id="blacklist-form-errors" problems={blacklistCheck.problems} summaryRef={blacklistCheck.summaryRef} />
-              <h3 className="text-sm font-semibold text-[var(--gis-text,#172c35)] flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                 <Plus aria-hidden="true" className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                 Thêm địa chỉ IP nghi vấn vào danh sách đen
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block text-[var(--gis-muted,#526170)] font-medium mb-1">Địa chỉ IPv4 / IPv6 (*)</label>
+                  <label className="block text-muted-foreground font-medium mb-1">Địa chỉ IPv4 / IPv6 (*)</label>
                   <input
                     type="text"
                     required
@@ -1324,7 +1316,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[var(--gis-muted,#526170)] font-medium mb-1">Lý do ngăn chặn (*)</label>
+                  <label className="block text-muted-foreground font-medium mb-1">Lý do ngăn chặn (*)</label>
                   <input
                     type="text"
                     required
@@ -1336,7 +1328,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[var(--gis-muted,#526170)] font-medium mb-1">Ghi chú bổ sung (tùy chọn)</label>
+                  <label className="block text-muted-foreground font-medium mb-1">Ghi chú bổ sung (tùy chọn)</label>
                   <input
                     type="text"
                     value={newIpNotes}
@@ -1351,7 +1343,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmittingIp}
-                  className="min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] py-2 px-4 rounded-lg bg-rose-700 hover:bg-rose-800 text-[var(--gis-on-primary,#ffffff)] text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                  className="min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] py-2 px-4 rounded-lg bg-rose-700 hover:bg-rose-800 text-primary-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Ban aria-hidden="true" className="w-3.5 h-3.5" />
                   {isSubmittingIp ? 'Đang lưu...' : 'Thêm IP vào danh sách chặn'}
@@ -1362,22 +1354,18 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             {/* List of Blacklisted IPs */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[var(--gis-text,#172c35)] tabular-nums">
-                  Danh sách IP đang bị chặn ({blacklistedIps.length})
-                </h3>
-                <span className="text-xs text-[var(--gis-muted,#526170)]">Có hiệu lực tại API của ứng dụng</span>
+                <h3 className="text-sm font-semibold text-foreground tabular-nums">Danh sách IP đang bị chặn ({blacklistedIps.length})</h3>
+                <span className="text-xs text-muted-foreground">Có hiệu lực tại API của ứng dụng</span>
               </div>
 
               {blacklistedIps.length === 0 ? (
-                <div className={`p-6 text-center text-[var(--gis-muted,#526170)] text-xs ${softCardClass}`}>
-                  Chưa có IP nào trong danh sách chặn
-                </div>
+                <div className={`p-6 text-center text-muted-foreground text-xs ${softCardClass}`}>Chưa có IP nào trong danh sách chặn</div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {blacklistedIps.map(entry => (
                     <div
                       key={entry.id}
-                      className="p-4 rounded-xl bg-[var(--gis-surface-soft,#f1f5f3)] border border-rose-200 dark:border-rose-800/60 transition-colors space-y-2.5"
+                      className="p-4 rounded-xl bg-muted border border-rose-200 dark:border-rose-800/60 transition-colors space-y-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -1401,21 +1389,21 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                         </button>
                       </div>
 
-                      <div className="text-xs text-[var(--gis-text,#172c35)]">
+                      <div className="text-xs text-foreground">
                         <strong>Lý do:</strong> {entry.reason}
                       </div>
 
                       {entry.sourceAlertId && (
-                        <div className="text-xs text-[var(--gis-muted,#526170)] tabular-nums">
+                        <div className="text-xs text-muted-foreground tabular-nums">
                           Mã cảnh báo: <span className="text-amber-800 dark:text-amber-300 font-semibold">{entry.sourceAlertId}</span>
                         </div>
                       )}
 
-                      {entry.notes && <div className="text-xs text-[var(--gis-muted,#526170)] italic">"{entry.notes}"</div>}
+                      {entry.notes && <div className="text-xs text-muted-foreground italic">"{entry.notes}"</div>}
 
-                      <div className="pt-2 border-t border-[var(--gis-border,#dce3e6)] flex items-center justify-between text-xs text-[var(--gis-muted,#526170)] tabular-nums">
+                      <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                         <span>
-                          Chặn bởi: <strong className="text-[var(--gis-text,#172c35)]">{entry.blockedBy}</strong>
+                          Chặn bởi: <strong className="text-foreground">{entry.blockedBy}</strong>
                         </span>
                         <span>{entry.blockedAt}</span>
                       </div>
@@ -1439,7 +1427,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
           >
             <FormCheckSummary id="new-user-form-errors" problems={newUserCheck.problems} summaryRef={newUserCheck.summaryRef} />
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
+              <label className="block text-foreground font-medium mb-1">
                 Mật khẩu tạm (ít nhất 12 ký tự; tài khoản mới phải đổi khi đăng nhập)
               </label>
               <input
@@ -1453,9 +1441,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               />
             </div>
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
-                Địa bàn được phân công (giữ Ctrl để chọn nhiều)
-              </label>
+              <label className="block text-foreground font-medium mb-1">Địa bàn được phân công (giữ Ctrl để chọn nhiều)</label>
               <select
                 multiple
                 value={(newUserForm.hamletIds || []).map(String)}
@@ -1470,7 +1456,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </select>
             </div>
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Email</label>
+              <label className="block text-foreground font-medium mb-1">Email</label>
               <input
                 type="email"
                 value={newUserForm.email || ''}
@@ -1480,7 +1466,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Tên đăng nhập (username)*</label>
+                <label className="block text-foreground font-medium mb-1">Tên đăng nhập (username)*</label>
                 <input
                   type="text"
                   required
@@ -1491,7 +1477,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số hiệu CAND*</label>
+                <label className="block text-foreground font-medium mb-1">Số hiệu CAND*</label>
                 <input
                   type="text"
                   value={newUserForm.badgeNumber || ''}
@@ -1503,7 +1489,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Họ và tên cán bộ*</label>
+              <label className="block text-foreground font-medium mb-1">Họ và tên cán bộ*</label>
               <input
                 type="text"
                 required
@@ -1516,7 +1502,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cấp bậc</label>
+                <label className="block text-foreground font-medium mb-1">Cấp bậc</label>
                 <select
                   value={newUserForm.rank}
                   onChange={e => setNewUserForm({ ...newUserForm, rank: e.target.value })}
@@ -1534,7 +1520,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Vai trò phân quyền RBAC</label>
+                <label className="block text-foreground font-medium mb-1">Vai trò phân quyền RBAC</label>
                 <select
                   value={newUserForm.role}
                   onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value as UserRole, permissionGroupId: undefined })}
@@ -1548,7 +1534,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </div>
               {newUserForm.role && newUserForm.role !== 'superadmin' && (
                 <div className="sm:col-span-2">
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1" htmlFor="new-user-permission-group">
+                  <label className="block text-foreground font-medium mb-1" htmlFor="new-user-permission-group">
                     Nhóm quyền
                   </label>
                   <select
@@ -1571,7 +1557,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Chức vụ cụ thể</label>
+              <label className="block text-foreground font-medium mb-1">Chức vụ cụ thể</label>
               <input
                 type="text"
                 value={newUserForm.position}
@@ -1583,7 +1569,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Phường / Xã phụ trách</label>
+                <label className="block text-foreground font-medium mb-1">Phường / Xã phụ trách</label>
                 <input
                   type="text"
                   value={newUserForm.assignedWard}
@@ -1592,7 +1578,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số điện thoại liên hệ</label>
+                <label className="block text-foreground font-medium mb-1">Số điện thoại liên hệ</label>
                 <input
                   type="text"
                   value={newUserForm.phone}
@@ -1603,7 +1589,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setIsAddUserOpen(false)}
@@ -1634,7 +1620,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               summaryRef={allowedEmailCheck.summaryRef}
             />
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Địa chỉ Gmail (*)</label>
+              <label className="block text-foreground font-medium mb-1">Địa chỉ Gmail (*)</label>
               <input
                 type="email"
                 required
@@ -1646,7 +1632,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Họ tên cán bộ sở hữu</label>
+              <label className="block text-foreground font-medium mb-1">Họ tên cán bộ sở hữu</label>
               <input
                 type="text"
                 required
@@ -1659,7 +1645,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Vai trò cấp quyền</label>
+                <label className="block text-foreground font-medium mb-1">Vai trò cấp quyền</label>
                 <select
                   value={newEmailForm.role}
                   onChange={e => setNewEmailForm({ ...newEmailForm, role: e.target.value as UserRole })}
@@ -1673,7 +1659,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cấp bậc</label>
+                <label className="block text-foreground font-medium mb-1">Cấp bậc</label>
                 <input
                   type="text"
                   value={newEmailForm.rank}
@@ -1685,7 +1671,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Chức vụ cụ thể</label>
+              <label className="block text-foreground font-medium mb-1">Chức vụ cụ thể</label>
               <input
                 type="text"
                 value={newEmailForm.position}
@@ -1696,7 +1682,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Ghi chú kiểm soát</label>
+              <label className="block text-foreground font-medium mb-1">Ghi chú kiểm soát</label>
               <textarea
                 rows={2}
                 value={newEmailForm.note}
@@ -1706,7 +1692,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setIsAddEmailOpen(false)}
@@ -1729,17 +1715,17 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Thêm đơn vị hành chính và tuyến hẻm mới"
-            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] rounded-xl p-5 sm:p-6 shadow-xl space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-card border border-border text-foreground rounded-xl p-5 sm:p-6 shadow-xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-[var(--gis-border,#dce3e6)] pb-3">
-              <h3 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
                 <MapPin aria-hidden="true" className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                 Thêm đơn vị hành chính & tuyến hẻm mới ở TP.HCM
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddUnitOpen(false)}
-                className="p-2 min-h-[40px] min-w-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] inline-flex items-center justify-center"
+                className="p-2 min-h-[40px] min-w-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center justify-center"
                 aria-label="Đóng"
               >
                 <XCircle className="w-5 h-5" aria-hidden="true" />
@@ -1755,7 +1741,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               <FormCheckSummary id="new-unit-form-errors" problems={newUnitCheck.problems} summaryRef={newUnitCheck.summaryRef} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Quận / Huyện / TP thuộc TP.HCM*</label>
+                  <label className="block text-foreground font-medium mb-1">Quận / Huyện / TP thuộc TP.HCM*</label>
                   <input
                     type="text"
                     required
@@ -1766,7 +1752,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Xã / Phường phụ trách*</label>
+                  <label className="block text-foreground font-medium mb-1">Xã / Phường phụ trách*</label>
                   <input
                     type="text"
                     required
@@ -1780,7 +1766,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Ấp / Khu phố phụ trách*</label>
+                  <label className="block text-foreground font-medium mb-1">Ấp / Khu phố phụ trách*</label>
                   <input
                     type="text"
                     required
@@ -1791,7 +1777,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số lượng hộ dân ước tính</label>
+                  <label className="block text-foreground font-medium mb-1">Số lượng hộ dân ước tính</label>
                   <input
                     type="number"
                     value={newUnitForm.totalHouseholds}
@@ -1802,7 +1788,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cán bộ phụ trách dự kiến</label>
+                <label className="block text-foreground font-medium mb-1">Cán bộ phụ trách dự kiến</label>
                 <input
                   type="text"
                   value={newUnitForm.officerInChargeName}
@@ -1813,9 +1799,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
-                  Danh sách đường & hẻm mới nhất (ngăn cách bằng dấu phẩy)*
-                </label>
+                <label className="block text-foreground font-medium mb-1">Danh sách đường & hẻm mới nhất (ngăn cách bằng dấu phẩy)*</label>
                 <textarea
                   rows={3}
                   required
@@ -1826,7 +1810,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setIsAddUnitOpen(false)}
@@ -1850,26 +1834,24 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Nhập dữ liệu đơn vị hành chính JSON"
-            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] rounded-xl p-5 sm:p-6 shadow-xl space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-card border border-border text-foreground rounded-xl p-5 sm:p-6 shadow-xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-[var(--gis-border,#dce3e6)] pb-3">
-              <h3 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
-                <Upload aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)]" />
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                <Upload aria-hidden="true" className="w-4 h-4 text-accent-text" />
                 Nhập dữ liệu đơn vị hành chính & tuyến hẻm mới TP.HCM
               </h3>
               <button
                 type="button"
                 onClick={() => setShowImportModal(false)}
-                className="p-2 min-h-[40px] min-w-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] inline-flex items-center justify-center"
+                className="p-2 min-h-[40px] min-w-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center justify-center"
                 aria-label="Đóng"
               >
                 <XCircle className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <p className="text-xs text-[var(--gis-muted,#526170)]">
-              Dán dữ liệu JSON theo cấu trúc đơn vị hành chính TP.HCM để cập nhật hàng loạt:
-            </p>
+            <p className="text-xs text-muted-foreground">Dán dữ liệu JSON theo cấu trúc đơn vị hành chính TP.HCM để cập nhật hàng loạt:</p>
 
             <textarea
               rows={8}
@@ -1887,7 +1869,7 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
               className={`${inputClass} font-mono`}
             />
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
+            <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <button
                 type="button"
                 onClick={() => setShowImportModal(false)}

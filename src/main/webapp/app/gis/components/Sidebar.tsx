@@ -253,9 +253,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'Quản lý địa bàn';
 
   const renderSidebarContent = (isMobileDrawer = false) => (
-    <div className="gis-sidebar flex flex-col h-full w-full bg-[var(--gis-sidebar-background,#ffffff)] text-[var(--gis-sidebar-text,#172c35)] select-none">
+    <div className="gis-sidebar flex flex-col h-full w-full bg-sidebar text-sidebar-foreground select-none">
       {/* Brand Header */}
-      <div className="gis-sidebar-brand h-14 px-3.5 border-b border-[var(--gis-sidebar-border,#dce3e6)] flex items-center justify-between gap-2 shrink-0">
+      <div className="gis-sidebar-brand h-14 px-3.5 border-b border-sidebar-border flex items-center justify-between gap-2 shrink-0">
         <Link
           to="/dashboard?tab=overview"
           className="gis-sidebar-brand-link flex items-center gap-2.5 group hover:opacity-90 transition-opacity cursor-pointer min-w-0"
@@ -268,14 +268,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="gis-sidebar-brand-text min-w-0">
-            <div id="brand-name" className="text-sm font-bold text-[var(--gis-sidebar-text,#172c35)] leading-tight">
+            <div id="brand-name" className="text-sm font-bold text-sidebar-foreground leading-tight">
               QLĐB AN NINH
             </div>
-            <div
-              id="brand-subtitle"
-              className="text-xs font-medium text-[var(--gis-sidebar-muted,#526170)] leading-snug truncate"
-              title={brandSubtitle}
-            >
+            <div id="brand-subtitle" className="text-xs font-medium text-sidebar-muted leading-snug truncate" title={brandSubtitle}>
               {brandSubtitle}
             </div>
           </div>
@@ -287,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             aria-label="Đóng menu"
             onClick={onCloseMobile}
-            className="lg:hidden h-11 w-11 flex items-center justify-center text-[var(--gis-sidebar-muted,#526170)] hover:text-[var(--gis-sidebar-text,#172c35)] rounded-lg hover:bg-[var(--gis-sidebar-surface,#f1f5f3)] transition-colors shrink-0 cursor-pointer"
+            className="lg:hidden h-11 w-11 flex items-center justify-center text-sidebar-muted hover:text-sidebar-foreground rounded-lg hover:bg-[var(--gis-sidebar-surface,#f1f5f3)] transition-colors shrink-0 cursor-pointer"
             title="Đóng menu"
           >
             <X aria-hidden="true" className="h-5 w-5" />
@@ -308,7 +304,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <React.Fragment key={item.id}>
               {(index === 0 || menuGroup(groupedMenus[index - 1].id) !== menuGroup(item.id)) && (
                 <div
-                  className={`gis-menu-group px-2.5 ${index === 0 ? 'pt-1 pb-0.5' : 'pt-2 pb-0.5'} text-xs font-semibold text-[var(--gis-sidebar-muted,#526170)]`}
+                  className={`gis-menu-group px-2.5 ${index === 0 ? 'pt-1 pb-0.5' : 'pt-2 pb-0.5'} text-xs font-semibold text-sidebar-muted`}
                 >
                   {menuGroup(item.id)}
                 </div>
@@ -321,20 +317,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleSelect(item.id)}
                 className={`gis-nav-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] lg:min-h-[38px] cursor-pointer ${
                   isActive
-                    ? 'bg-[var(--gis-sidebar-active,#e8f1ec)] text-[var(--gis-sidebar-active-text,#153c2c)] border-l-[3px] border-l-[var(--gis-primary,#1c4e3a)] dark:border-l-[var(--gis-accent-text,#a7dfbd)] font-bold'
+                    ? 'bg-[var(--gis-sidebar-active,#e8f1ec)] text-sidebar-accent-foreground border-l-[3px] border-l-[var(--gis-primary,#1c4e3a)] dark:border-l-[var(--gis-accent-text,#a7dfbd)] font-bold'
                     : isSpecial
                       ? 'gis-nav-special bg-amber-50/70 text-amber-900 border border-amber-300/80 hover:bg-amber-100/70 dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-500/40 dark:hover:bg-amber-950/50'
-                      : 'text-[var(--gis-sidebar-text,#172c35)] hover:bg-[var(--gis-sidebar-surface,#f1f5f3)]'
+                      : 'text-sidebar-foreground hover:bg-[var(--gis-sidebar-surface,#f1f5f3)]'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0 text-left">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive
-                        ? 'text-[var(--gis-sidebar-active-text,#153c2c)]'
-                        : isSpecial
-                          ? 'text-amber-700 dark:text-amber-300'
-                          : 'text-[var(--gis-sidebar-muted,#526170)]'
+                      isActive ? 'text-sidebar-accent-foreground' : isSpecial ? 'text-amber-700 dark:text-amber-300' : 'text-sidebar-muted'
                     }`}
                   />
                   <span className="gis-nav-item-label whitespace-normal break-words leading-snug">{item.label}</span>
@@ -343,7 +335,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span
                     className={`gis-nav-item-badge px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums shrink-0 ${
                       isActive
-                        ? 'bg-[var(--gis-primary,#1c4e3a)] text-white dark:bg-amber-400 dark:text-slate-950'
+                        ? 'bg-primary text-white dark:bg-amber-400 dark:text-slate-950'
                         : 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-500/40'
                     }`}
                   >
@@ -362,11 +354,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onOpenGuide();
               if (onCloseMobile) onCloseMobile();
             }}
-            className="gis-nav-guide gis-nav-item w-full flex items-center px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] lg:min-h-[38px] cursor-pointer text-[var(--gis-sidebar-text,#172c35)] hover:bg-[var(--gis-sidebar-surface,#f1f5f3)]"
+            className="gis-nav-guide gis-nav-item w-full flex items-center px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors duration-150 min-h-[44px] lg:min-h-[38px] cursor-pointer text-sidebar-foreground hover:bg-[var(--gis-sidebar-surface,#f1f5f3)]"
             title="Cẩm nang hướng dẫn sử dụng các chức năng"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <BookOpen className="w-4 h-4 text-[var(--gis-sidebar-muted,#526170)] shrink-0" />
+              <BookOpen className="w-4 h-4 text-sidebar-muted shrink-0" />
               <span className="gis-nav-item-label truncate">Hướng dẫn sử dụng</span>
             </div>
           </button>
@@ -377,43 +369,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {isMobileDrawer && (
         <div
           id="account-card"
-          className="gis-account-card p-3 mx-2.5 my-2 rounded-xl border border-[var(--gis-sidebar-border,#dce3e6)] bg-[var(--gis-sidebar-surface,#f1f5f3)] shrink-0 max-h-[42dvh] overflow-y-auto"
+          className="gis-account-card p-3 mx-2.5 my-2 rounded-xl border border-sidebar-border bg-[var(--gis-sidebar-surface,#f1f5f3)] shrink-0 max-h-[42dvh] overflow-y-auto"
         >
           <div className="gis-account-header flex items-start justify-between gap-2">
             <div className="gis-account-details min-w-0">
               <span className={`gis-role-badge inline-block text-xs font-bold px-1.5 py-0.5 rounded border mb-1 ${roleInfo.bg}`}>
                 {roleInfo.label}
               </span>
-              <div id="officer-name" className="text-sm font-semibold text-[var(--gis-sidebar-text,#172c35)] leading-snug break-words">
+              <div id="officer-name" className="text-sm font-semibold text-sidebar-foreground leading-snug break-words">
                 {displayName}
               </div>
-              {displayPosition && (
-                <div className="text-xs text-[var(--gis-sidebar-muted,#526170)] mt-0.5 break-words">{displayPosition}</div>
-              )}
+              {displayPosition && <div className="text-xs text-sidebar-muted mt-0.5 break-words">{displayPosition}</div>}
             </div>
           </div>
 
           {currentUser.badgeNumber && (
-            <div className="gis-account-meta mt-2 pt-2 border-t border-[var(--gis-sidebar-border,#dce3e6)] flex items-center gap-1.5 text-xs">
+            <div className="gis-account-meta mt-2 pt-2 border-t border-sidebar-border flex items-center gap-1.5 text-xs">
               <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${roleInfo.indicator}`} />
-              <span className="text-[var(--gis-sidebar-text,#172c35)] tabular-nums break-words">Số hiệu: {currentUser.badgeNumber}</span>
+              <span className="text-sidebar-foreground tabular-nums break-words">Số hiệu: {currentUser.badgeNumber}</span>
             </div>
           )}
 
           {(currentUser.assignedWard || currentUser.assignedHamlets?.length > 0) && (
-            <div className="gis-sidebar-territory mt-2 text-xs text-[var(--gis-sidebar-muted,#526170)] flex items-start gap-1.5">
+            <div className="gis-sidebar-territory mt-2 text-xs text-sidebar-muted flex items-start gap-1.5">
               <MapPin aria-hidden="true" className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <TerritorySummary ward={currentUser.assignedWard} hamlets={currentUser.assignedHamlets ?? []} />
             </div>
           )}
 
-          <div className="mt-2.5 pt-2 border-t border-[var(--gis-sidebar-border,#dce3e6)] flex flex-wrap items-center justify-between gap-1.5">
+          <div className="mt-2.5 pt-2 border-t border-sidebar-border flex flex-wrap items-center justify-between gap-1.5">
             {onToggleTheme && (
               <button
                 type="button"
                 onClick={onToggleTheme}
                 aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-                className="min-h-[44px] px-2.5 rounded-lg border border-[var(--gis-sidebar-border,#dce3e6)] bg-[var(--gis-sidebar-background,#ffffff)] text-xs font-medium text-[var(--gis-sidebar-text,#172c35)] flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-2.5 rounded-lg border border-sidebar-border bg-sidebar text-xs font-medium text-sidebar-foreground flex items-center gap-1.5 cursor-pointer"
               >
                 {theme === 'dark' ? (
                   <>
@@ -431,7 +421,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onSwitchAccount}
-              className="min-h-[44px] px-2 rounded-lg text-xs font-semibold text-[var(--gis-primary,#1c4e3a)] dark:text-amber-300 hover:bg-[var(--gis-sidebar-background,#ffffff)] flex items-center gap-1 shrink-0 cursor-pointer"
+              className="min-h-[44px] px-2 rounded-lg text-xs font-semibold text-primary dark:text-amber-300 hover:bg-sidebar flex items-center gap-1 shrink-0 cursor-pointer"
               title="Chuyển tài khoản khác"
             >
               <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
@@ -452,7 +442,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       {/* Footer: connection status */}
-      <div className="gis-sidebar-footer px-3.5 py-2 border-t border-[var(--gis-sidebar-border,#dce3e6)] text-xs shrink-0">
+      <div className="gis-sidebar-footer px-3.5 py-2 border-t border-sidebar-border text-xs shrink-0">
         <span
           id="sidebar-status"
           title={
@@ -486,10 +476,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop Collapsible Sidebar (>=1024px) */}
       {isOpenDesktop && (
-        <aside
-          id="gis-desktop-sidebar"
-          className="hidden lg:flex w-60 h-full shrink-0 border-r border-[var(--gis-sidebar-border,#dce3e6)] overflow-hidden"
-        >
+        <aside id="gis-desktop-sidebar" className="hidden lg:flex w-60 h-full shrink-0 border-r border-sidebar-border overflow-hidden">
           {renderSidebarContent(false)}
         </aside>
       )}

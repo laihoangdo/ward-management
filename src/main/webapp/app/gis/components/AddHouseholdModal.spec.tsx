@@ -61,7 +61,7 @@ describe('New household input', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('uses --gis-* theme tokens instead of bare light slate classes on form fields and labels', async () => {
+  it('uses theme token classes instead of bare light slate classes on form fields and labels', async () => {
     await act(async () => {
       render(<AddHouseholdModal isOpen onClose={vi.fn()} onAddHousehold={vi.fn()} />);
       await Promise.resolve();
@@ -71,13 +71,13 @@ describe('New household input', () => {
     expect(controls.length).toBeGreaterThan(5);
     for (const control of controls) {
       expect(control.className).not.toMatch(/\bbg-(white|slate-50)\b/);
-      expect(control.className).toMatch(/--gis-(surface|surface-soft)/);
+      expect(control.className).toMatch(/\bbg-(card|muted)\b/);
     }
     const labels = Array.from(dialog.querySelectorAll('label'));
     expect(labels.length).toBeGreaterThan(5);
     for (const label of labels) {
       expect(label.className).not.toMatch(/\btext-slate-(600|700)\b/);
-      expect(label.className).toMatch(/--gis-(text|muted)/);
+      expect(label.className).toMatch(/\btext-(foreground|muted-foreground)\b/);
     }
   });
 });

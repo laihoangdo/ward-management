@@ -644,7 +644,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
               <div className="gis-hh-form space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-1">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-1">
                       Chủ hộ / Đại diện:
                     </label>
                     <input
@@ -653,12 +653,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       type="text"
                       value={editForm.ownerName}
                       onChange={e => setEditForm({ ...editForm, ownerName: e.target.value })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-2">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-2">
                       Số điện thoại liên lạc:
                     </label>
                     <input
@@ -667,12 +667,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       type="text"
                       value={editForm.ownerPhone}
                       onChange={e => setEditForm({ ...editForm, ownerPhone: e.target.value })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-mono font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-mono font-semibold focus:ring-2 focus:ring-ring outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-3">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-3">
                       Số nhà:
                     </label>
                     <input
@@ -681,12 +681,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       type="text"
                       value={editForm.houseNumber}
                       onChange={e => setEditForm({ ...editForm, houseNumber: e.target.value })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-4">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-4">
                       Tuyến đường:
                     </label>
                     <select
@@ -694,7 +694,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       id="household-edit-field-4"
                       value={editForm.street}
                       onChange={e => setEditForm({ ...editForm, street: e.target.value })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     >
                       <option value="">Chưa xác định tuyến đường</option>
                       {editForm.street && !BADIEM_STREETS.includes(editForm.street) && (
@@ -709,7 +709,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-5">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-5">
                       Ấp trực thuộc (51 ấp sau sáp nhập):
                     </label>
                     <select
@@ -725,7 +725,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                           hamletId: matched?.id || editForm.hamletId,
                         });
                       }}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     >
                       <option value="">Chưa xác định ấp</option>
                       {editForm.hamlet && !BADIEM_51_HAMLETS.some(h => h.fullName === editForm.hamlet) && (
@@ -740,7 +740,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-6">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-6">
                       Tổ dân phố / Tổ nhân dân:
                     </label>
                     <input
@@ -749,12 +749,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       type="text"
                       value={editForm.neighborhoodGroup}
                       onChange={e => setEditForm({ ...editForm, neighborhoodGroup: e.target.value })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-7">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-7">
                       Loại hình cơ sở:
                     </label>
                     <select
@@ -762,7 +762,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       id="household-edit-field-7"
                       value={editForm.type}
                       onChange={e => setEditForm({ ...editForm, type: e.target.value as any })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     >
                       <option value="household">Hộ dân cư (Nhà ở gia đình)</option>
                       <option value="business">Hộ kinh doanh / Cơ sở có ĐK</option>
@@ -771,7 +771,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-8">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-8">
                       Tình trạng ANTT & PCCC:
                     </label>
                     <select
@@ -779,7 +779,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       id="household-edit-field-8"
                       value={editForm.status}
                       onChange={e => setEditForm({ ...editForm, status: e.target.value as any })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     >
                       <option value="normal">Bình thường (Hợp lệ)</option>
                       <option value="warning">Cảnh báo (Hết hạn / Cần kiểm tra)</option>
@@ -788,7 +788,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-9">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-9">
                       Tổng nhân khẩu cư trú:
                     </label>
                     <input
@@ -799,12 +799,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       step={1}
                       value={editForm.residentsCount}
                       onChange={e => setEditForm({ ...editForm, residentsCount: Number(e.target.value) })}
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[12px] font-bold text-[var(--gis-text,#172c35)] mb-1" htmlFor="household-edit-field-10">
+                    <label className="block text-[12px] font-bold text-foreground mb-1" htmlFor="household-edit-field-10">
                       Cảnh báo / Nhắc nhở nghiệp vụ:
                     </label>
                     <input
@@ -814,12 +814,12 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                       value={editForm.warningMessage}
                       onChange={e => setEditForm({ ...editForm, warningMessage: e.target.value })}
                       placeholder="VD: Cần gia hạn tạm trú..."
-                      className="w-full p-2 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] placeholder:text-[var(--gis-muted,#526170)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-xs font-semibold focus:ring-2 focus:ring-[var(--gis-focus,#2563eb)] outline-none"
+                      className="w-full p-2 bg-card text-foreground placeholder:text-muted-foreground rounded-lg border border-input text-xs font-semibold focus:ring-2 focus:ring-ring outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
                   <button type="button" disabled={isSaving} onClick={() => requestDiscard('info')} className="gis-hh-btn">
                     Hủy
                   </button>
@@ -1045,7 +1045,7 @@ const HouseholdDetailModalContent: React.FC<HouseholdDetailModalProps & { househ
                   onChange={e => setNotesText(e.target.value)}
                   rows={3}
                   maxLength={2000}
-                  className="w-full p-2.5 bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] placeholder:text-[var(--gis-muted,#526170)] rounded-lg border border-[var(--gis-control-border,#84939c)] text-sm leading-relaxed outline-none"
+                  className="w-full p-2.5 bg-card text-foreground placeholder:text-muted-foreground rounded-lg border border-input text-sm leading-relaxed outline-none"
                   placeholder="Nhập kết quả kiểm tra ANTT, PCCC hoặc di biến động nhân khẩu..."
                 />
                 <div className="flex justify-end gap-2">

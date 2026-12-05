@@ -251,10 +251,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
       className="gis-voice-dialog"
       title={
         <span className="inline-flex items-center gap-2">
-          <Mic
-            aria-hidden="true"
-            className={`w-4 h-4 shrink-0 ${isListening ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--gis-accent-text,#1c4e3a)]'}`}
-          />
+          <Mic aria-hidden="true" className={`w-4 h-4 shrink-0 ${isListening ? 'text-rose-600 dark:text-rose-400' : 'text-accent-text'}`} />
           <span>Trợ lý giọng nói An ninh Địa bàn</span>
         </span>
       }
@@ -262,7 +259,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
         <span className="inline-flex items-center gap-1.5">
           <Radio
             aria-hidden="true"
-            className={`w-3 h-3 ${isListening ? 'animate-spin text-rose-600 dark:text-rose-400' : 'text-[var(--gis-accent-text,#1c4e3a)]'}`}
+            className={`w-3 h-3 ${isListening ? 'animate-spin text-rose-600 dark:text-rose-400' : 'text-accent-text'}`}
           />
           <span>{isListening ? 'Đang lắng nghe (Tiếng Việt)' : 'Tìm kiếm giọng nói'}</span>
         </span>
@@ -272,7 +269,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
           <button
             type="button"
             onClick={startListening}
-            className="px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] font-semibold rounded-lg text-xs whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+            className="px-3 py-2 bg-muted hover:bg-accent text-foreground border border-border font-semibold rounded-lg text-xs whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px]"
           >
             <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
             <span>Nói lại</span>
@@ -282,7 +279,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
             <button
               type="button"
               onClick={handleClose}
-              className="px-3 py-2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] text-xs font-semibold whitespace-nowrap cursor-pointer min-h-[40px]"
+              className="px-3 py-2 text-muted-foreground hover:text-foreground text-xs font-semibold whitespace-nowrap cursor-pointer min-h-[40px]"
             >
               Đóng
             </button>
@@ -292,7 +289,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
               type="button"
               onClick={() => handleApply(transcript || interimText)}
               disabled={!transcript && !interimText}
-              className="px-3.5 py-2 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold rounded-lg text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3.5 py-2 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Check aria-hidden="true" className="w-4 h-4" />
               <span>Áp dụng tìm kiếm</span>
@@ -312,7 +309,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
               className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                 isListening
                   ? 'bg-rose-600 text-white ring-4 ring-rose-300 dark:ring-rose-900'
-                  : 'bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white'
+                  : 'bg-primary hover:bg-primary-hover text-white'
               }`}
               title={isListening ? 'Nhấn để dừng nhận diện' : 'Nhấn vào để bắt đầu nói'}
               aria-label={isListening ? 'Nhấn để dừng nhận diện' : 'Nhấn vào để bắt đầu nói'}
@@ -323,8 +320,8 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
 
           {/* Voice Status Text */}
           <div className="space-y-1">
-            <h4 className="gis-voice-status text-sm font-semibold text-[var(--gis-muted,#526170)] flex items-center justify-center gap-1.5">
-              <Volume2 aria-hidden="true" className={`w-3.5 h-3.5 ${isListening ? 'text-rose-500' : 'text-[var(--gis-muted,#526170)]'}`} />
+            <h4 className="gis-voice-status text-sm font-semibold text-muted-foreground flex items-center justify-center gap-1.5">
+              <Volume2 aria-hidden="true" className={`w-3.5 h-3.5 ${isListening ? 'text-rose-500' : 'text-muted-foreground'}`} />
               <span>
                 {isListening
                   ? 'Đang lắng nghe... Nói tên chủ hộ, số nhà, hoặc cơ sở'
@@ -353,9 +350,9 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                   }
                 }}
                 placeholder="Nói vào micro hoặc gõ từ khóa tìm kiếm..."
-                className="w-full pl-9 pr-10 py-2.5 text-sm sm:text-base font-semibold bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] focus:bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] text-center transition-colors"
+                className="w-full pl-9 pr-10 py-2.5 text-sm sm:text-base font-semibold bg-muted border border-input rounded-lg focus:outline-none focus:border-primary focus:bg-card text-foreground placeholder-[var(--gis-muted,#526170)] text-center transition-colors"
               />
-              <Edit3 aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+              <Edit3 aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               {(transcript || interimText) && (
                 <button
                   type="button"
@@ -364,7 +361,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                     setTranscript('');
                     setInterimText('');
                   }}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center cursor-pointer"
                   title="Xóa nhanh"
                 >
                   <X aria-hidden="true" className="w-4 h-4" />
@@ -372,9 +369,7 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
               )}
             </div>
             {interimText && !transcript && (
-              <div className="text-[12px] text-[var(--gis-accent-text,#1c4e3a)] font-medium mt-1">
-                Đang nhận dạng thời gian thực: "{interimText}"
-              </div>
+              <div className="text-[12px] text-accent-text font-medium mt-1">Đang nhận dạng thời gian thực: "{interimText}"</div>
             )}
           </div>
         </div>
@@ -409,8 +404,8 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
         )}
 
         {/* Quick Tactical Keywords for 1-Tap on the Field */}
-        <div className="space-y-2 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
-          <div className="flex items-center justify-between text-[12px] font-bold text-[var(--gis-muted,#526170)]">
+        <div className="space-y-2 pt-2 border-t border-border">
+          <div className="flex items-center justify-between text-[12px] font-bold text-muted-foreground">
             <span className="flex items-center gap-1">
               <Sparkles aria-hidden="true" className="w-3.5 h-3.5 text-amber-500" />
               Từ khóa thực địa mẫu (nhấn để áp dụng ngay):
@@ -428,9 +423,9 @@ export const VoiceSearchModal: React.FC<VoiceSearchModalProps> = ({
                     setTranscript(item.label);
                     handleApply(item.label);
                   }}
-                  className="px-2.5 py-1.5 bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] hover:text-[var(--gis-on-selected,#153c2c)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-xs font-semibold text-[var(--gis-text,#172c35)] transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+                  className="px-2.5 py-1.5 bg-muted hover:bg-accent hover:text-accent-foreground border border-border rounded-lg text-xs font-semibold text-foreground transition-colors flex items-center gap-1.5 cursor-pointer min-h-[40px]"
                 >
-                  <IconComponent aria-hidden="true" className="w-3 h-3 text-[var(--gis-muted,#526170)]" />
+                  <IconComponent aria-hidden="true" className="w-3 h-3 text-muted-foreground" />
                   <span>{item.label}</span>
                 </button>
               );

@@ -36,13 +36,13 @@ const ValueChange: React.FC<{ before?: string; after?: string; rawTargetCode?: s
   const rows = (
     <>
       {rawTargetCode && (
-        <div className="text-[var(--gis-muted,#526170)] flex items-start gap-1.5">
-          <span className="font-semibold text-[var(--gis-text,#172c35)] shrink-0">Mã kỹ thuật:</span>
+        <div className="text-muted-foreground flex items-start gap-1.5">
+          <span className="font-semibold text-foreground shrink-0">Mã kỹ thuật:</span>
           <span className="min-w-0 break-all">{rawTargetCode}</span>
         </div>
       )}
       {before && (
-        <div className="text-[var(--gis-muted,#526170)] flex items-start gap-1.5">
+        <div className="text-muted-foreground flex items-start gap-1.5">
           <span className="font-semibold text-rose-700 dark:text-rose-400 shrink-0">Cũ:</span>
           <span className="min-w-0 break-words whitespace-pre-wrap">{before}</span>
         </div>
@@ -55,11 +55,11 @@ const ValueChange: React.FC<{ before?: string; after?: string; rawTargetCode?: s
       )}
     </>
   );
-  const box = 'mt-2 p-2.5 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-xs space-y-1';
+  const box = 'mt-2 p-2.5 rounded-lg bg-muted border border-border text-xs space-y-1';
   if (!rawTargetCode && !isStructured(before) && !isStructured(after)) return <div className={box}>{rows}</div>;
   return (
     <details className={box}>
-      <summary className="cursor-pointer font-semibold text-[var(--gis-text,#172c35)] min-h-[28px] [@media(pointer:coarse)]:flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:min-h-[44px]">
+      <summary className="cursor-pointer font-semibold text-foreground min-h-[28px] [@media(pointer:coarse)]:flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:min-h-[44px]">
         Xem dữ liệu thay đổi
       </summary>
       <div className="mt-1.5 space-y-1 font-mono text-[12px] max-h-60 overflow-auto">{rows}</div>
@@ -287,7 +287,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
       default:
         return {
           icon: History,
-          bg: 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border-[var(--gis-border,#dce3e6)]',
+          bg: 'bg-muted text-foreground border-border',
         };
     }
   };
@@ -305,7 +305,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
   };
 
   return (
-    <div className="gis-logs space-y-4 sm:space-y-6 pb-12 text-[var(--gis-text,#172c35)]">
+    <div className="gis-logs space-y-4 sm:space-y-6 pb-12 text-foreground">
       <PageHeader
         title="Nhật ký thao tác"
         count="Thao tác đã lưu trên máy chủ trong phạm vi quản lý"
@@ -315,10 +315,10 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               id="btn-export-audit-csv"
               type="button"
               onClick={handleExportCsv}
-              className="px-3.5 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors border border-[var(--gis-control-border,#84939c)] cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors border border-input cursor-pointer"
               title="Xuất bảng kê lưu vết kiểm toán ra tệp tin Excel/CSV"
             >
-              <Download aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)]" />
+              <Download aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
               <span>Xuất nhật ký (CSV)</span>
             </button>
 
@@ -326,7 +326,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               id="btn-add-manual-log"
               type="button"
               onClick={() => setIsManualModalOpen(true)}
-              className="px-3.5 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-primary hover:bg-primary-hover text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Ghi chú nhật ký kiểm tra tuần tra thủ công"
             >
               <Plus aria-hidden="true" className="w-4 h-4" />
@@ -335,18 +335,16 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
           </>
         }
       />
-      <div className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-3 sm:p-4 border border-[var(--gis-border,#dce3e6)]">
+      <div className="bg-card rounded-xl p-3 sm:p-4 border border-border">
         {/* 4 Stat Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="p-3 sm:p-4 rounded-xl bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)]">
-            <div className="text-[12px] font-medium text-[var(--gis-muted,#526170)] flex items-center gap-1.5">
+          <div className="p-3 sm:p-4 rounded-xl bg-muted border border-border">
+            <div className="text-[12px] font-medium text-muted-foreground flex items-center gap-1.5">
               <History aria-hidden="true" className="w-3.5 h-3.5 text-blue-500" />
               <span>Tổng số lượt thao tác</span>
             </div>
-            <div className="text-xl sm:text-2xl font-bold tabular-nums text-[var(--gis-text,#172c35)] mt-1">
-              {stats.total.toLocaleString('vi-VN')}
-            </div>
-            <div className="hidden sm:block text-[12px] text-[var(--gis-muted,#526170)] mt-0.5">Trong phạm vi bạn được xem</div>
+            <div className="text-xl sm:text-2xl font-bold tabular-nums text-foreground mt-1">{stats.total.toLocaleString('vi-VN')}</div>
+            <div className="hidden sm:block text-[12px] text-muted-foreground mt-0.5">Trong phạm vi bạn được xem</div>
           </div>
 
           <div className={COORDINATE_STAT_STYLES.card}>
@@ -362,7 +360,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             className={`p-3 sm:p-4 rounded-xl border ${
               stats.profileUpdates > 0
                 ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900/40'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+                : 'bg-muted border-border'
             }`}
           >
             <div className="text-[12px] font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
@@ -379,7 +377,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             className={`p-3 sm:p-4 rounded-xl border ${
               stats.reminders > 0
                 ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/40'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+                : 'bg-muted border-border'
             }`}
           >
             <div className="text-[12px] font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
@@ -395,25 +393,25 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
       </div>
 
       {/* Filter and Search Controls */}
-      <div className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-4 border border-[var(--gis-border,#dce3e6)] space-y-3">
+      <div className="bg-card rounded-xl p-4 border border-border space-y-3">
         {/* Top search and filter selects */}
         <div className="flex flex-col md:flex-row md:items-center gap-3">
           {/* Search Input */}
           <div className="relative flex-1">
-            <Search aria-hidden="true" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+            <Search aria-hidden="true" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               id="input-search-logs"
               type="text"
               placeholder="Tìm theo số nhà, cơ sở, nội dung, cán bộ, mã kiểm toán..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base pl-10 pr-11 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg text-sm text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] focus:outline-hidden focus:ring-2 focus:ring-[var(--gis-primary,#1c4e3a)]"
+              className="w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base pl-10 pr-11 py-2 bg-muted border border-input rounded-lg text-sm text-foreground placeholder-[var(--gis-muted,#526170)] focus:outline-hidden focus:ring-2 focus:ring-primary"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="gis-hit-target absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] cursor-pointer"
+                className="gis-hit-target absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md text-muted-foreground hover:text-foreground cursor-pointer"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -428,7 +426,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               aria-label="Lọc thời gian ghi nhận"
               value={selectedTimeRange}
               onChange={e => setSelectedTimeRange(e.target.value)}
-              className="min-w-0 max-w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg text-sm text-[var(--gis-text,#172c35)] font-medium focus:outline-hidden focus:ring-2 focus:ring-[var(--gis-primary,#1c4e3a)] cursor-pointer"
+              className="min-w-0 max-w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base px-3 py-2 bg-muted border border-input rounded-lg text-sm text-foreground font-medium focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer"
             >
               <option value="all">Toàn bộ thời gian</option>
               <option value="today">Hôm nay ({todayLabel})</option>
@@ -440,7 +438,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               aria-label="Lọc theo loại đối tượng"
               value={selectedTargetType}
               onChange={e => setSelectedTargetType(e.target.value)}
-              className="min-w-0 max-w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg text-sm text-[var(--gis-text,#172c35)] font-medium focus:outline-hidden focus:ring-2 focus:ring-[var(--gis-primary,#1c4e3a)] cursor-pointer"
+              className="min-w-0 max-w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base px-3 py-2 bg-muted border border-input rounded-lg text-sm text-foreground font-medium focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer"
             >
               <option value="all">Tất cả đối tượng</option>
               <option value="household">Hộ dân / Cơ sở kinh doanh</option>
@@ -467,8 +465,8 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             onClick={() => setSelectedActionFilter('all')}
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap transition-colors cursor-pointer border ${
               selectedActionFilter === 'all'
-                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-white'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                ? 'bg-primary border-primary text-white'
+                : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             Tất cả thao tác ({logs.length.toLocaleString('vi-VN')})
@@ -481,7 +479,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'coordinates'
                 ? 'bg-indigo-600 border-indigo-600 text-white' // taste-skill-ignore: màu phân loại loại hành động
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             <MapPin aria-hidden="true" className="w-3.5 h-3.5" />
@@ -494,8 +492,8 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             onClick={() => setSelectedActionFilter('profile')}
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'profile'
-                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-white'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                ? 'bg-primary border-primary text-white'
+                : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             <FileText aria-hidden="true" className="w-3.5 h-3.5" />
@@ -509,7 +507,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'reminders'
                 ? 'bg-amber-600 border-amber-600 text-white'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             <Bell aria-hidden="true" className="w-3.5 h-3.5" />
@@ -523,7 +521,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'add'
                 ? 'bg-emerald-600 border-emerald-600 text-white'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             <PlusCircle aria-hidden="true" className="w-3.5 h-3.5" />
@@ -537,7 +535,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium whitespace-nowrap flex items-center gap-1.5 transition-colors cursor-pointer border ${
               selectedActionFilter === 'ocr'
                 ? 'bg-purple-600 border-purple-600 text-white' // taste-skill-ignore: màu phân loại loại hành động
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             <ScanLine aria-hidden="true" className="w-3.5 h-3.5" />
@@ -549,12 +547,12 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
       {/* Log Feed / List */}
       <div className="space-y-3">
         {filteredLogs.length === 0 ? (
-          <div className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-12 text-center border border-[var(--gis-border,#dce3e6)]">
-            <div className="w-12 h-12 rounded-full bg-[var(--gis-surface-soft,#f1f5f3)] flex items-center justify-center mx-auto text-[var(--gis-muted,#526170)] mb-3">
+          <div className="bg-card rounded-xl p-12 text-center border border-border">
+            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground mb-3">
               <Search aria-hidden="true" className="w-6 h-6" />
             </div>
-            <h3 className="gis-panel-title text-[var(--gis-text,#172c35)]">Không tìm thấy nhật ký phù hợp</h3>
-            <p className="text-xs sm:text-sm text-[var(--gis-muted,#526170)] mt-1 max-w-md mx-auto">
+            <h3 className="gis-panel-title text-foreground">Không tìm thấy nhật ký phù hợp</h3>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-md mx-auto">
               Vui lòng điều chỉnh lại từ khóa tìm kiếm hoặc chọn lại các bộ lọc nhanh ở thanh công cụ phía trên.
             </p>
             <button
@@ -565,7 +563,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                 setSelectedTargetType('all');
                 setSelectedTimeRange('all');
               }}
-              className="mt-4 px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-accent-text,#1c4e3a)] font-semibold text-xs border border-[var(--gis-border,#dce3e6)] cursor-pointer"
+              className="mt-4 px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-accent text-accent-text font-semibold text-xs border border-border cursor-pointer"
             >
               Đặt lại tất cả bộ lọc
             </button>
@@ -587,12 +585,12 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               <div
                 key={log.id}
                 id={`audit-log-${log.id}`}
-                className="bg-[var(--gis-surface,#ffffff)] rounded-xl p-4 sm:p-5 border border-[var(--gis-border,#dce3e6)] hover:border-[var(--gis-primary,#1c4e3a)] transition-colors duration-200"
+                className="bg-card rounded-xl p-4 sm:p-5 border border-border hover:border-primary transition-colors duration-200"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   {/* Left Column: Icon + Core Information */}
                   <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                    <div className="w-10 h-10 flex items-center justify-center shrink-0 text-[var(--gis-muted,#526170)]">
+                    <div className="w-10 h-10 flex items-center justify-center shrink-0 text-muted-foreground">
                       <Icon aria-hidden="true" className="w-5 h-5" />
                     </div>
 
@@ -602,20 +600,18 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.bg}`}>{actionText}</span>
 
                         {showTitleAlongsideBadge && (
-                          <span className="text-sm font-semibold text-[var(--gis-text,#172c35)] flex items-center gap-1">
-                            {heading.title}
-                          </span>
+                          <span className="text-sm font-semibold text-foreground flex items-center gap-1">{heading.title}</span>
                         )}
 
                         {heading.badge && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] text-[12px] font-mono text-[var(--gis-muted,#526170)]">
+                          <span className="px-1.5 py-0.5 rounded-md bg-muted border border-border text-[12px] font-mono text-muted-foreground">
                             {heading.badge}
                           </span>
                         )}
                       </div>
 
                       {/* Details text */}
-                      <p className="text-xs sm:text-sm text-[var(--gis-text,#172c35)] leading-relaxed font-normal">{log.details}</p>
+                      <p className="text-xs sm:text-sm text-foreground leading-relaxed font-normal">{log.details}</p>
 
                       {/* Value Diff (Before -> After) or hidden technical target code */}
                       {(log.previousValue || log.newValue || rawTechnicalCode) && (
@@ -623,16 +619,16 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                       )}
 
                       {/* Meta Footer: Officer, Time, Device */}
-                      <div className="flex items-center gap-3 text-[12px] text-[var(--gis-muted,#526170)] pt-1 flex-wrap">
-                        <div className="flex items-center gap-1 font-medium text-[var(--gis-text,#172c35)]">
-                          <UserCheck aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+                      <div className="flex items-center gap-3 text-[12px] text-muted-foreground pt-1 flex-wrap">
+                        <div className="flex items-center gap-1 font-medium text-foreground">
+                          <UserCheck aria-hidden="true" className="w-3.5 h-3.5 text-accent-text shrink-0" />
                           <span>{actorLabel}</span>
-                          {log.officerBadge && <span className="text-[var(--gis-muted,#526170)]">({log.officerBadge})</span>}
+                          {log.officerBadge && <span className="text-muted-foreground">({log.officerBadge})</span>}
                         </div>
 
                         <span aria-hidden="true">•</span>
 
-                        <div className="flex items-center gap-1 text-[var(--gis-muted,#526170)] tabular-nums">
+                        <div className="flex items-center gap-1 text-muted-foreground tabular-nums">
                           <Clock aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
                           <span>{timeLabel}</span>
                         </div>
@@ -641,7 +637,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                           <>
                             <span aria-hidden="true">•</span>
                             <div className="flex items-center gap-1">
-                              <Smartphone aria-hidden="true" className="w-3 h-3 text-[var(--gis-muted,#526170)] shrink-0" />
+                              <Smartphone aria-hidden="true" className="w-3 h-3 text-muted-foreground shrink-0" />
                               <span className="truncate max-w-[200px]">{log.deviceInfo}</span>
                             </div>
                           </>
@@ -651,11 +647,11 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                   </div>
 
                   {/* Right Column: Actions */}
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--gis-border,#dce3e6)]">
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                     {/* Hash tag */}
                     {log.integrityHash && (
                       <span
-                        className="text-[12px] font-mono text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)] px-2 py-0.5 rounded-md truncate max-w-[140px]"
+                        className="text-[12px] font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-md truncate max-w-[140px]"
                         title={log.integrityHash}
                       >
                         {log.integrityHash.slice(0, 15)}...
@@ -668,7 +664,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                         <button
                           type="button"
                           onClick={() => onSelectHousehold(matchedHousehold)}
-                          className="px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-selected,#e8f1ec)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-accent-text,#1c4e3a)] border border-[var(--gis-border,#dce3e6)] text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-accent hover:bg-muted text-accent-text border border-border text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                           title="Xem chi tiết hồ sơ hộ dân"
                         >
                           <span>Hồ sơ</span>
@@ -679,7 +675,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                       <button
                         type="button"
                         onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
-                        className="px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] text-xs font-medium transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-muted hover:bg-accent text-foreground border border-border text-xs font-medium transition-colors cursor-pointer"
                       >
                         {isExpanded ? 'Thu gọn' : 'Chi tiết'}
                       </button>
@@ -689,41 +685,35 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
 
                 {/* Expanded metadata drawer for deep audit transparency */}
                 {isExpanded && (
-                  <div className="mt-4 pt-4 border-t border-[var(--gis-border,#dce3e6)] text-xs space-y-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[var(--gis-muted,#526170)]">
+                  <div className="mt-4 pt-4 border-t border-border text-xs space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-muted-foreground">
                       <div>
-                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Mã định danh log:</span>{' '}
-                        <code className="text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)] px-1 py-0.5 rounded">
-                          {log.id}
-                        </code>
+                        <span className="font-semibold text-foreground">Mã định danh log:</span>{' '}
+                        <code className="text-muted-foreground bg-muted px-1 py-0.5 rounded">{log.id}</code>
                       </div>
                       {log.targetCode && (
                         <div>
-                          <span className="font-semibold text-[var(--gis-text,#172c35)]">Mã đối tượng:</span>{' '}
-                          <code className="text-[var(--gis-muted,#526170)] bg-[var(--gis-surface-soft,#f1f5f3)] px-1 py-0.5 rounded break-all">
-                            {log.targetCode}
-                          </code>
+                          <span className="font-semibold text-foreground">Mã đối tượng:</span>{' '}
+                          <code className="text-muted-foreground bg-muted px-1 py-0.5 rounded break-all">{log.targetCode}</code>
                         </div>
                       )}
                       <div>
-                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Địa chỉ IP trạm:</span>{' '}
+                        <span className="font-semibold text-foreground">Địa chỉ IP trạm:</span>{' '}
                         <span>{log.ipAddress || 'Chưa ghi nhận'}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Loại đối tượng quản lý:</span>{' '}
+                        <span className="font-semibold text-foreground">Loại đối tượng quản lý:</span>{' '}
                         <span className="capitalize">{log.targetType}</span>
                       </div>
                       <div>
-                        <span className="font-semibold text-[var(--gis-text,#172c35)]">Xác minh toàn vẹn:</span>{' '}
-                        <span className="font-mono text-[12px] text-[var(--gis-accent-text,#1c4e3a)] font-medium">
-                          Chưa được máy chủ xác minh
-                        </span>
+                        <span className="font-semibold text-foreground">Xác minh toàn vẹn:</span>{' '}
+                        <span className="font-mono text-[12px] text-accent-text font-medium">Chưa được máy chủ xác minh</span>
                       </div>
                     </div>
                     {log.integrityHash && (
                       <div className="pt-1">
-                        <span className="font-semibold text-[var(--gis-text,#172c35)] block mb-0.5">Mã băm kiểm toán toàn văn:</span>
-                        <div className="p-2 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] font-mono text-[12px] text-[var(--gis-muted,#526170)] break-all select-all">
+                        <span className="font-semibold text-foreground block mb-0.5">Mã băm kiểm toán toàn văn:</span>
+                        <div className="p-2 rounded-lg bg-muted font-mono text-[12px] text-muted-foreground break-all select-all">
                           {log.integrityHash}
                         </div>
                       </div>
@@ -762,7 +752,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               type="button"
               disabled={savingManualLog}
               onClick={() => setIsManualModalOpen(false)}
-              className="px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg border border-border bg-card text-foreground hover:bg-muted text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
               Hủy
             </button>
@@ -770,7 +760,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
               type="submit"
               form={manualFormId}
               disabled={savingManualLog}
-              className="px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               {savingManualLog ? 'Đang lưu…' : 'Lưu nhật ký'}
             </button>
@@ -782,7 +772,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
           noValidate
           onSubmit={manualLogCheck.guard(handleSubmitManualLog)}
           onChange={manualLogCheck.onFieldChange}
-          className="space-y-4 text-[var(--gis-text,#172c35)]"
+          className="space-y-4 text-foreground"
         >
           <FormCheckSummary id="manual-log-form-errors" problems={manualLogCheck.problems} summaryRef={manualLogCheck.summaryRef} />
           {manualSaveError && (
@@ -791,17 +781,17 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
             </p>
           )}
           {savingManualLog && (
-            <p role="status" className="text-sm text-[var(--gis-muted,#526170)] m-0">
+            <p role="status" className="text-sm text-muted-foreground m-0">
               Đang lưu nhật ký…
             </p>
           )}
           <div>
-            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+            <label className="block text-sm font-semibold text-foreground mb-1">
               Loại hình nghiệp vụ
               <select
                 value={manualActionType}
                 onChange={e => setManualActionType(e.target.value as AuditActionType)}
-                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border-[var(--gis-control-border,#84939c)] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
+                className="gis-control mt-1 bg-muted text-foreground border-input [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
               >
                 <option value="profile_update">Cập nhật hồ sơ kiểm tra thực địa</option>
                 <option value="coordinate_update">Chỉnh sửa tọa độ / Ranh giới</option>
@@ -812,7 +802,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+            <label className="block text-sm font-semibold text-foreground mb-1">
               Địa điểm / Hộ dân / Cơ sở kiểm tra <span className="text-rose-600 dark:text-rose-400">*</span>
               <input
                 type="text"
@@ -820,26 +810,26 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                 placeholder="Ví dụ: Số 1403 Phan Văn Hớn hoặc Tuyến đường Bà Điểm 4"
                 value={manualTitle}
                 onChange={e => setManualTitle(e.target.value)}
-                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] border-[var(--gis-control-border,#84939c)] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
+                className="gis-control mt-1 bg-muted text-foreground placeholder-[var(--gis-muted,#526170)] border-input [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
               />
             </label>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+            <label className="block text-sm font-semibold text-foreground mb-1">
               Mã hồ sơ (nếu có)
               <input
                 type="text"
                 placeholder="Ví dụ: HD-BL-001 hoặc PCCC-BADIEM"
                 value={manualTargetCode}
                 onChange={e => setManualTargetCode(e.target.value)}
-                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] border-[var(--gis-control-border,#84939c)] font-mono [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
+                className="gis-control mt-1 bg-muted text-foreground placeholder-[var(--gis-muted,#526170)] border-input font-mono [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base"
               />
             </label>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-[var(--gis-text,#172c35)] mb-1">
+            <label className="block text-sm font-semibold text-foreground mb-1">
               Nội dung kết quả kiểm tra / thao tác <span className="text-rose-600 dark:text-rose-400">*</span>
               <textarea
                 required
@@ -847,7 +837,7 @@ export const LogsTab: React.FC<LogsTabProps> = ({ logs, households, onSelectHous
                 placeholder="Ghi rõ nội dung kiểm tra, kết quả thực địa, tình trạng ANTT, các yêu cầu đôn đốc..."
                 value={manualDetails}
                 onChange={e => setManualDetails(e.target.value)}
-                className="gis-control mt-1 bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] border-[var(--gis-control-border,#84939c)] resize-none [@media(pointer:coarse)]:text-base"
+                className="gis-control mt-1 bg-muted text-foreground placeholder-[var(--gis-muted,#526170)] border-input resize-none [@media(pointer:coarse)]:text-base"
               />
             </label>
           </div>

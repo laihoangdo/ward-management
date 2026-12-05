@@ -414,7 +414,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                 id="btn-ocr-success-finish"
                 disabled={isSaving}
                 onClick={requestClose}
-                className="px-6 py-2.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-bold text-xs rounded-xl transition-colors cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-2.5 bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-xl transition-colors cursor-pointer inline-flex items-center gap-2"
               >
                 <Check className="w-4 h-4" />
                 <span>Hoàn tất & Đóng cửa sổ</span>
@@ -436,7 +436,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                   onClick={() => setDocTypeMode('auto')}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     docTypeMode === 'auto'
-                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -447,7 +447,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                   onClick={() => setDocTypeMode('cccd')}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     docTypeMode === 'cccd'
-                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -458,7 +458,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                   onClick={() => setDocTypeMode('business_license')}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     docTypeMode === 'business_license'
-                      ? 'bg-[var(--gis-primary,#1c4e3a)] text-white'
+                      ? 'bg-primary text-white'
                       : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -535,7 +535,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                 id="btn-capture-ocr-shot"
                 type="button"
                 onClick={handleCaptureFromVideo}
-                className="px-6 py-2.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
+                className="px-6 py-2.5 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
               >
                 <Camera className="w-4 h-4" />
                 <span>Chụp & Phân Tích OCR Ngay</span>
@@ -580,7 +580,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
           /* STEP 2: PROCESSING ANIMATION */
           <div className="py-12 px-4 text-center space-y-4">
             <div className="relative w-16 h-16 mx-auto">
-              <div className="relative w-16 h-16 rounded-2xl bg-[var(--gis-primary,#1c4e3a)] flex items-center justify-center text-white">
+              <div className="relative w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-white">
                 <Sparkles className="w-8 h-8 animate-spin" />
               </div>
             </div>
@@ -638,7 +638,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                     onClick={() => setApplyMode('add_resident')}
                     className={`px-2 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                       applyMode === 'add_resident'
-                        ? 'bg-[var(--gis-primary,#1c4e3a)] text-white'
+                        ? 'bg-primary text-white'
                         : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600'
                     }`}
                   >
@@ -649,7 +649,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                     onClick={() => setApplyMode('update_owner')}
                     className={`px-2 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                       applyMode === 'update_owner'
-                        ? 'bg-[var(--gis-primary,#1c4e3a)] text-white'
+                        ? 'bg-primary text-white'
                         : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600'
                     }`}
                   >
@@ -660,7 +660,7 @@ export const OcrScanModal: React.FC<OcrScanModalProps> = ({ isOpen, household, o
                     onClick={() => setApplyMode('update_business')}
                     className={`px-2 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                       applyMode === 'update_business'
-                        ? 'bg-[var(--gis-primary,#1c4e3a)] text-white'
+                        ? 'bg-primary text-white'
                         : 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600'
                     }`}
                   >

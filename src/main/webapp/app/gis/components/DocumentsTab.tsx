@@ -85,7 +85,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   const validCount = documents.filter(d => d.status === 'valid').length;
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto text-[var(--gis-text,#172c35)]">
+    <div className="space-y-4 sm:space-y-6 max-w-7xl mx-auto text-foreground">
       <PageHeader
         title="Giấy tờ & ANTT"
         count={`${documents.length.toLocaleString('vi-VN')} hồ sơ`}
@@ -96,7 +96,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
                 expiringCount > 0
                   ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700/60'
-                  : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-muted,#526170)] border-[var(--gis-border,#dce3e6)]'
+                  : 'bg-muted text-muted-foreground border-border'
               }`}
             >
               {expiringCount > 0 && <AlertTriangle aria-hidden="true" className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
@@ -138,16 +138,16 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
       )}
 
       {/* Filter and search bar */}
-      <div className="bg-[var(--gis-surface,#ffffff)] p-3 sm:p-4 rounded-xl border border-[var(--gis-border,#dce3e6)] flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+      <div className="bg-card p-3 sm:p-4 rounded-xl border border-border flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         <div className="relative flex-1 max-w-md">
-          <Search aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+          <Search aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             aria-label="Tìm hồ sơ theo số hiệu, cơ sở hoặc người đại diện"
             placeholder="Tìm số hiệu, cơ sở, người đại diện..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            className="w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base pl-9 pr-3 py-2 text-sm bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)]"
+            className="w-full min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:text-base pl-9 pr-3 py-2 text-sm bg-muted border border-input rounded-lg focus:outline-none focus:border-primary text-foreground placeholder-[var(--gis-muted,#526170)]"
           />
         </div>
 
@@ -156,9 +156,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
             type="button"
             onClick={() => setFilterStatus('all')}
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer border ${
-              filterStatus === 'all'
-                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-white'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+              filterStatus === 'all' ? 'bg-primary border-primary text-white' : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             Tất cả ({documents.length.toLocaleString('vi-VN')})
@@ -171,7 +169,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                 ? 'bg-amber-600 border-amber-600 text-white'
                 : expiringCount > 0
                   ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 border-amber-300 dark:border-amber-700/60'
-                  : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                  : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             <AlertTriangle aria-hidden="true" className="w-3.5 h-3.5" />
@@ -185,7 +183,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                 ? 'bg-red-700 border-red-700 text-white'
                 : expiredCount > 0
                   ? 'bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-300 border-red-300 dark:border-red-700/60 hover:bg-red-100 dark:hover:bg-red-950/60'
-                  : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                  : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             Đã quá hạn ({expiredCount.toLocaleString('vi-VN')})
@@ -194,9 +192,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
             type="button"
             onClick={() => setFilterStatus('valid')}
             className={`px-3 py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer border ${
-              filterStatus === 'valid'
-                ? 'bg-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] text-white'
-                : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+              filterStatus === 'valid' ? 'bg-primary border-primary text-white' : 'bg-muted border-border text-foreground hover:bg-accent'
             }`}
           >
             Hợp lệ ({validCount.toLocaleString('vi-VN')})
@@ -205,26 +201,26 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
       </div>
 
       {(!canRenew || !canRemind) && (
-        <p className="text-sm text-[var(--gis-muted,#526170)]">
+        <p className="text-sm text-muted-foreground">
           {!canRenew ? 'Bạn chưa được cấp quyền gia hạn hồ sơ. ' : ''}
           {!canRemind ? 'Bạn chưa được cấp quyền gửi yêu cầu đôn đốc.' : ''}
         </p>
       )}
       {/* Document List */}
-      <div className="bg-[var(--gis-surface,#ffffff)] p-4 sm:p-6 rounded-xl border border-[var(--gis-border,#dce3e6)] space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--gis-border,#dce3e6)]">
-          <h3 id="document-list-title" className="gis-panel-title text-[var(--gis-text,#172c35)] flex items-center gap-2">
-            <FileText aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)]" />
+      <div className="bg-card p-4 sm:p-6 rounded-xl border border-border space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <h3 id="document-list-title" className="gis-panel-title text-foreground flex items-center gap-2">
+            <FileText aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
             <span className="tabular-nums">Danh sách giấy tờ đang theo dõi ({filteredDocs.length.toLocaleString('vi-VN')})</span>
           </h3>
-          <span className="text-[12px] sm:text-xs text-[var(--gis-muted,#526170)] hidden sm:inline">
+          <span className="text-[12px] sm:text-xs text-muted-foreground hidden sm:inline">
             Cập nhật tự động theo mốc thời gian hành chính
           </span>
         </div>
 
         <div className="space-y-3">
           {paginatedDocs.length === 0 ? (
-            <div className="text-center py-12 text-[var(--gis-muted,#526170)] text-sm">Không tìm thấy hồ sơ nào phù hợp.</div>
+            <div className="text-center py-12 text-muted-foreground text-sm">Không tìm thấy hồ sơ nào phù hợp.</div>
           ) : (
             paginatedDocs.map(doc => {
               const isExpiring = doc.status === 'expiring_soon';
@@ -238,36 +234,36 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                       ? 'bg-red-50/70 dark:bg-red-950/20 border-red-300 dark:border-red-700/60'
                       : isExpiring
                         ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/60 hover:border-amber-400'
-                        : 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+                        : 'bg-muted border-border'
                   }`}
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2 py-0.5 rounded bg-[var(--gis-surface,#ffffff)] text-[var(--gis-accent-text,#1c4e3a)] font-mono text-[12px] font-bold border border-[var(--gis-border,#dce3e6)]">
+                        <span className="px-2 py-0.5 rounded bg-card text-accent-text font-mono text-[12px] font-bold border border-border">
                           {doc.docCode}
                         </span>
-                        <span className="text-xs font-bold text-[var(--gis-text,#172c35)]">• {doc.categoryLabel}</span>
-                        <span className="text-xs font-semibold text-[var(--gis-muted,#526170)]">
+                        <span className="text-xs font-bold text-foreground">• {doc.categoryLabel}</span>
+                        <span className="text-xs font-semibold text-muted-foreground">
                           {doc.householdId ? `Hộ #${doc.householdId}` : 'Chưa liên kết hộ'}
                         </span>
                       </div>
 
-                      <h4 className="gis-item-title text-[var(--gis-text,#172c35)]">{doc.title}</h4>
+                      <h4 className="gis-item-title text-foreground">{doc.title}</h4>
 
-                      <div className="text-xs text-[var(--gis-muted,#526170)] font-medium">
-                        Tên / địa chỉ nguồn: <strong className="text-[var(--gis-text,#172c35)]">{doc.targetName}</strong>{' '}
+                      <div className="text-xs text-muted-foreground font-medium">
+                        Tên / địa chỉ nguồn: <strong className="text-foreground">{doc.targetName}</strong>{' '}
                         {doc.address && `(${doc.address})`}
                       </div>
                     </div>
 
                     {/* Expiry Badge and Actions */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-2.5 sm:gap-3 lg:self-center shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[var(--gis-border,#dce3e6)]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-2.5 sm:gap-3 lg:self-center shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                       <div className="flex items-center justify-between sm:block sm:text-right">
-                        <div className="text-[12px] text-[var(--gis-muted,#526170)]">Hạn hiệu lực:</div>
+                        <div className="text-[12px] text-muted-foreground">Hạn hiệu lực:</div>
                         <div
                           className={`text-xs font-bold tabular-nums ${
-                            isExpiring ? 'text-amber-900 dark:text-amber-300' : 'text-[var(--gis-text,#172c35)]'
+                            isExpiring ? 'text-amber-900 dark:text-amber-300' : 'text-foreground'
                           }`}
                         >
                           {doc.expiryOn || 'Chưa xác nhận'}
@@ -296,7 +292,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                           className={`flex-1 sm:flex-initial px-3 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                             isExpiring
                               ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                              : 'bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] border border-[var(--gis-control-border,#84939c)]'
+                              : 'bg-card hover:bg-accent text-foreground border border-input'
                           }`}
                         >
                           <Send aria-hidden="true" className="w-3 h-3" />
@@ -307,7 +303,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                           type="button"
                           onClick={() => onRenewDocument(doc.id)}
                           disabled={!canRenew}
-                          className="flex-1 sm:flex-initial px-3 py-2 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="flex-1 sm:flex-initial px-3 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <FileCheck aria-hidden="true" className="w-3 h-3" />
                           <span>{doc.expiryOn ? 'Gia hạn' : 'Đối chiếu'}</span>
@@ -316,7 +312,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                           <button
                             type="button"
                             onClick={() => onHistory(doc)}
-                            className="rounded-lg border border-[var(--gis-control-border,#84939c)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] px-3 py-2 text-xs font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+                            className="rounded-lg border border-input bg-card text-foreground hover:bg-muted px-3 py-2 text-xs font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
                           >
                             Lịch sử
                           </button>
@@ -326,16 +322,16 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                   </div>
 
                   {doc.legacyExpiryDate && (
-                    <p className="mt-2 text-xs text-[var(--gis-muted,#526170)]">
+                    <p className="mt-2 text-xs text-muted-foreground">
                       Ngày nguyên văn nguồn (chưa dùng để tính hạn): {doc.legacyExpiryDate}
                     </p>
                   )}
 
                   {hasNotes && (
-                    <div className="mt-2.5 pt-2 border-t border-[var(--gis-border,#dce3e6)] text-xs text-[var(--gis-muted,#526170)] flex items-start gap-2">
-                      <Clock aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-muted,#526170)] shrink-0 mt-0.5" />
+                    <div className="mt-2.5 pt-2 border-t border-border text-xs text-muted-foreground flex items-start gap-2">
+                      <Clock aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
                       <span>
-                        <strong className="text-[var(--gis-text,#172c35)]">Chỉ đạo CSKV:</strong> {doc.notes}
+                        <strong className="text-foreground">Chỉ đạo CSKV:</strong> {doc.notes}
                       </span>
                     </div>
                   )}
@@ -367,7 +363,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
             <button
               type="button"
               onClick={() => setConfirmReminderId(null)}
-              className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] px-4 py-2 text-sm font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+              className="rounded-lg border border-border bg-card text-foreground hover:bg-muted px-4 py-2 text-sm font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
             >
               Hủy
             </button>
@@ -378,7 +374,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                 onSendReminder(confirmReminderDoc.id);
                 setConfirmReminderId(null);
               }}
-              className="rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white px-4 py-2 text-sm font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+              className="rounded-lg bg-primary hover:bg-primary-hover text-white px-4 py-2 text-sm font-semibold min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
             >
               Xác nhận gửi
             </button>
@@ -386,13 +382,12 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
         }
       >
         {confirmReminderDoc && (
-          <div className="space-y-3 text-sm text-[var(--gis-text,#172c35)]">
-            <p className="m-0 text-[var(--gis-muted,#526170)]">Hệ thống sẽ lưu yêu cầu nhắc nhở / đôn đốc gia hạn giấy tờ cho hồ sơ sau:</p>
-            <div className="rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] p-3 space-y-1">
-              <p className="m-0 font-bold text-[var(--gis-text,#172c35)]">{confirmReminderDoc.title}</p>
-              <p className="m-0 text-xs text-[var(--gis-muted,#526170)]">
-                Đối tượng: <strong className="text-[var(--gis-text,#172c35)]">{confirmReminderDoc.targetName}</strong> · Mã:{' '}
-                {confirmReminderDoc.docCode}
+          <div className="space-y-3 text-sm text-foreground">
+            <p className="m-0 text-muted-foreground">Hệ thống sẽ lưu yêu cầu nhắc nhở / đôn đốc gia hạn giấy tờ cho hồ sơ sau:</p>
+            <div className="rounded-lg border border-border bg-muted p-3 space-y-1">
+              <p className="m-0 font-bold text-foreground">{confirmReminderDoc.title}</p>
+              <p className="m-0 text-xs text-muted-foreground">
+                Đối tượng: <strong className="text-foreground">{confirmReminderDoc.targetName}</strong> · Mã: {confirmReminderDoc.docCode}
               </p>
             </div>
           </div>

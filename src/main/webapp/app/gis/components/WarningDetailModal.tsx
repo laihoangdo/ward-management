@@ -190,13 +190,13 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
       }
       footer={
         <div className="w-full flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[12px] text-[var(--gis-muted,#526170)]">
+          <span className="text-[12px] text-muted-foreground">
             {canViewSecurity ? 'Hệ thống An ninh Địa bàn CAND - Bảo mật 24/7' : 'Theo dõi giấy phép ANTT & PCCC địa bàn'}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white font-semibold rounded-lg text-xs min-h-[40px] cursor-pointer"
+            className="px-4 py-2 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg text-xs min-h-[40px] cursor-pointer"
           >
             Đóng bảng cảnh báo
           </button>
@@ -206,14 +206,14 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
       <div className="space-y-4">
         {/* Tab switch (Super Admin only per Decision 3A) */}
         {canViewSecurity && (
-          <div className="flex flex-wrap gap-1 border-b border-[var(--gis-border,#dce3e6)] -mx-4 px-4 pb-2">
+          <div className="flex flex-wrap gap-1 border-b border-border -mx-4 px-4 pb-2">
             <button
               type="button"
               onClick={() => setActiveTab('security')}
               className={`py-2 px-3.5 text-xs font-bold border-b-2 rounded-t-lg flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px] ${
                 effectiveTab === 'security'
-                  ? 'border-red-600 text-red-700 dark:text-rose-300 bg-[var(--gis-surface-soft,#f1f5f3)]'
-                  : 'border-transparent text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+                  ? 'border-red-600 text-red-700 dark:text-rose-300 bg-muted'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <ShieldAlert aria-hidden="true" className="w-3.5 h-3.5 text-red-600 dark:text-rose-400" />
@@ -224,8 +224,8 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
               onClick={() => setActiveTab('licenses')}
               className={`py-2 px-3.5 text-xs font-bold border-b-2 rounded-t-lg flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px] ${
                 effectiveTab === 'licenses'
-                  ? 'border-amber-600 text-amber-800 dark:text-amber-300 bg-[var(--gis-surface-soft,#f1f5f3)]'
-                  : 'border-transparent text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+                  ? 'border-amber-600 text-amber-800 dark:text-amber-300 bg-muted'
+                  : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               <AlertTriangle aria-hidden="true" className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
@@ -245,7 +245,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
         {/* Tab Content: Security Alerts (Super Admin only) */}
         {canViewSecurity && effectiveTab === 'security' && (
           <div className="space-y-4 text-xs">
-            <div className="p-3 bg-[var(--gis-surface-soft,#f1f5f3)] rounded-lg border border-[var(--gis-border,#dce3e6)] text-[var(--gis-muted,#526170)] text-[12px] leading-relaxed flex items-start gap-2">
+            <div className="p-3 bg-muted rounded-lg border border-border text-muted-foreground text-[12px] leading-relaxed flex items-start gap-2">
               <Lock aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <strong>Chính sách Bảo mật CAND:</strong> Quản trị viên sau khi kiểm tra nhật ký truy vấn bất thường cần nhấn{' '}
@@ -255,7 +255,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
             </div>
 
             {localAlerts.length === 0 ? (
-              <p className="text-sm text-[var(--gis-muted,#526170)] m-0">Hiện chưa có cảnh báo an ninh nào.</p>
+              <p className="text-sm text-muted-foreground m-0">Hiện chưa có cảnh báo an ninh nào.</p>
             ) : (
               <div className="space-y-3.5">
                 {paginatedAlerts.map(alert => (
@@ -263,7 +263,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                     key={alert.id}
                     className={`p-4 rounded-xl border transition-colors space-y-3 ${
                       alert.resolved
-                        ? 'bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)] opacity-90'
+                        ? 'bg-muted border-border opacity-90'
                         : alert.severity === 'critical'
                           ? 'bg-red-50/70 dark:bg-rose-950/30 border-red-300 dark:border-rose-800'
                           : alert.severity === 'high'
@@ -285,7 +285,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                           >
                             {alert.severity}
                           </span>
-                          <span className="font-mono text-xs font-bold text-[var(--gis-text,#172c35)]">Mã sự cố: {alert.id}</span>
+                          <span className="font-mono text-xs font-bold text-foreground">Mã sự cố: {alert.id}</span>
 
                           {/* Resolved Status Badge */}
                           {alert.resolved ? (
@@ -301,25 +301,25 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                           )}
                         </div>
 
-                        <h4 className="font-bold text-sm text-[var(--gis-text,#172c35)] pt-0.5 m-0">{alert.title}</h4>
+                        <h4 className="font-bold text-sm text-foreground pt-0.5 m-0">{alert.title}</h4>
                       </div>
 
-                      <span className="text-[12px] tabular-nums text-[var(--gis-muted,#526170)] whitespace-nowrap">{alert.timestamp}</span>
+                      <span className="text-[12px] tabular-nums text-muted-foreground whitespace-nowrap">{alert.timestamp}</span>
                     </div>
 
-                    <p className="text-[var(--gis-text,#172c35)] text-xs leading-relaxed bg-[var(--gis-surface,#ffffff)] p-2.5 rounded-lg border border-[var(--gis-border,#dce3e6)] m-0">
+                    <p className="text-foreground text-xs leading-relaxed bg-card p-2.5 rounded-lg border border-border m-0">
                       {alert.details}
                     </p>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px] text-[var(--gis-muted,#526170)] bg-[var(--gis-surface,#ffffff)] p-2.5 rounded border border-[var(--gis-border,#dce3e6)]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px] text-muted-foreground bg-card p-2.5 rounded border border-border">
                       <div>
                         IP nguồn: <strong className="font-mono text-rose-700 dark:text-rose-300">{alert.sourceIp}</strong>
                       </div>
                       <div>
-                        Đối tượng: <strong className="text-[var(--gis-text,#172c35)]">{alert.attemptedEmailOrUser || 'Không rõ'}</strong>
+                        Đối tượng: <strong className="text-foreground">{alert.attemptedEmailOrUser || 'Không rõ'}</strong>
                       </div>
                       <div>
-                        Tài nguyên đích: <strong className="text-[var(--gis-text,#172c35)]">{alert.targetResource}</strong>
+                        Tài nguyên đích: <strong className="text-foreground">{alert.targetResource}</strong>
                       </div>
                       <div>
                         Email nhận cảnh báo: <strong className="text-blue-700 dark:text-blue-300">{alert.adminEmailTarget}</strong>
@@ -347,7 +347,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
 
                     {/* Actions for unresolved alerts */}
                     {!alert.resolved && (
-                      <div className="pt-2 border-t border-[var(--gis-border,#dce3e6)] flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => handleQuickBlacklist(alert)}
@@ -362,7 +362,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                           type="button"
                           onClick={() => handleConfirmResolve(alert)}
                           disabled={resolvingId === alert.id}
-                          className="px-3.5 py-1.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]"
+                          className="px-3.5 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg font-bold text-[12px] flex items-center gap-1.5 transition-colors cursor-pointer min-h-[40px]"
                         >
                           <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                           <span>{resolvingId === alert.id ? 'Đang ghi nhận...' : 'Đã xác minh & Xử lý xong'}</span>
@@ -393,13 +393,13 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
         {/* Tab Content: Business License Warnings */}
         {effectiveTab === 'licenses' && (
           <div className="space-y-3.5 text-xs">
-            <p className="text-[var(--gis-muted,#526170)] text-[12px] sm:text-xs leading-relaxed m-0">
+            <p className="text-muted-foreground text-[12px] sm:text-xs leading-relaxed m-0">
               Theo quy định an ninh trật tự và PCCC, các cơ sở kinh doanh có điều kiện phải nộp hồ sơ gia hạn tối thiểu 15 ngày trước thời
               hạn hết hiệu lực.
             </p>
 
             {warningHouseholds.length === 0 && expiringDocuments.length === 0 ? (
-              <p className="text-sm text-[var(--gis-muted,#526170)] p-3 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] m-0">
+              <p className="text-sm text-muted-foreground p-3 rounded-lg bg-muted border border-border m-0">
                 Hiện không có cơ sở nào có giấy phép cần đôn đốc.
               </p>
             ) : (
@@ -414,9 +414,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <Store aria-hidden="true" className="w-4 h-4 text-amber-800 dark:text-amber-300 shrink-0" />
-                          <span className="font-bold text-xs sm:text-sm text-[var(--gis-text,#172c35)] truncate">
-                            {h.businessName || h.ownerName}
-                          </span>
+                          <span className="font-bold text-xs sm:text-sm text-foreground truncate">{h.businessName || h.ownerName}</span>
                         </div>
                         {h.licenseExpiry && (
                           <span className="px-2 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100 font-bold text-[12px] tabular-nums shrink-0">
@@ -425,16 +423,16 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                         )}
                       </div>
 
-                      <div className="text-[var(--gis-muted,#526170)] flex items-center gap-1 text-[12px] sm:text-xs">
+                      <div className="text-muted-foreground flex items-center gap-1 text-[12px] sm:text-xs">
                         <MapPin aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           Số {h.houseNumber} {h.street}, {h.hamlet}
                         </span>
                       </div>
 
-                      <div className="text-[var(--gis-muted,#526170)] flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-xs">
+                      <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-[12px] sm:text-xs">
                         <span>
-                          Đại diện: <strong className="text-[var(--gis-text,#172c35)]">{h.ownerName}</strong>
+                          Đại diện: <strong className="text-foreground">{h.ownerName}</strong>
                         </span>
                         {h.ownerPhone && <span className="tabular-nums font-bold text-blue-700 dark:text-blue-300">{h.ownerPhone}</span>}
                       </div>
@@ -490,9 +488,9 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
             )}
 
             {expiringDocuments.length > 0 && (
-              <div className="space-y-2.5 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
+              <div className="space-y-2.5 pt-2 border-t border-border">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="m-0 text-xs sm:text-sm font-bold text-[var(--gis-text,#172c35)] flex items-center gap-1.5">
+                  <h4 className="m-0 text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
                     <FileText aria-hidden="true" className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
                     <span>Hồ sơ giấy tờ sắp hết hạn / quá hạn ({expiringDocuments.length})</span>
                   </h4>
@@ -503,7 +501,7 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                         onClose();
                         onOpenExpiringDocuments();
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold min-h-[40px] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold min-h-[40px] cursor-pointer"
                     >
                       Mở Giấy tờ & ANTT
                     </button>
@@ -516,10 +514,8 @@ export const WarningDetailModal: React.FC<WarningDetailModalProps> = ({
                       className="p-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs sm:text-sm font-semibold text-[var(--gis-text,#172c35)]">{doc.title}</div>
-                        <div className="text-xs text-[var(--gis-muted,#526170)]">
-                          {[doc.targetName, doc.address].filter(Boolean).join(' · ')}
-                        </div>
+                        <div className="text-xs sm:text-sm font-semibold text-foreground">{doc.title}</div>
+                        <div className="text-xs text-muted-foreground">{[doc.targetName, doc.address].filter(Boolean).join(' · ')}</div>
                       </div>
                       <span className="px-2 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-100 font-semibold text-xs tabular-nums shrink-0">
                         {doc.status === 'expired' ? 'Đã hết hạn' : 'Sắp hết hạn'}

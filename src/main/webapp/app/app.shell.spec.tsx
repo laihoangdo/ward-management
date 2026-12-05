@@ -117,7 +117,7 @@ describe('app shell Bootstrap isolation', () => {
     expect(document.body.classList.contains('jhipster-shell')).toBe(false);
     expect(screen.queryByTestId('jhipster-header')).toBeNull();
     const wrapper = view.container.querySelector('.gis-viewport-wrapper');
-    expect(wrapper?.className).toContain('bg-[var(--gis-background,#f4f7f6)]');
+    expect(wrapper?.className).toContain('bg-background');
 
     fireEvent.click(screen.getByRole('button', { name: 'Go Admin Health' }));
     expect(document.body.classList.contains('jhipster-shell')).toBe(true);

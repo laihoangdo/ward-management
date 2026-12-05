@@ -53,7 +53,7 @@ export const AppContent = () => {
 
   if (isGisDashboard) {
     return (
-      <div className="gis-viewport-wrapper w-full h-screen h-[100dvh] overflow-hidden m-0 p-0 bg-[var(--gis-background,#f4f7f6)] dark:bg-[#0b1520]">
+      <div className="gis-viewport-wrapper w-full h-screen h-[100dvh] overflow-hidden m-0 p-0 bg-background dark:bg-[#0b1520]">
         <ToastContainer position="top-left" className="toastify-container" toastClassName="toastify-toast" />
         <ErrorBoundary>
           <AppRoutes />

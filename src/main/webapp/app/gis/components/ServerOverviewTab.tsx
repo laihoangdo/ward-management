@@ -122,12 +122,12 @@ export function ServerOverviewTab({
   return (
     <div aria-busy={loading || detailLoading} className="space-y-3">
       {loading && (
-        <p role="status" className="m-0 text-sm text-[var(--gis-muted,#526170)]">
+        <p role="status" className="m-0 text-sm text-muted-foreground">
           Đang tải thống kê địa bàn…
         </p>
       )}
       {detailLoading && (
-        <p role="status" className="m-0 text-sm text-[var(--gis-muted,#526170)]">
+        <p role="status" className="m-0 text-sm text-muted-foreground">
           Đang tải hồ sơ hộ dân…
         </p>
       )}

@@ -23,15 +23,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const isSecondaryTabActive = !primaryMobileTabs.includes(activeTab);
   const mobileNavBtn = (isActive: boolean) =>
     `flex flex-col items-center justify-center flex-1 py-1 px-0.5 rounded-lg transition-colors min-w-0 min-h-[44px] ${
-      isActive
-        ? 'text-[var(--gis-accent-text,#1c4e3a)] font-semibold bg-[var(--gis-selected,#e8f1ec)]'
-        : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+      isActive ? 'text-accent-text font-semibold bg-accent' : 'text-muted-foreground hover:text-foreground'
     }`;
 
   return (
     <nav
       aria-label="Điều hướng nhanh trên thiết bị di động"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--gis-surface,#ffffff)] border-t border-[var(--gis-border,#dce3e6)] px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around gap-0.5"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-card border-t border-border px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around gap-0.5"
     >
       {canOpenMenu('overview') && (
         <button

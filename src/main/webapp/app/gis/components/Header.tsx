@@ -68,7 +68,7 @@ const FALLBACK_TITLES: Partial<Record<NavigationTab, string>> = {
 };
 
 const iconButton =
-  'h-11 w-11 lg:h-10 lg:w-10 rounded-lg border border-[var(--gis-border,#dce3e6)] text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors flex items-center justify-center shrink-0 cursor-pointer';
+  'h-11 w-11 lg:h-10 lg:w-10 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors flex items-center justify-center shrink-0 cursor-pointer';
 
 interface OfficerAccountMenuProps {
   currentUser: AppUser;
@@ -100,13 +100,13 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
           id="btn-header-account"
           aria-label={`Tài khoản cán bộ: ${officerInfo.displayName}`}
           title={`Tài khoản: ${officerInfo.displayName}`}
-          className="gis-header-account-trigger inline-flex items-center gap-1.5 h-11 lg:h-10 px-2.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] transition-colors cursor-pointer"
+          className="gis-header-account-trigger inline-flex items-center gap-1.5 h-11 lg:h-10 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
         >
-          <User aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+          <User aria-hidden="true" className="w-4 h-4 text-accent-text shrink-0" />
           <span className="gis-header-account-name text-sm font-medium max-w-[96px] xl:max-w-[110px] 2xl:max-w-[140px] truncate">
             {currentUser.fullName || currentUser.username}
           </span>
-          <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-muted,#526170)] shrink-0" />
+          <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         </PopoverTrigger>
 
         <PopoverContent
@@ -118,27 +118,25 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
         >
           <div className="space-y-1.5">
             <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded border ${roleInfo.bg}`}>{roleInfo.label}</span>
-            <div className="text-sm font-bold text-[var(--gis-text,#172c35)] break-words">{officerInfo.displayName}</div>
-            {officerInfo.displayPosition && (
-              <div className="text-xs text-[var(--gis-muted,#526170)] break-words">{officerInfo.displayPosition}</div>
-            )}
+            <div className="text-sm font-bold text-foreground break-words">{officerInfo.displayName}</div>
+            {officerInfo.displayPosition && <div className="text-xs text-muted-foreground break-words">{officerInfo.displayPosition}</div>}
           </div>
 
           {currentUser.badgeNumber && (
-            <div className="mt-2.5 pt-2 border-t border-[var(--gis-border,#dce3e6)] flex items-center gap-1.5 text-xs text-[var(--gis-text,#172c35)]">
+            <div className="mt-2.5 pt-2 border-t border-border flex items-center gap-1.5 text-xs text-foreground">
               <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${roleInfo.indicator}`} />
               <span className="tabular-nums whitespace-normal break-words">Số hiệu: {currentUser.badgeNumber}</span>
             </div>
           )}
 
           {(currentUser.assignedWard || currentUser.assignedHamlets?.length > 0) && (
-            <div className="mt-2 text-xs text-[var(--gis-muted,#526170)] flex items-start gap-1.5">
+            <div className="mt-2 text-xs text-muted-foreground flex items-start gap-1.5">
               <MapPin aria-hidden="true" className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <TerritorySummary ward={currentUser.assignedWard} hamlets={currentUser.assignedHamlets ?? []} />
             </div>
           )}
 
-          <div className="mt-3 pt-2.5 border-t border-[var(--gis-border,#dce3e6)] flex flex-col gap-1">
+          <div className="mt-3 pt-2.5 border-t border-border flex flex-col gap-1">
             {onOpenSettings && (
               <button
                 type="button"
@@ -146,9 +144,9 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
                   setIsAccountOpen(false);
                   onOpenSettings();
                 }}
-                className="w-full min-h-[44px] lg:min-h-[40px] px-2.5 rounded-lg text-sm font-medium text-left text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] flex items-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] lg:min-h-[40px] px-2.5 rounded-lg text-sm font-medium text-left text-foreground hover:bg-muted flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Settings aria-hidden="true" className="w-4 h-4 text-[var(--gis-muted,#526170)] shrink-0" />
+                <Settings aria-hidden="true" className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span>Cài đặt & Tài khoản</span>
               </button>
             )}
@@ -159,9 +157,9 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
                   setIsAccountOpen(false);
                   onSwitchAccount();
                 }}
-                className="w-full min-h-[44px] lg:min-h-[40px] px-2.5 rounded-lg text-sm font-medium text-left text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] flex items-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] lg:min-h-[40px] px-2.5 rounded-lg text-sm font-medium text-left text-foreground hover:bg-muted flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <RefreshCw aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+                <RefreshCw aria-hidden="true" className="w-4 h-4 text-accent-text shrink-0" />
                 <span>Đổi tài khoản</span>
               </button>
             )}
@@ -227,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
   const resolvedScopeLabel = (scopeLabel ?? (currentUser ? currentUser.unit || currentUser.assignedWard || '' : '')).trim();
 
   return (
-    <header className="gis-header h-14 bg-[var(--gis-surface,#ffffff)] border-b border-[var(--gis-border,#dce3e6)] px-2 sm:px-3.5 lg:px-3 xl:px-4 flex items-center justify-between gap-2 sticky top-0 z-20 shrink-0 w-full transition-colors select-none">
+    <header className="gis-header h-14 bg-card border-b border-border px-2 sm:px-3.5 lg:px-3 xl:px-4 flex items-center justify-between gap-2 sticky top-0 z-20 shrink-0 w-full transition-colors select-none">
       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
         {onToggleDesktopSidebar && (
           <button
@@ -262,14 +260,14 @@ export const Header: React.FC<HeaderProps> = ({
           id="btn-header-home"
           aria-label="Về trang chủ"
           title="Về trang chủ"
-          className="gis-header-home gis-header-icon hidden sm:flex items-center justify-center h-11 w-11 lg:h-10 lg:w-10 rounded-lg border border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] transition-colors shrink-0"
+          className="gis-header-home gis-header-icon hidden sm:flex items-center justify-center h-11 w-11 lg:h-10 lg:w-10 rounded-lg border border-border hover:bg-muted transition-colors shrink-0"
         >
-          <Home aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)]" />
+          <Home aria-hidden="true" className="w-4 h-4 text-accent-text" />
         </Link>
 
         <div className="min-w-0 flex-1 flex items-center gap-2">
           <h1
-            className="gis-header-title text-base sm:text-lg font-bold text-[var(--gis-text,#172c35)] leading-tight truncate m-0 p-0"
+            className="gis-header-title text-base sm:text-lg font-bold text-foreground leading-tight truncate m-0 p-0"
             style={{ margin: 0, fontWeight: 700 }}
             title={title || FALLBACK_TITLES[activeTab] || 'Quản lý địa bàn'}
           >
@@ -283,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
           />
           {resolvedScopeLabel && (
             <span
-              className="gis-header-scope hidden md:inline-flex items-center max-w-[200px] min-w-0 shrink-[99] truncate px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-muted,#526170)] border border-[var(--gis-border,#dce3e6)]"
+              className="gis-header-scope hidden md:inline-flex items-center max-w-[200px] min-w-0 shrink-[99] truncate px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground border border-border"
               title={resolvedScopeLabel}
             >
               {resolvedScopeLabel}
@@ -294,7 +292,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       <div className="gis-header-actions flex items-center gap-1 sm:gap-1.5 2xl:gap-2 shrink-0">
         <div className="gis-header-search relative hidden lg:block shrink-0">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
             aria-label="Tìm hộ dân, số nhà hoặc số điện thoại"
@@ -307,7 +305,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onSearchChange('');
               }
             }}
-            className="w-full h-10 pl-9 pr-16 text-sm bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] focus:bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] placeholder-[var(--gis-muted,#526170)] transition-colors"
+            className="w-full h-10 pl-9 pr-16 text-sm bg-muted border border-input rounded-lg focus:outline-none focus:border-primary focus:bg-card text-foreground placeholder-[var(--gis-muted,#526170)] transition-colors"
           />
           <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
             {searchQuery && (
@@ -315,7 +313,7 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Xóa tìm kiếm"
-                className="h-8 w-8 flex items-center justify-center text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] rounded-md transition-colors cursor-pointer"
+                className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer"
                 title="Xóa tìm kiếm"
               >
                 <X className="w-3.5 h-3.5" />
@@ -327,7 +325,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setIsVoiceModalOpen(true)}
               aria-label="Tìm kiếm bằng giọng nói"
               title="Tìm kiếm bằng giọng nói Tiếng Việt"
-              className="h-8 w-8 flex items-center justify-center text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] rounded-md transition-colors cursor-pointer"
+              className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer"
             >
               <Mic className="w-4 h-4" />
             </button>
@@ -342,8 +340,8 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
           className={`gis-header-mobile-search-toggle lg:hidden h-11 w-11 rounded-lg border transition-colors flex items-center justify-center cursor-pointer shrink-0 ${
             isMobileSearchOpen || searchQuery
-              ? 'bg-[var(--gis-selected,#e8f1ec)] border-[var(--gis-primary,#1c4e3a)] text-[var(--gis-accent-text,#1c4e3a)]'
-              : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] border-[var(--gis-border,#dce3e6)]'
+              ? 'bg-accent border-primary text-accent-text'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted border-border'
           }`}
           title="Tìm kiếm nhanh"
         >
@@ -379,8 +377,8 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label={`${clockTime}, ${clockDate}`}
           role="timer"
         >
-          <span className="font-semibold tabular-nums text-base leading-none text-[var(--gis-text,#172c35)]">{clockTime}</span>
-          <span className="gis-clock-date text-xs font-medium text-[var(--gis-muted,#526170)] mt-0.5 whitespace-nowrap">{clockDate}</span>
+          <span className="font-semibold tabular-nums text-base leading-none text-foreground">{clockTime}</span>
+          <span className="gis-clock-date text-xs font-medium text-muted-foreground mt-0.5 whitespace-nowrap">{clockDate}</span>
         </div>
 
         {onToggleTheme && (
@@ -431,10 +429,10 @@ export const Header: React.FC<HeaderProps> = ({
               setIsMobileSearchOpen(false);
             }
           }}
-          className="absolute top-full left-0 right-0 bg-[var(--gis-surface,#ffffff)] p-3 border-b border-[var(--gis-border,#dce3e6)] lg:hidden z-30 animate-in slide-in-from-top-2 duration-150"
+          className="absolute top-full left-0 right-0 bg-card p-3 border-b border-border lg:hidden z-30 animate-in slide-in-from-top-2 duration-150"
         >
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
               aria-label="Tìm hộ dân, số nhà hoặc số điện thoại"
@@ -442,7 +440,7 @@ export const Header: React.FC<HeaderProps> = ({
               placeholder="Tìm theo tên chủ hộ, số nhà, SĐT..."
               value={searchQuery}
               onChange={e => onSearchChange(e.target.value)}
-              className="w-full h-11 pl-9 pr-24 text-base bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] rounded-lg focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] focus:bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)]"
+              className="w-full h-11 pl-9 pr-24 text-base bg-muted border border-input rounded-lg focus:outline-none focus:border-primary focus:bg-card text-foreground"
             />
             <div className="absolute right-0.5 top-1/2 -translate-y-1/2 flex items-center">
               {searchQuery && (
@@ -451,7 +449,7 @@ export const Header: React.FC<HeaderProps> = ({
                   aria-label="Xóa tìm kiếm"
                   title="Xóa tìm kiếm"
                   onClick={() => onSearchChange('')}
-                  className="h-11 w-11 flex items-center justify-center text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] rounded-md cursor-pointer"
+                  className="h-11 w-11 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -459,7 +457,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setIsVoiceModalOpen(true)}
-                className="h-11 w-11 flex items-center justify-center text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] rounded-md transition-colors cursor-pointer"
+                className="h-11 w-11 flex items-center justify-center text-muted-foreground hover:text-foreground rounded-md transition-colors cursor-pointer"
                 title="Bấm để nói"
                 aria-label="Tìm kiếm bằng giọng nói"
               >

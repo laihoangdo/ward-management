@@ -116,7 +116,7 @@ const StreetFilter: React.FC<{
   onSelect: (value: string) => void;
 }> = ({ streets, selected, onSelect }) =>
   streets.length === 0 ? (
-    <span id="filter-street-empty" className="text-[var(--gis-muted,#526170)]">
+    <span id="filter-street-empty" className="text-muted-foreground">
       Chưa có dữ liệu tên đường (địa chỉ nguồn chưa tách tên đường)
     </span>
   ) : (
@@ -129,9 +129,7 @@ const StreetFilter: React.FC<{
           aria-pressed={selected === name}
           onClick={() => onSelect(name)}
           className={`px-2.5 py-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
-            selected === name
-              ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
-              : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-selected,#e8f1ec)] border border-[var(--gis-border,#dce3e6)]'
+            selected === name ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:bg-accent border border-border'
           }`}
         >
           {name === 'all' ? 'Tất cả đường' : `${name} (${count})`}
@@ -144,7 +142,7 @@ const StreetFilter: React.FC<{
 const HouseholdCardTags: React.FC<{ household: HouseholdFacility }> = ({ household }) => (
   <>
     {household.legacyHamlet && (
-      <span className="text-[12px] px-1.5 py-0.2 rounded bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] font-semibold border border-[var(--gis-border,#dce3e6)]">
+      <span className="text-[12px] px-1.5 py-0.2 rounded bg-muted text-foreground font-semibold border border-border">
         {getHouseholdLegacyHamlet(household)}
       </span>
     )}
@@ -162,10 +160,10 @@ const LegacyHamletFilter: React.FC<{
   selected: string;
   onSelect: (value: string) => void;
 }> = ({ options, selected, onSelect }) => (
-  <div className="pt-2 border-t border-[var(--gis-border,#dce3e6)] flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+  <div className="pt-2 border-t border-border flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
     <div className="flex items-center gap-1.5 shrink-0">
-      <span className="w-2 h-2 rounded-full bg-[var(--gis-muted,#526170)]" />
-      <span className="text-xs font-bold text-[var(--gis-text,#172c35)]" title="Ấp trước sáp nhập, theo file nguồn của cán bộ quản lý ấp">
+      <span className="w-2 h-2 rounded-full bg-muted-foreground" />
+      <span className="text-xs font-bold text-foreground" title="Ấp trước sáp nhập, theo file nguồn của cán bộ quản lý ấp">
         Ấp cũ (nguồn):
       </span>
     </div>
@@ -181,9 +179,7 @@ const LegacyHamletFilter: React.FC<{
         aria-pressed={selected === 'all'}
         onClick={() => onSelect('all')}
         className={`px-2.5 py-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
-          selected === 'all'
-            ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
-            : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+          selected === 'all' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground border border-border hover:bg-accent'
         }`}
       >
         Tất cả ấp cũ
@@ -198,8 +194,8 @@ const LegacyHamletFilter: React.FC<{
           onClick={() => onSelect(name)}
           className={`px-2.5 py-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-medium transition-colors shrink-0 whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
             selected === name
-              ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)] font-bold'
-              : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+              ? 'bg-primary text-primary-foreground font-bold'
+              : 'bg-muted text-foreground border border-border hover:bg-accent'
           }`}
         >
           <span>{name}</span>
@@ -224,22 +220,22 @@ const HouseholdClassification: React.FC<{
     </div>
 
     <div className="grid grid-cols-2 gap-2 text-xs">
-      <div className="bg-[var(--gis-surface,#ffffff)] p-2 rounded-lg border border-[var(--gis-border,#dce3e6)] col-span-2">
-        <span className="text-[12px] text-[var(--gis-muted,#526170)] block font-semibold">Ấp cũ (theo nguồn nhập):</span>
-        <span className="font-bold text-[var(--gis-text,#172c35)] text-sm">{getHouseholdLegacyHamlet(household)}</span>
+      <div className="bg-card p-2 rounded-lg border border-border col-span-2">
+        <span className="text-[12px] text-muted-foreground block font-semibold">Ấp cũ (theo nguồn nhập):</span>
+        <span className="font-bold text-foreground text-sm">{getHouseholdLegacyHamlet(household)}</span>
       </div>
-      <div className="bg-[var(--gis-surface,#ffffff)] p-2 rounded-lg border border-[var(--gis-border,#dce3e6)]">
-        <span className="text-[12px] text-[var(--gis-muted,#526170)] block font-semibold">Tổ dân phố:</span>
+      <div className="bg-card p-2 rounded-lg border border-border">
+        <span className="text-[12px] text-muted-foreground block font-semibold">Tổ dân phố:</span>
         <span
           className={`font-extrabold text-sm ${
-            household.neighborhoodGroup?.trim() ? 'text-blue-700 dark:text-blue-300' : 'text-[var(--gis-muted,#526170)]'
+            household.neighborhoodGroup?.trim() ? 'text-blue-700 dark:text-blue-300' : 'text-muted-foreground'
           }`}
         >
           {getHouseholdNeighborhoodGroup(household)}
         </span>
       </div>
-      <div className="bg-[var(--gis-surface,#ffffff)] p-2 rounded-lg border border-[var(--gis-border,#dce3e6)]">
-        <span className="text-[12px] text-[var(--gis-muted,#526170)] block font-semibold">Vị trí / Tuyến hẻm:</span>
+      <div className="bg-card p-2 rounded-lg border border-border">
+        <span className="text-[12px] text-muted-foreground block font-semibold">Vị trí / Tuyến hẻm:</span>
         <span className={ALLEY_VALUE_TEXT} title={getHouseholdAlley(household)}>
           {getHouseholdAlley(household)}
         </span>
@@ -263,7 +259,7 @@ const HouseholdClassification: React.FC<{
         <button
           id="btn-isolate-group"
           onClick={() => onIsolateGroup(getHouseholdNeighborhoodGroup(household))}
-          className="flex-1 py-1 px-2 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-lg text-[12px] font-bold transition-colors cursor-pointer text-center"
+          className="flex-1 py-1 px-2 bg-primary hover:bg-primary-hover text-white rounded-lg text-[12px] font-bold transition-colors cursor-pointer text-center"
           title="Chỉ hiển thị các nhà cùng Tổ này trên bản đồ"
         >
           Chỉ xem {getHouseholdNeighborhoodGroup(household)}
@@ -452,7 +448,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
           badge:
             'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700/70',
           dot: 'bg-emerald-600',
-          boxBorder: 'border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:border-[var(--gis-control-border,#84939c)]',
+          boxBorder: 'border-border bg-card hover:border-input',
         };
     }
   };
@@ -499,7 +495,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                   setIsFullscreen(false);
                   onNavigateTab('field-3d-map');
                 }}
-                className="px-3 py-1.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                 title="Mở bản đồ không gian 3D thực địa"
               >
                 <Compass className="w-3.5 h-3.5" />
@@ -522,28 +518,28 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
 
       {/* Header Banner */}
       {!isFullscreen && (
-        <div className="bg-[var(--gis-surface,#ffffff)] p-3.5 sm:p-5 rounded-xl border border-[var(--gis-border,#dce3e6)]">
+        <div className="bg-card p-3.5 sm:p-5 rounded-xl border border-border">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
             <div>
-              <h2 id="map-title" className="text-xl sm:text-2xl font-bold text-[var(--gis-text,#172c35)] tracking-tight">
+              <h2 id="map-title" className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                 Sơ đồ địa bàn tương tác
               </h2>
-              <p id="map-description" className="hidden sm:block text-sm text-[var(--gis-muted,#526170)] mt-0.5 mb-0">
+              <p id="map-description" className="hidden sm:block text-sm text-muted-foreground mt-0.5 mb-0">
                 Lọc nhanh theo ấp cũ, tổ dân phố hoặc tuyến hẻm để quan sát khu vực phụ trách rõ nét, loại bỏ dữ liệu dư thừa.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Toggle Only Warnings */}
-              <label className="gis-check-row px-3 py-2 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-xl cursor-pointer hover:bg-[var(--gis-selected,#e8f1ec)] transition-colors min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]">
+              <label className="gis-check-row px-3 py-2 bg-muted border border-border rounded-xl cursor-pointer hover:bg-accent transition-colors min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]">
                 <input
                   type="checkbox"
                   id="map-alert-toggle"
                   checked={onlyWarnings}
                   onChange={e => setOnlyWarnings(e.target.checked)}
-                  className="w-4 h-4 text-amber-600 rounded border-[var(--gis-control-border,#84939c)] focus:ring-amber-500 cursor-pointer"
+                  className="w-4 h-4 text-amber-600 rounded border-input focus:ring-amber-500 cursor-pointer"
                 />
-                <span id="map-alert-toggle-label" className="text-sm font-semibold text-[var(--gis-text,#172c35)]">
+                <span id="map-alert-toggle-label" className="text-sm font-semibold text-foreground">
                   Chỉ hiện cảnh báo
                 </span>
               </label>
@@ -553,7 +549,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 id="map-refresh-button"
                 type="button"
                 onClick={onRefresh}
-                className="px-3.5 py-2 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-[var(--gis-on-primary,#ffffff)] rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+                className="px-3.5 py-2 bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg text-sm font-semibold transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Cập nhật</span>
@@ -564,7 +560,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 id="map-reset-button"
                 type="button"
                 onClick={handleReset}
-                className="px-3 py-2 bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] rounded-lg text-sm font-semibold border border-[var(--gis-border,#dce3e6)] transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+                className="px-3 py-2 bg-card hover:bg-muted text-foreground rounded-lg text-sm font-semibold border border-border transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
                 title="Xóa toàn bộ bộ lọc"
               >
                 <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
@@ -577,7 +573,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                   id="map-nav-gis-button"
                   type="button"
                   onClick={() => onNavigateTab('field-3d-map')}
-                  className="px-3 py-2 bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] rounded-lg text-sm font-semibold border border-[var(--gis-border,#dce3e6)] transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+                  className="px-3 py-2 bg-card hover:bg-muted text-foreground rounded-lg text-sm font-semibold border border-border transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
                   title="Chuyển sang Bản đồ không gian 3D thực địa"
                 >
                   <Compass aria-hidden="true" className="w-4 h-4" />
@@ -590,7 +586,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 id="map-fullscreen-button"
                 type="button"
                 onClick={() => setIsFullscreen(true)}
-                className="px-3 py-2 bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] rounded-lg text-sm font-semibold border border-[var(--gis-border,#dce3e6)] transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
+                className="px-3 py-2 bg-card hover:bg-muted text-foreground rounded-lg text-sm font-semibold border border-border transition-colors flex items-center gap-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] cursor-pointer"
                 title="Xem toàn màn hình"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -599,24 +595,21 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
             </div>
           </div>
 
-          <p
-            id="map-help"
-            className="hidden lg:block text-xs text-[var(--gis-muted,#526170)] mt-2 mb-0 pt-2 border-t border-[var(--gis-border,#dce3e6)]"
-          >
+          <p id="map-help" className="hidden lg:block text-xs text-muted-foreground mt-2 mb-0 pt-2 border-t border-border">
             Sơ đồ phân tổ và hẻm giúp cán bộ CSKV tập trung vào từng cụm dân cư phụ trách mà không bị rối mắt bởi lượng lớn dữ liệu.
           </p>
         </div>
       )}
 
       {/* Modern Filter Suite: Tổ Dân Phố, Tuyến Hẻm, Khu Vực & Tuyến Đường */}
-      <div className="bg-[var(--gis-surface,#ffffff)] p-3 sm:p-4 rounded-xl border border-[var(--gis-border,#dce3e6)] space-y-2.5">
+      <div className="bg-card p-3 sm:p-4 rounded-xl border border-border space-y-2.5">
         {/* Mode Selector & Search Row */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-[var(--gis-border,#dce3e6)] min-w-0">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-border min-w-0">
           {/* Filter Mode Selector Pills */}
           <div
             role="group"
             aria-label="Chế độ lọc"
-            className="flex flex-nowrap items-center gap-1 p-1 bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)] rounded-xl w-full md:w-fit max-w-full overflow-x-auto min-w-0"
+            className="flex flex-nowrap items-center gap-1 p-1 bg-muted border border-border rounded-xl w-full md:w-fit max-w-full overflow-x-auto min-w-0"
           >
             <button
               id="mode-filter-all"
@@ -628,9 +621,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 setSelectedAlley('all');
               }}
               className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
-                filterMode === 'all'
-                  ? 'bg-[var(--gis-surface,#ffffff)] text-[var(--gis-accent-text,#1c4e3a)] border border-[var(--gis-border,#dce3e6)]'
-                  : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+                filterMode === 'all' ? 'bg-card text-accent-text border border-border' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Building className="w-3.5 h-3.5 shrink-0" />
@@ -642,9 +633,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               aria-pressed={filterMode === 'group' || selectedGroup !== 'all'}
               onClick={() => setFilterMode('group')}
               className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
-                filterMode === 'group' || selectedGroup !== 'all'
-                  ? 'bg-blue-600 text-white'
-                  : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+                filterMode === 'group' || selectedGroup !== 'all' ? 'bg-blue-600 text-white' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Users className="w-3.5 h-3.5 shrink-0" />
@@ -657,9 +646,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               aria-pressed={filterMode === 'alley' || selectedAlley !== 'all'}
               onClick={() => setFilterMode('alley')}
               className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-1 ${
-                filterMode === 'alley' || selectedAlley !== 'all'
-                  ? ALLEY_ACTIVE_PILL
-                  : 'text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]'
+                filterMode === 'alley' || selectedAlley !== 'all' ? ALLEY_ACTIVE_PILL : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Navigation className="w-3.5 h-3.5 shrink-0" />
@@ -670,20 +657,20 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
 
           {/* Search Box */}
           <div className="relative w-full md:w-56 lg:w-72 shrink-0">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)]" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               id="map-search-input"
               placeholder="Tìm số nhà, chủ hộ, tổ, hẻm..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-8.5 pr-8 py-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-control-border,#84939c)] text-[var(--gis-text,#172c35)] placeholder:text-[var(--gis-muted,#526170)] rounded-xl text-sm max-md:text-base [@media(pointer:coarse)]:text-base font-medium focus:outline-none focus:border-[var(--gis-primary,#1c4e3a)] focus:bg-[var(--gis-surface,#ffffff)] transition-colors"
+              className="w-full pl-8.5 pr-8 py-1.5 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-muted border border-input text-foreground placeholder:text-muted-foreground rounded-xl text-sm max-md:text-base [@media(pointer:coarse)]:text-base font-medium focus:outline-none focus:border-primary focus:bg-card transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="gis-hit-target absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)]"
+                className="gis-hit-target absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -695,7 +682,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
         {/* Granular Filter Row 1: Hamlet & Street */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span className="font-bold text-[var(--gis-text,#172c35)] shrink-0 flex items-center gap-1">
+            <span className="font-bold text-foreground shrink-0 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-blue-600" />
               <span>Khu vực:</span>
             </span>
@@ -713,17 +700,17 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 }}
                 className={`px-2.5 py-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
                   selectedHamlet === hamlet
-                    ? 'bg-[var(--gis-primary,#1c4e3a)] text-[var(--gis-on-primary,#ffffff)]'
-                    : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-foreground border border-border hover:bg-accent'
                 }`}
               >
                 {hamlet === 'all' ? 'Toàn địa bàn' : hamlet}
               </button>
             ))}
 
-            <span className="text-[var(--gis-border,#dce3e6)] mx-1 hidden sm:inline">|</span>
+            <span className="text-border mx-1 hidden sm:inline">|</span>
 
-            <span className="font-bold text-[var(--gis-text,#172c35)] shrink-0">Đường:</span>
+            <span className="font-bold text-foreground shrink-0">Đường:</span>
             <StreetFilter
               streets={streets}
               selected={activeStreet}
@@ -735,8 +722,8 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
           </div>
 
           {/* Quick Stats on density */}
-          <div className="text-[12px] text-[var(--gis-muted,#526170)] font-medium tabular-nums">
-            Mật độ: <span className="font-bold text-[var(--gis-text,#172c35)]">{filteredHouseholds.length}</span> / {households.length} hộ
+          <div className="text-[12px] text-muted-foreground font-medium tabular-nums">
+            Mật độ: <span className="font-bold text-foreground">{filteredHouseholds.length}</span> / {households.length} hộ
           </div>
         </div>
 
@@ -746,14 +733,14 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
         )}
 
         {/* Granular Filter Row 3: TỔ DÂN PHỐ SELECTOR */}
-        <div className="pt-2 border-t border-[var(--gis-border,#dce3e6)] flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+        <div className="pt-2 border-t border-border flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="w-2 h-2 rounded-full bg-blue-500" />
-            <span className="text-xs font-bold text-[var(--gis-text,#172c35)]">Tổ dân phố:</span>
+            <span className="text-xs font-bold text-foreground">Tổ dân phố:</span>
           </div>
 
           {!hasGroupData ? (
-            <p id="filter-group-empty" className="m-0 text-xs text-[var(--gis-muted,#526170)]">
+            <p id="filter-group-empty" className="m-0 text-xs text-muted-foreground">
               Chưa có dữ liệu tổ dân phố — cập nhật trường Tổ trên hồ sơ hộ khi có danh sách tổ chính thức.
             </p>
           ) : (
@@ -764,9 +751,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 aria-pressed={selectedGroup === 'all'}
                 onClick={() => setSelectedGroup('all')}
                 className={`px-2.5 py-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
-                  selectedGroup === 'all'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                  selectedGroup === 'all' ? 'bg-blue-600 text-white' : 'bg-muted text-foreground border border-border hover:bg-accent'
                 }`}
               >
                 Tất cả các tổ
@@ -803,10 +788,10 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
         </div>
 
         {/* Granular Filter Row 4: HẺM / VỊ TRÍ NHÀ SELECTOR */}
-        <div className="pt-2 border-t border-[var(--gis-border,#dce3e6)] flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+        <div className="pt-2 border-t border-border flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0">
             <span className={ALLEY_LEGEND_DOT} />
-            <span className="text-xs font-bold text-[var(--gis-text,#172c35)]">Tuyến Hẻm:</span>
+            <span className="text-xs font-bold text-foreground">Tuyến Hẻm:</span>
           </div>
 
           <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 flex-1 min-w-0">
@@ -818,7 +803,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               className={`px-2.5 py-1 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] rounded-lg text-xs font-semibold transition-colors shrink-0 whitespace-nowrap cursor-pointer ${
                 selectedAlley === 'all'
                   ? 'bg-purple-600 text-white' // taste-skill-ignore: màu phân loại tuyến hẻm
-                  : 'bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                  : 'bg-muted text-foreground border border-border hover:bg-accent'
               }`}
             >
               Tất cả vị trí / hẻm
@@ -857,9 +842,9 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
 
         {/* Active Filter Tags & Focus Feedback Bar */}
         {hasActiveFilters && (
-          <div className="pt-2.5 border-t border-[var(--gis-border,#dce3e6)] flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-2.5 border-t border-border flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[12px] font-bold text-[var(--gis-muted,#526170)] flex items-center gap-1 mr-1">
+              <span className="text-[12px] font-bold text-muted-foreground flex items-center gap-1 mr-1">
                 <SlidersHorizontal className="w-3 h-3" />
                 <span>Đang lọc:</span>
               </span>
@@ -949,7 +934,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               )}
 
               {searchQuery && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] text-[12px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-foreground border border-border text-[12px] font-bold">
                   Tìm: "{searchQuery}"
                   <button
                     type="button"
@@ -983,30 +968,30 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
         )}
 
         {/* Legend */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--gis-border,#dce3e6)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span id="map-legend-title" className="text-[12px] sm:text-xs font-bold text-[var(--gis-text,#172c35)]">
+            <span id="map-legend-title" className="text-[12px] sm:text-xs font-bold text-foreground">
               Trạng thái:
             </span>
-            <div className="flex items-center gap-1.5 text-[12px] text-[var(--gis-muted,#526170)]">
+            <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
               <span>Bình thường</span>
             </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-[var(--gis-muted,#526170)]">
+            <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
               <span>Cảnh báo hết hạn</span>
             </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-[var(--gis-muted,#526170)]">
+            <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
               <span>Đối tượng chú ý</span>
             </div>
-            <div className="flex items-center gap-1.5 text-[12px] text-[var(--gis-muted,#526170)]">
+            <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
               <span>Cơ sở KD</span>
             </div>
           </div>
 
-          <div className="text-[12px] text-[var(--gis-muted,#526170)]">
+          <div className="text-[12px] text-muted-foreground">
             Ký hiệu: <span className="font-semibold text-blue-600">Tổ X</span> (Tổ dân phố) •{' '}
             <span className={ALLEY_LEGEND_TEXT}>Hẻm / Tuyến</span>
           </div>
@@ -1016,22 +1001,17 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
       {/* Main Interactive Grid & Detail Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* Sơ đồ lưới khối nhà (Grid View) */}
-        <div
-          id="map-grid-panel"
-          className="lg:col-span-8 bg-[var(--gis-surface,#ffffff)] p-3.5 sm:p-5 rounded-xl border border-[var(--gis-border,#dce3e6)]"
-        >
+        <div id="map-grid-panel" className="lg:col-span-8 bg-card p-3.5 sm:p-5 rounded-xl border border-border">
           <div className="flex items-center justify-between mb-3 sm:mb-4">
             <div className="flex items-center gap-2">
-              <h3 id="map-results-title" className="gis-panel-title text-[var(--gis-text,#172c35)]">
+              <h3 id="map-results-title" className="gis-panel-title text-foreground">
                 Sơ đồ vị trí các hộ dân
               </h3>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold border border-blue-100 tabular-nums">
                 {filteredHouseholds.length} / {households.length} vị trí
               </span>
             </div>
-            <span className="text-[12px] text-[var(--gis-muted,#526170)] hidden sm:inline">
-              Chạm vào khối nhà để xem thông tin chi tiết
-            </span>
+            <span className="text-[12px] text-muted-foreground hidden sm:inline">Chạm vào khối nhà để xem thông tin chi tiết</span>
           </div>
 
           {/* House Matrix Grid */}
@@ -1056,16 +1036,14 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                     }
                   }}
                   className={`p-3 rounded-xl border-2 cursor-pointer transition-colors duration-150 relative flex flex-col justify-between ${status.boxBorder} ${
-                    isSelected
-                      ? 'ring-3 ring-[var(--gis-primary,#1c4e3a)] border-[var(--gis-primary,#1c4e3a)] bg-[var(--gis-selected,#e8f1ec)]'
-                      : ''
+                    isSelected ? 'ring-3 ring-primary border-primary bg-accent' : ''
                   }`}
                 >
                   <div>
                     {/* Top tags: Hamlet, Group, Alley & Status Dot */}
                     <div className="flex items-center justify-between gap-1 mb-1.5">
                       <div className="flex items-center gap-1 flex-wrap">
-                        <span className="text-[12px] px-1.5 py-0.2 rounded bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] font-bold">
+                        <span className="text-[12px] px-1.5 py-0.2 rounded bg-muted text-foreground border border-border font-bold">
                           {item.hamlet}
                         </span>
                         <HouseholdCardTags household={item} />
@@ -1077,16 +1055,13 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                     <div className="mt-1">
                       {String(item.houseNumber ?? '').trim() ? (
                         <>
-                          <div className="text-base font-extrabold text-[var(--gis-text,#172c35)] leading-tight">Số {item.houseNumber}</div>
-                          <div className="text-xs font-semibold text-[var(--gis-muted,#526170)] truncate mt-0.5" title={item.street}>
+                          <div className="text-base font-extrabold text-foreground leading-tight">Số {item.houseNumber}</div>
+                          <div className="text-xs font-semibold text-muted-foreground truncate mt-0.5" title={item.street}>
                             Đ. {item.street}
                           </div>
                         </>
                       ) : (
-                        <div
-                          className="text-sm font-bold text-[var(--gis-text,#172c35)] leading-snug line-clamp-2 break-words"
-                          title={item.street}
-                        >
+                        <div className="text-sm font-bold text-foreground leading-snug line-clamp-2 break-words" title={item.street}>
                           {item.street || 'Chưa có địa chỉ'}
                         </div>
                       )}
@@ -1100,23 +1075,23 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                     </div>
 
                     {/* Owner or Business name */}
-                    <div className="mt-2 text-xs font-bold text-[var(--gis-text,#172c35)] flex items-center gap-1 min-w-0">
+                    <div className="mt-2 text-xs font-bold text-foreground flex items-center gap-1 min-w-0">
                       {item.businessName ? (
-                        <Store className="w-3 h-3 shrink-0 text-[var(--gis-muted,#526170)]" />
+                        <Store className="w-3 h-3 shrink-0 text-muted-foreground" />
                       ) : (
-                        <User className="w-3 h-3 shrink-0 text-[var(--gis-muted,#526170)]" />
+                        <User className="w-3 h-3 shrink-0 text-muted-foreground" />
                       )}
                       <span className="truncate">{item.businessName || item.ownerName}</span>
                     </div>
                   </div>
 
                   {/* Residents & Status subtitle */}
-                  <div className="mt-2 pt-2 border-t border-[var(--gis-border,#dce3e6)] flex items-center justify-between text-[12px] text-[var(--gis-muted,#526170)]">
+                  <div className="mt-2 pt-2 border-t border-border flex items-center justify-between text-[12px] text-muted-foreground">
                     <span className="flex items-center gap-1 font-medium tabular-nums">
-                      <Users className="w-3 h-3 text-[var(--gis-muted,#526170)]" />
+                      <Users className="w-3 h-3 text-muted-foreground" />
                       {item.residentsCount} người
                     </span>
-                    <span data-id className="font-mono text-[12px] font-semibold text-[var(--gis-muted,#526170)]">
+                    <span data-id className="font-mono text-[12px] font-semibold text-muted-foreground">
                       {item.id}
                     </span>
                   </div>
@@ -1141,7 +1116,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
 
           {filteredHouseholds.length > 0 && (
             <nav aria-label="Phân trang sơ đồ hộ dân" className="flex flex-wrap items-center justify-between gap-3 mt-4 text-sm">
-              <span role="status" className="tabular-nums text-[var(--gis-muted,#526170)]">
+              <span role="status" className="tabular-nums text-muted-foreground">
                 {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredHouseholds.length)} /{' '}
                 {filteredHouseholds.length} hộ
               </span>
@@ -1150,18 +1125,18 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setPagination({ key: filterKey, page: currentPage - 1 })}
-                  className="px-3 py-2 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-2 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] border border-border bg-card text-foreground rounded-lg disabled:opacity-40 cursor-pointer"
                 >
                   Trang trước
                 </button>
-                <span className="tabular-nums text-[var(--gis-text,#172c35)]">
+                <span className="tabular-nums text-foreground">
                   Trang {currentPage} / {pageCount}
                 </span>
                 <button
                   type="button"
                   disabled={currentPage === pageCount}
                   onClick={() => setPagination({ key: filterKey, page: currentPage + 1 })}
-                  className="px-3 py-2 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] rounded-lg disabled:opacity-40 cursor-pointer"
+                  className="px-3 py-2 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] border border-border bg-card text-foreground rounded-lg disabled:opacity-40 cursor-pointer"
                 >
                   Trang sau
                 </button>
@@ -1170,15 +1145,15 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
           )}
 
           {filteredHouseholds.length === 0 && (
-            <div className="text-center py-12 text-[var(--gis-muted,#526170)] text-xs space-y-3">
-              <div className="w-12 h-12 rounded-full bg-[var(--gis-surface-soft,#f1f5f3)] flex items-center justify-center mx-auto text-[var(--gis-muted,#526170)]">
+            <div className="text-center py-12 text-muted-foreground text-xs space-y-3">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
                 <Search className="w-6 h-6" />
               </div>
               <p className="font-medium">Không tìm thấy vị trí nào phù hợp với bộ lọc hiện tại.</p>
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-3.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-[var(--gis-on-primary,#ffffff)] rounded-lg text-xs font-bold transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg text-xs font-bold transition-colors cursor-pointer"
               >
                 Khôi phục toàn bộ bản đồ
               </button>
@@ -1191,11 +1166,11 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
           <div
             role="region"
             aria-label="Chi tiết nhanh hộ đang chọn"
-            className="lg:hidden sticky bottom-2 z-20 bg-[var(--gis-surface,#ffffff)] border-2 border-[var(--gis-primary,#1c4e3a)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5"
+            className="lg:hidden sticky bottom-2 z-20 bg-card border-2 border-primary rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5"
           >
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-extrabold text-[var(--gis-text,#172c35)] truncate">
+                <span className="text-xs font-extrabold text-foreground truncate">
                   {[
                     String(inspectedHousehold.houseNumber ?? '').trim() && `Số ${inspectedHousehold.houseNumber}`,
                     inspectedHousehold.street,
@@ -1209,7 +1184,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                   {getStatusDetails(inspectedHousehold.status).label}
                 </span>
               </div>
-              <div className="text-[12px] text-[var(--gis-muted,#526170)] mt-0.5 truncate">
+              <div className="text-[12px] text-muted-foreground mt-0.5 truncate">
                 Chủ hộ: <strong>{inspectedHousehold.ownerName}</strong> • {inspectedHousehold.residentsCount} nhân khẩu
                 {inspectedHousehold.ownerPhone ? ` • SĐT: ${inspectedHousehold.ownerPhone}` : ''}
               </div>
@@ -1217,14 +1192,14 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
             <div className="flex items-center gap-2 shrink-0">
               <a
                 href="#map-inspector-drawer"
-                className="inline-flex items-center px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] border border-[var(--gis-border,#dce3e6)] rounded-lg text-xs font-semibold transition-colors no-underline"
+                className="inline-flex items-center px-2.5 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] bg-muted hover:bg-accent text-foreground border border-border rounded-lg text-xs font-semibold transition-colors no-underline"
               >
                 Chi tiết
               </a>
               <button
                 type="button"
                 onClick={() => onSelectHousehold(inspectedHousehold)}
-                className="px-3 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-[var(--gis-on-primary,#ffffff)] rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 min-h-[36px] [@media(pointer:coarse)]:min-h-[44px] bg-primary hover:bg-primary-hover text-primary-foreground rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Mở hồ sơ</span>
@@ -1236,11 +1211,11 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
         {/* Selected House Inspector Drawer */}
         <div
           id="map-inspector-drawer"
-          className="lg:col-span-4 bg-[var(--gis-surface,#ffffff)] p-4 sm:p-5 rounded-xl border border-[var(--gis-border,#dce3e6)] space-y-4 lg:sticky lg:top-20"
+          className="lg:col-span-4 bg-card p-4 sm:p-5 rounded-xl border border-border space-y-4 lg:sticky lg:top-20"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--gis-border,#dce3e6)]">
-            <h3 id="map-summary-title" className="gis-panel-title text-[var(--gis-text,#172c35)] flex items-center gap-2 whitespace-nowrap">
-              <Building className="w-4 h-4 text-[var(--gis-muted,#526170)]" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+            <h3 id="map-summary-title" className="gis-panel-title text-foreground flex items-center gap-2 whitespace-nowrap">
+              <Building className="w-4 h-4 text-muted-foreground" aria-hidden="true" />
               <span>Chi tiết khối nhà</span>
             </h3>
             {inspectedHousehold && (
@@ -1256,7 +1231,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
             <div className="space-y-4 text-xs">
               {/* Basic address */}
               <div>
-                <div className="text-base font-bold text-[var(--gis-text,#172c35)] break-words">
+                <div className="text-base font-bold text-foreground break-words">
                   {[
                     String(inspectedHousehold.houseNumber ?? '').trim() && `Số ${inspectedHousehold.houseNumber}`,
                     inspectedHousehold.street,
@@ -1264,7 +1239,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                     .filter(Boolean)
                     .join(' ') || 'Chưa có địa chỉ'}
                 </div>
-                <div className="text-[var(--gis-muted,#526170)] font-medium mt-0.5 flex items-center gap-1">
+                <div className="text-muted-foreground font-medium mt-0.5 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span>{inspectedHousehold.hamlet}</span>
                 </div>
@@ -1311,26 +1286,26 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               )}
 
               {/* Resident Demographics */}
-              <div className="p-3 bg-[var(--gis-surface-soft,#f1f5f3)] rounded-xl border border-[var(--gis-border,#dce3e6)] space-y-2">
-                <div className="flex items-center justify-between font-bold text-[var(--gis-muted,#526170)]">
+              <div className="p-3 bg-muted rounded-xl border border-border space-y-2">
+                <div className="flex items-center justify-between font-bold text-muted-foreground">
                   <span>Chủ hộ / Quản lý:</span>
-                  <span className="text-[var(--gis-text,#172c35)]">{inspectedHousehold.ownerName}</span>
+                  <span className="text-foreground">{inspectedHousehold.ownerName}</span>
                 </div>
                 {inspectedHousehold.ownerPhone?.trim() && (
-                  <div className="flex items-center justify-between text-[var(--gis-muted,#526170)]">
+                  <div className="flex items-center justify-between text-muted-foreground">
                     <span>Số điện thoại:</span>
                     <span className="tabular-nums font-bold text-blue-700 dark:text-blue-300">{inspectedHousehold.ownerPhone.trim()}</span>
                   </div>
                 )}
-                <div className="flex items-center justify-between text-[var(--gis-muted,#526170)]">
+                <div className="flex items-center justify-between text-muted-foreground">
                   <span>Tổng nhân khẩu:</span>
-                  <span className="font-bold text-[var(--gis-text,#172c35)] tabular-nums">
+                  <span className="font-bold text-foreground tabular-nums">
                     {inspectedHousehold.residentsCount} người ({inspectedHousehold.maleCount} Nam, {inspectedHousehold.femaleCount} Nữ)
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[var(--gis-muted,#526170)]">
+                <div className="flex items-center justify-between text-muted-foreground">
                   <span>Độ tuổi:</span>
-                  <span className="tabular-nums text-[var(--gis-text,#172c35)]">
+                  <span className="tabular-nums text-foreground">
                     {inspectedHousehold.above18Count} người lớn, {inspectedHousehold.under18Count} trẻ em
                   </span>
                 </div>
@@ -1341,14 +1316,14 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                 <div className="space-y-1">
                   {inspectedHousehold.notes?.trim() && (
                     <>
-                      <span className="font-bold text-[var(--gis-text,#172c35)]">Ghi chú cán bộ CSKV:</span>
-                      <p className="p-3 bg-amber-50/50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/60 rounded-xl text-[var(--gis-text,#172c35)] leading-relaxed text-[12px]">
+                      <span className="font-bold text-foreground">Ghi chú cán bộ CSKV:</span>
+                      <p className="p-3 bg-amber-50/50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/60 rounded-xl text-foreground leading-relaxed text-[12px]">
                         {inspectedHousehold.notes}
                       </p>
                     </>
                   )}
                   {(inspectedHousehold.lastCheckedDate || inspectedHousehold.officerInCharge) && (
-                    <div className="text-[12px] text-[var(--gis-muted,#526170)] mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[12px] text-muted-foreground mt-1 flex flex-wrap items-center justify-between gap-2">
                       {inspectedHousehold.lastCheckedDate && <span>Kiểm tra gần nhất: {inspectedHousehold.lastCheckedDate}</span>}
                       {inspectedHousehold.officerInCharge && <span>Cán bộ: {inspectedHousehold.officerInCharge}</span>}
                     </div>
@@ -1362,7 +1337,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                   id="btn-view-household-detail"
                   type="button"
                   onClick={() => onSelectHousehold(inspectedHousehold)}
-                  className="w-full py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-[var(--gis-on-primary,#ffffff)] rounded-xl font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-primary hover:bg-primary-hover text-primary-foreground rounded-xl font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Xem hồ sơ hộ dân &amp; cập nhật</span>
@@ -1371,7 +1346,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
                   <a
                     id="btn-call-household-owner"
                     href={`tel:${inspectedHousehold.ownerPhone.trim()}`}
-                    className="w-full py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-[var(--gis-surface-soft,#f1f5f3)] hover:bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-text,#172c35)] rounded-xl font-bold transition-colors flex items-center justify-center gap-1.5 border border-[var(--gis-border,#dce3e6)] cursor-pointer no-underline"
+                    className="w-full py-2 min-h-[40px] [@media(pointer:coarse)]:min-h-[44px] bg-muted hover:bg-accent text-foreground rounded-xl font-bold transition-colors flex items-center justify-center gap-1.5 border border-border cursor-pointer no-underline"
                   >
                     <Phone className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                     <span>Gọi liên hệ ({inspectedHousehold.ownerPhone.trim()})</span>
@@ -1380,7 +1355,7 @@ export const AreaMapTab: React.FC<AreaMapTabProps> = ({ households, onSelectHous
               </div>
             </div>
           ) : (
-            <div className="text-center py-8 text-[var(--gis-muted,#526170)]">Chưa chọn khối nhà nào</div>
+            <div className="text-center py-8 text-muted-foreground">Chưa chọn khối nhà nào</div>
           )}
         </div>
       </div>

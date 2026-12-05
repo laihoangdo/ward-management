@@ -482,20 +482,20 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
       className="gis-guide-dialog"
       title={
         <span className="inline-flex items-center gap-2">
-          <BookOpen aria-hidden="true" className="w-5 h-5 shrink-0 text-[var(--gis-accent-text,#1c4e3a)]" />
+          <BookOpen aria-hidden="true" className="w-5 h-5 shrink-0 text-accent-text" />
           <span>Cẩm nang hướng dẫn sử dụng các menu chức năng</span>
         </span>
       }
       subtitle={`Chọn từng mục menu bên dưới để xem quy trình thao tác chuẩn dành cho Cán bộ quản lý địa bàn (${availableGuides.length} phân hệ hiện có)`}
       footer={
         <div className="w-full flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-[var(--gis-muted,#526170)]">
+          <span className="text-xs text-muted-foreground">
             Nhấn phím <kbd className="ui-kbd">Esc</kbd> hoặc bấm nút Đóng để quay lại màn hình làm việc
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold cursor-pointer min-h-[40px]"
+            className="px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer min-h-[40px]"
           >
             Đã hiểu, đóng hướng dẫn
           </button>
@@ -506,7 +506,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
         {/* Left / Top Navigation List of all available menus */}
         <aside
           aria-label="Danh sách các menu hướng dẫn"
-          className="w-full md:w-72 border-b md:border-b-0 md:border-r border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface-soft,#f1f5f3)] p-2.5 md:p-3 overflow-x-auto md:overflow-y-auto shrink-0 flex flex-row md:flex-col flex-nowrap gap-1.5"
+          className="w-full md:w-72 border-b md:border-b-0 md:border-r border-border bg-muted p-2.5 md:p-3 overflow-x-auto md:overflow-y-auto shrink-0 flex flex-row md:flex-col flex-nowrap gap-1.5"
         >
           {availableGuides.map(guide => {
             const Icon = GUIDE_ICON_MAP[guide.id] || HelpCircle;
@@ -518,22 +518,17 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
                 type="button"
                 onClick={() => setSelectedId(guide.id)}
                 className={`inline-flex md:flex items-center justify-between gap-2 px-3 py-2 rounded-full md:rounded-lg text-left text-xs font-semibold whitespace-nowrap shrink-0 md:w-full min-h-[44px] md:min-h-[40px] cursor-pointer border ${
-                  isSelected
-                    ? 'bg-[var(--gis-primary,#1c4e3a)] text-white border-[var(--gis-primary,#1c4e3a)]'
-                    : 'bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] border-[var(--gis-border,#dce3e6)] hover:bg-[var(--gis-selected,#e8f1ec)]'
+                  isSelected ? 'bg-primary text-white border-primary' : 'bg-card text-foreground border-border hover:bg-accent'
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Icon
-                    aria-hidden="true"
-                    className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-[var(--gis-accent-text,#1c4e3a)]'}`}
-                  />
+                  <Icon aria-hidden="true" className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-accent-text'}`} />
                   <span className="whitespace-nowrap md:truncate">{guide.title}</span>
                 </span>
                 {isCurrentScreen && (
                   <span
                     className={`px-1.5 py-0.5 rounded text-[12px] font-bold shrink-0 ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-[var(--gis-selected,#e8f1ec)] text-[var(--gis-on-selected,#153c2c)]'
+                      isSelected ? 'bg-white/20 text-white' : 'bg-accent text-accent-foreground'
                     }`}
                   >
                     Đang mở
@@ -547,21 +542,19 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
         {/* Right Content Area */}
         <div className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-5 space-y-5">
           {/* Guide Banner */}
-          <div className="p-4 rounded-xl bg-[var(--gis-selected,#e8f1ec)] border border-[var(--gis-border,#dce3e6)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-accent border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[12px] font-semibold px-2 py-0.5 rounded bg-[var(--gis-primary,#1c4e3a)] text-white">
-                  {currentGuide.group}
-                </span>
+                <span className="text-[12px] font-semibold px-2 py-0.5 rounded bg-primary text-white">{currentGuide.group}</span>
                 {currentGuide.id === normalizedActiveTab && (
-                  <span className="text-[12px] font-semibold text-[var(--gis-on-selected,#153c2c)]">• Phân hệ bạn đang làm việc</span>
+                  <span className="text-[12px] font-semibold text-accent-foreground">• Phân hệ bạn đang làm việc</span>
                 )}
               </div>
-              <h3 className="text-base sm:text-lg font-bold text-[var(--gis-text,#172c35)] m-0 flex items-center gap-2">
-                <CurrentIcon aria-hidden="true" className="w-5 h-5 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+              <h3 className="text-base sm:text-lg font-bold text-foreground m-0 flex items-center gap-2">
+                <CurrentIcon aria-hidden="true" className="w-5 h-5 text-accent-text shrink-0" />
                 <span>{currentGuide.title}</span>
               </h3>
-              <p className="text-xs sm:text-sm text-[var(--gis-text,#172c35)] m-0 leading-relaxed">{currentGuide.summary}</p>
+              <p className="text-xs sm:text-sm text-foreground m-0 leading-relaxed">{currentGuide.summary}</p>
             </div>
             {onNavigateTab && currentGuide.id !== normalizedActiveTab && (
               <button
@@ -570,7 +563,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
                   onNavigateTab(currentGuide.id);
                   onClose();
                 }}
-                className="px-3.5 py-2 rounded-lg bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center min-h-[40px]"
+                className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer self-start sm:self-center min-h-[40px]"
               >
                 <span>Mở phân hệ này</span>
                 <ArrowRight aria-hidden="true" className="w-3.5 h-3.5" />
@@ -579,22 +572,19 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
           </div>
 
           {/* Purpose */}
-          <div className="p-3.5 rounded-lg bg-[var(--gis-surface-soft,#f1f5f3)] border border-[var(--gis-border,#dce3e6)]">
-            <div className="text-xs font-bold text-[var(--gis-text,#172c35)] mb-1">Mục đích nghiệp vụ</div>
-            <p className="text-xs sm:text-sm text-[var(--gis-muted,#526170)] m-0 leading-relaxed">{currentGuide.purpose}</p>
+          <div className="p-3.5 rounded-lg bg-muted border border-border">
+            <div className="text-xs font-bold text-foreground mb-1">Mục đích nghiệp vụ</div>
+            <p className="text-xs sm:text-sm text-muted-foreground m-0 leading-relaxed">{currentGuide.purpose}</p>
           </div>
 
           {/* Step-by-step instructions */}
           <div className="space-y-2.5">
-            <h4 className="text-xs sm:text-sm font-bold text-[var(--gis-text,#172c35)] m-0">Các bước thao tác & tính năng chính</h4>
+            <h4 className="text-xs sm:text-sm font-bold text-foreground m-0">Các bước thao tác & tính năng chính</h4>
             <div className="grid grid-cols-1 gap-2.5">
               {currentGuide.steps.map(step => (
-                <div
-                  key={step.heading}
-                  className="p-3.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)]"
-                >
-                  <div className="text-xs sm:text-sm font-bold text-[var(--gis-accent-text,#1c4e3a)] mb-1">{step.heading}</div>
-                  <p className="text-xs sm:text-sm text-[var(--gis-muted,#526170)] m-0 leading-relaxed">{step.detail}</p>
+                <div key={step.heading} className="p-3.5 rounded-lg border border-border bg-card">
+                  <div className="text-xs sm:text-sm font-bold text-accent-text mb-1">{step.heading}</div>
+                  <p className="text-xs sm:text-sm text-muted-foreground m-0 leading-relaxed">{step.detail}</p>
                 </div>
               ))}
             </div>
@@ -666,7 +656,7 @@ export const ActiveMenuGuideBanner: React.FC<ActiveMenuGuideBannerProps> = ({ ac
     >
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <BookOpen aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300" />
+          <BookOpen aria-hidden="true" className="w-4 h-4 shrink-0 text-primary dark:text-emerald-300" />
           <p className="m-0 min-w-0 truncate text-sm leading-snug" title={`${guide.title}: ${guide.summary}`}>
             <strong className="font-semibold text-slate-900 dark:text-white">{guide.title}:</strong>{' '}
             <span className="hidden md:inline text-slate-600 dark:text-slate-300">{guide.summary}</span>
@@ -677,7 +667,7 @@ export const ActiveMenuGuideBanner: React.FC<ActiveMenuGuideBannerProps> = ({ ac
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded(prev => !prev)}
-            className="min-h-[36px] px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 text-sm font-semibold cursor-pointer"
+            className="min-h-[36px] px-2.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 text-primary dark:text-emerald-300 text-sm font-semibold cursor-pointer"
           >
             {expanded ? 'Thu gọn' : `Xem ${guide.steps.length} bước`}
             <span className="sr-only">{expanded ? ' các bước' : ' thao tác'}</span>
@@ -685,7 +675,7 @@ export const ActiveMenuGuideBanner: React.FC<ActiveMenuGuideBannerProps> = ({ ac
           <button
             type="button"
             onClick={onOpenFullGuide}
-            className="hidden sm:flex min-h-[36px] px-2.5 rounded-lg border border-transparent hover:bg-emerald-100/70 dark:hover:bg-slate-800 text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 text-sm font-semibold items-center gap-1 cursor-pointer"
+            className="hidden sm:flex min-h-[36px] px-2.5 rounded-lg border border-transparent hover:bg-emerald-100/70 dark:hover:bg-slate-800 text-primary dark:text-emerald-300 text-sm font-semibold items-center gap-1 cursor-pointer"
           >
             <HelpCircle className="w-4 h-4" />
             <span>Tất cả menu</span>
@@ -713,7 +703,7 @@ export const ActiveMenuGuideBanner: React.FC<ActiveMenuGuideBannerProps> = ({ ac
                 key={step.heading}
                 className="p-2.5 rounded-lg bg-white dark:bg-slate-900/80 border border-emerald-200/70 dark:border-slate-700"
               >
-                <div className="text-xs font-bold text-[var(--gis-primary,#1c4e3a)] dark:text-emerald-300 mb-1">{step.heading}</div>
+                <div className="text-xs font-bold text-primary dark:text-emerald-300 mb-1">{step.heading}</div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 m-0 leading-relaxed">{step.detail}</p>
               </div>
             ))}
