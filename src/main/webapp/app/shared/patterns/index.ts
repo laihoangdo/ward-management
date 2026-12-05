@@ -11,3 +11,7 @@ export { EntryDialog } from './EntryDialog';
 export type { EntryDialogProps, Field } from './EntryDialog';
 export { FilterChips } from './FilterChips';
 export type { FilterChip, FilterChipsProps } from './FilterChips';
+export { Fact, FactList, RecordItem, RecordList, RecordSection } from './RecordParts';
+export type { RecordItemProps, RecordSectionProps } from './RecordParts';
+export { ResidentPicker } from './ResidentPicker';
+export type { PickedResident, ResidentPickerProps } from './ResidentPicker';
