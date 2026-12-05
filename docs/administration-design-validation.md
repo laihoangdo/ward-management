@@ -302,3 +302,14 @@ Thiết kế: `docs/superpowers/specs/2026-12-05-chuan-hoa-fe-shadcn-tanstack-de
 - **CSS:** `ui.css` 974 → 826 dòng (bỏ `.ui-pill*` và style `.ui-menu*` cũ); test `uiCss.spec.ts` chặn rule trùng.
 - **Quyết định P0:** `ResponsiveDialog`/`DetailDrawer` giữ cơ chế `overlayStack` tới P3 (11 modal cũ có thể mở chồng lên chúng; modal Radix sẽ chặn chuột/focus của các modal đó). `ActionMenu` đã chạy trên Radix, menu không dùng portal để còn hoạt động trong khung toàn màn hình bản đồ.
 - **Chưa kiểm:** chụp giao diện thật 390/820/1440 sáng/tối (harness `target/ui-harness/` đã bị xoá khi build sạch).
+
+## shadcn/ui + TanStack — P2 đến P6 (06/12/2026)
+
+Kế hoạch: `docs/superpowers/plans/2026-12-06-shadcn-p2-p6.md`.
+
+- **Vitest toàn frontend:** 129/129 file, 796/796 test đạt. **ESLint:** 0 lỗi, 22 cảnh báo `complexity` có sẵn. **TypeScript:** chỉ còn lỗi có sẵn `FieldHouseMap.tsx:1109`.
+- **Bundle (gzip):** chunk khởi động 347.034 → 347.069 B; chunk `App` 274.125 → 270.793 B. Route `/roster` nạp thêm `standalone.css` (Tailwind utilities không preflight + token), chunk CSS roster khoảng 21 KB gzip.
+- **Đã chuẩn hoá:** Đối tượng, Cơ sở kinh doanh, Nhà trọ, Hộ dân/Nhân khẩu (bảng), Văn bản hướng dẫn, Biến động địa bàn dùng `DataTable` (dòng tóm tắt tablet, thẻ trên điện thoại); một phân trang chung; mọi dialog/drawer/overlay toàn màn hình chạy trên Radix (`ResponsiveDialog`, `DetailDrawer`, `FullscreenDialog`, popover tài khoản, drawer menu mobile); `overlayStack`, `useDialogFocus`, `ListPagination`, `subjects.css`, `boarding.css` đã xoá.
+- **Số đo so với mục 9 của thiết kế:** `text-[var(--gis-…)]` khoảng 680 → 17; modal tự dựng (`aria-modal` ngoài `shared/ui`) 11 → 0; file có `<table>` 13 → 9 (đều là lưới sửa trực tiếp dùng `gis-stack-table`); `dark:` 628 → 572 (chưa đạt ≤ 30); CSS 8.318 → 7.849 dòng (chưa đạt mục tiêu dashboard ≤ 1.500); 24 file còn tự định nghĩa màu trạng thái.
+- **Chưa làm (phần còn lại của P4/P5):** làm lại nội dung bên trong các màn lớn còn dùng màu slate/`dark:` viết tay: `SuperAdminHubTab`, `SubAdminDelegationTab`, `PermissionGroupsPanel`, `LogsTab`, `SettingsTab`, `DocumentsTab`, `AreasTab`, `OverviewTab`, `AddHouseholdModal`, `HouseholdDetailModal`, `OcrScanModal`, `FeatureGuideModal`, `VoiceSearchModal`, `WarningDetailModal`; toolbar/panel bản đồ (`FieldHouseMap`, `MapLibreAreaMap`, `AreaMapTab`, `BaDiem3DMapEditor`, `RosterMapPane`); tách `RosterWorkspace` (độ phức tạp 191) thành hook.
+- **Chưa kiểm:** chụp giao diện thật 390/820/1440 sáng/tối và kiểm tra bằng tài khoản cán bộ trên backend thật.

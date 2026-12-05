@@ -77,7 +77,8 @@ export function ResponsiveDialog({
             role={role}
             aria-modal="true"
             data-ui-overlay="true"
-            aria-describedby={shown(description) ? undefined : undefined}
+            // Without a description Radix expects aria-describedby to be cleared explicitly.
+            {...(shown(description) ? {} : { 'aria-describedby': undefined })}
             className={`ui-dialog ui-dialog--${size}${className ? ` ${className}` : ''}`}
             onEscapeKeyDown={guard}
             onPointerDownOutside={keepOpen}

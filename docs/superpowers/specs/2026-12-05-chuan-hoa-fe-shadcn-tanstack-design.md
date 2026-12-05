@@ -209,3 +209,11 @@ Mỗi giai đoạn là một chuỗi commit trên `feature/shadcn-design-system`
 - Thứ tự màn trong P2–P4, miễn mỗi màn qua mục 8.
 
 Các quyết định người triển khai **không** được tự đổi: danh sách dependency (mục 3), bảng token (mục 5①), giữ API adapter ở P0, và điểm dừng cho người dùng xem sau P1.
+
+## 11. Điểm lệch khi triển khai (06/12/2026)
+
+- P0 không chuyển `ResponsiveDialog`/`DetailDrawer` sang Radix; việc này làm ở P3 cùng 11 modal cũ, vì modal Radix chặn chuột/focus của modal cũ mở chồng lên.
+- `/roster` vẫn nằm trong `body.jhipster-shell` (header/Card JHipster cần Bootstrap); thay vào đó nạp `shared/theme/standalone.css`.
+- `DetailDrawer` luôn dùng lớp Radix non-modal, tự xử lý chế độ modal, để đổi chế độ không làm mất focus.
+- Lưới sửa trực tiếp giữ `gis-stack-table`; `RosterWorkspace` chưa tách hook; nội dung các màn quản trị/bản đồ lớn chưa làm lại (xem `docs/administration-design-validation.md`).
+- Thêm pattern ngoài danh sách ban đầu: `FilterChips`, `SelectFilter`, `RecordParts`, `ResidentPicker`, `EntryDialog`, `FullscreenDialog`, `useOpenerFocus`; `tokens.css` có alias `--gis-*` và màu `accent-text`.
