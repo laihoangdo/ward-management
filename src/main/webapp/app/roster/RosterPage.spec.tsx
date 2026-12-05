@@ -505,7 +505,6 @@ describe('Real roster workflows', () => {
     expect(sourceCell.textContent).toContain('Excel');
     expect(sourceCell.textContent).toContain('Cần đối soát tên chủ hộ');
     expect(sourceCell.textContent).not.toContain('·');
-    expect(sourceCell.querySelector('.roster-source-cell')).not.toBeNull();
   });
 
   it('formats pagination total with vi-VN thousands separator', async () => {
@@ -527,7 +526,7 @@ describe('Real roster workflows', () => {
       </MemoryRouter>,
     );
     await screen.findByText('Nguyễn Văn A');
-    const pagination = container.querySelector('.roster-pagination-bar') as HTMLElement;
+    const pagination = within(container).getByRole('navigation', { name: 'Phân trang' });
     expect(pagination.textContent).toContain('1.291');
     expect(pagination.textContent).not.toContain('1291');
   });
@@ -553,7 +552,7 @@ describe('Real roster workflows', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Bộ lọc' })).toBeNull());
   });
 
-  it('marks secondary residents columns with roster-col-desktop and renders compact tablet metadata under full name', async () => {
+  it('marks secondary residents columns as low priority and repeats them under the full name for tablets', async () => {
     const original = vi.mocked(axios.get).getMockImplementation()!;
     vi.mocked(axios.get).mockImplementation(async (url, config) => {
       if (String(url).endsWith('/residents')) {
@@ -584,12 +583,11 @@ describe('Real roster workflows', () => {
       </MemoryRouter>,
     );
     await screen.findByRole('button', { name: 'Trần Thị B' });
-    const desktopHeaders = Array.from(container.querySelectorAll('thead th.roster-col-desktop')).map(th => th.textContent?.trim());
+    const desktopHeaders = Array.from(container.querySelectorAll('thead th[data-priority="low"]')).map(th => th.textContent?.trim());
     expect(desktopHeaders).toEqual(['STT', 'Ngày sinh', 'Số ĐDCN', 'Số HSCT', 'Giới tính']);
-    expect(container.querySelectorAll('tbody td.roster-col-desktop')).toHaveLength(5);
-    const identityCell = container.querySelector('tbody td.roster-cell-identity') as HTMLElement;
-    const tabletMeta = identityCell.querySelector('.roster-tablet-meta') as HTMLElement;
-    expect(tabletMeta).not.toBeNull();
+    expect(container.querySelectorAll('tbody td[data-priority="low"]')).toHaveLength(5);
+    const tabletMeta = screen.getByText('HSCT HSCT-889').parentElement as HTMLElement;
+    expect(tabletMeta.className).toContain('lg:hidden');
     expect(tabletMeta.textContent).toContain('HSCT HSCT-889');
     expect(tabletMeta.textContent).toContain('Nữ');
     expect(tabletMeta.textContent).toContain('1995');
