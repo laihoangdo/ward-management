@@ -1,0 +1,134 @@
+/*
+ * Design tokens for shadcn-style components (12/2026).
+ * Values follow design-system/municipal-administration/MASTER.md, "Chuẩn hoá VNPT iCivic Sáng + Xanh Hành chính".
+ * Declared on :root / html.dark (not #__page-root) so dialogs, menus and sheets portaled to <body> get them too.
+ * Business status colours keep their existing hues; each tone has text, soft background and line colours.
+ */
+:root {
+  --background: #f4f7f6;
+  --foreground: #172c35;
+  --card: #ffffff;
+  --card-foreground: #172c35;
+  --popover: #ffffff;
+  --popover-foreground: #172c35;
+  --muted: #f1f5f3;
+  --muted-foreground: #526170;
+  --border: #dce3e6;
+  --input: #84939c;
+  --primary: #1c4e3a;
+  --primary-hover: #153c2c;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f3;
+  --secondary-foreground: #172c35;
+  --accent: #e8f1ec;
+  --accent-foreground: #153c2c;
+  --ring: #2563eb; /* taste-skill-ignore: focus ring chức năng */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #172c35;
+  --sidebar-muted: #526170;
+  --sidebar-border: #dce3e6;
+  --sidebar-accent: #e8f1ec;
+  --sidebar-accent-foreground: #153c2c;
+
+  --status-ok: #237347;
+  --status-ok-soft: #e7f3ec;
+  --status-ok-line: #b9dcc6;
+  --status-warning: #855600;
+  --status-warning-soft: #fdf3dc;
+  --status-warning-line: #f0d79b;
+  --status-danger: #b42318;
+  --status-danger-soft: #fdecea;
+  --status-danger-line: #f4c1bb;
+  --status-info: #0d47a1;
+  --status-info-soft: #e7eef9;
+  --status-info-line: #b9cbea;
+  --status-neutral: #526170;
+  --status-neutral-soft: #f1f5f3;
+  --status-neutral-line: #dce3e6;
+}
+
+html.dark {
+  --background: #0b1520;
+  --foreground: #edf3f7;
+  --card: #111f2c;
+  --card-foreground: #edf3f7;
+  --popover: #111f2c;
+  --popover-foreground: #edf3f7;
+  --muted: #1b2c3a;
+  --muted-foreground: #a8bac8;
+  --border: #2c4050;
+  --input: #607787;
+  --primary: #1c4e3a;
+  --primary-hover: #25634a;
+  --primary-foreground: #ffffff;
+  --secondary: #1b2c3a;
+  --secondary-foreground: #edf3f7;
+  --accent: #17362b;
+  --accent-foreground: #a7dfbd;
+  --ring: #93c5fd;
+  --sidebar: #111f2c;
+  --sidebar-foreground: #edf3f7;
+  --sidebar-muted: #a8bac8;
+  --sidebar-border: #2c4050;
+  --sidebar-accent: #17362b;
+  --sidebar-accent-foreground: #a7dfbd;
+
+  --status-ok: #8fd6a8;
+  --status-ok-soft: #13301f;
+  --status-ok-line: #2b5a3d;
+  --status-warning: #f3c969;
+  --status-warning-soft: #33280d;
+  --status-warning-line: #6b5216;
+  --status-danger: #ffb4ab;
+  --status-danger-soft: #3a1714;
+  --status-danger-line: #6e2a24;
+  --status-info: #a9c7ff;
+  --status-info-soft: #0f2240;
+  --status-info-line: #2a4675;
+  --status-neutral: #a8bac8;
+  --status-neutral-soft: #1b2c3a;
+  --status-neutral-line: #2c4050;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-soft: var(--status-ok-soft);
+  --color-status-ok-line: var(--status-ok-line);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-soft: var(--status-warning-soft);
+  --color-status-warning-line: var(--status-warning-line);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-soft: var(--status-danger-soft);
+  --color-status-danger-line: var(--status-danger-line);
+  --color-status-info: var(--status-info);
+  --color-status-info-soft: var(--status-info-soft);
+  --color-status-info-line: var(--status-info-line);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-soft: var(--status-neutral-soft);
+  --color-status-neutral-line: var(--status-neutral-line);
+}
