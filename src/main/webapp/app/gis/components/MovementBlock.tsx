@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import type { ColumnDef } from '@tanstack/react-table';
 import { Section } from '../../shared/ui';
+import { DataTable, DataTablePagination } from '../../shared/patterns';
 import { useHamletScope } from '../../shared/hamlet/HamletScopePicker';
 import { fetchMovement, fetchMovementItems, Movement, MovementItem, MovementMetricKey, MovementPeriod } from '../services/movementApi';
 import './MovementBlock.css';
@@ -10,6 +12,17 @@ const PERIODS: { key: MovementPeriod; label: string; current: string }[] = [
   { key: 'MONTH', label: 'Tháng', current: '30 ngày gần nhất' },
 ];
 const PAGE_SIZE = 30;
+
+const movementColumns: ColumnDef<MovementItem, any>[] = [
+  { id: 'name', header: 'Họ tên', meta: { mobile: 'title' }, cell: ({ row }) => row.original.fullName ?? 'Chưa rõ' },
+  {
+    id: 'household',
+    header: 'Hộ',
+    cell: ({ row }) => [row.original.householdCode, row.original.address].filter(Boolean).join(' · ') || '—',
+  },
+  { id: 'date', header: 'Ngày', meta: { align: 'end' }, cell: ({ row }) => row.original.date.split('-').reverse().join('/') },
+  { id: 'detail', header: 'Ghi chú', cell: ({ row }) => row.original.detail ?? '' },
+];
 const numberFormat = new Intl.NumberFormat('vi-VN');
 const status = (e: unknown) => (e as { response?: { status?: number } })?.response?.status;
 
@@ -177,44 +190,13 @@ export function MovementBlock({ onOpenUnvisited }: { onOpenUnvisited: () => void
           {list && list.items.length === 0 && <p className="movement-note">Không có ai trong kỳ này.</p>}
           {list && list.items.length > 0 && (
             <>
-              <table className="movement-table stack-table">
-                <thead>
-                  <tr>
-                    <th>Họ tên</th>
-                    <th>Hộ</th>
-                    <th>Ngày</th>
-                    <th>Ghi chú</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.items.map(item => (
-                    <tr key={`${item.residentId ?? item.tenancyId}-${item.date}`}>
-                      <td data-label="Họ tên">{item.fullName ?? 'Chưa rõ'}</td>
-                      <td data-label="Hộ">{[item.householdCode, item.address].filter(Boolean).join(' · ') || '—'}</td>
-                      <td data-label="Ngày" className="tabular-nums">
-                        {item.date.split('-').reverse().join('/')}
-                      </td>
-                      <td data-label="Ghi chú">{item.detail ?? ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="movement-pages">
-                <button type="button" className="gis-btn-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                  Trang trước
-                </button>
-                <span>
-                  Trang {page + 1}/{Math.max(1, Math.ceil(list.total / PAGE_SIZE))}
-                </span>
-                <button
-                  type="button"
-                  className="gis-btn-secondary"
-                  disabled={(page + 1) * PAGE_SIZE >= list.total}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Trang sau
-                </button>
-              </div>
+              <DataTable
+                label="Danh sách biến động"
+                columns={movementColumns}
+                rows={list.items}
+                getRowId={item => `${item.residentId ?? item.tenancyId}-${item.date}`}
+              />
+              <DataTablePagination page={page} pageSize={PAGE_SIZE} total={list.total} itemLabel="người" onPageChange={setPage} />
             </>
           )}
         </div>
