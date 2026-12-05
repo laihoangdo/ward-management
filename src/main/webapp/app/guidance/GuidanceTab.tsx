@@ -5,7 +5,8 @@ import '../shared/list/listPage.css';
 import AttachmentGallery from '../shared/attachments/AttachmentGallery';
 import { ListExportActions } from '../shared/list/ListExport';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
-import { DataTablePagination, EntryDialog, type Field } from '../shared/patterns';
+import { DataTable, DataTablePagination, EntryDialog, type Field } from '../shared/patterns';
+import type { ColumnDef } from '@tanstack/react-table';
 import { displayDay } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
 
@@ -51,6 +52,32 @@ const toForm = (row?: GuidanceRow | null): Record<string, string> => ({
 });
 
 /** "Văn bản hướng dẫn CSKV": the commune-wide register of guidance documents received, with their scanned files. */
+
+const guidanceColumns = (rowNumber: (index: number) => number): ColumnDef<GuidanceRow, any>[] => [
+  {
+    id: 'index',
+    header: 'STT',
+    meta: { priority: 'low', mobile: 'hidden', align: 'end' },
+    cell: ({ row }) => rowNumber(row.index).toLocaleString('vi-VN'),
+  },
+  { id: 'number', header: 'Số, ký hiệu', meta: { mobile: 'title' }, cell: ({ row }) => row.original.doc_number },
+  { id: 'authority', header: 'Cơ quan ban hành', cell: ({ row }) => row.original.issuing_authority },
+  { id: 'issued', header: 'Ngày ban hành', cell: ({ row }) => displayDay(row.original.issued_on) },
+  { id: 'title', header: 'Trích yếu', cell: ({ row }) => row.original.title },
+  {
+    id: 'received',
+    header: 'Ngày nhận',
+    meta: { priority: 'low', tablet: g => (g.received_on ? `Nhận ${displayDay(g.received_on)}` : null) },
+    cell: ({ row }) => (row.original.received_on ? displayDay(row.original.received_on) : '—'),
+  },
+  {
+    id: 'files',
+    header: 'Tệp',
+    meta: { priority: 'low', align: 'end', tablet: g => `${g.file_count} tệp` },
+    cell: ({ row }) => row.original.file_count,
+  },
+];
+
 export default function GuidanceTab() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [search, setSearch] = useState('');
@@ -224,66 +251,16 @@ export default function GuidanceTab() {
               {!phoneFilters.open && foldedFilterControls}
             </div>
             {phoneFilters.sheet(phoneFilters.open ? foldedFilterControls : null, { onReset: resetFoldedFilters })}
-            <div className="roster-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th className="roster-num roster-col-desktop">STT</th>
-                    <th>Số, ký hiệu</th>
-                    <th>Cơ quan ban hành</th>
-                    <th>Ngày ban hành</th>
-                    <th>Trích yếu</th>
-                    <th className="roster-col-desktop">Ngày nhận</th>
-                    <th className="roster-num roster-col-desktop">Tệp</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((g, index) => {
-                    const tabletMeta = [g.received_on ? `Nhận ${displayDay(g.received_on)}` : null, `${g.file_count} tệp`].filter(Boolean);
-                    return (
-                      <tr key={g.id} className="roster-table-row" data-selected={selected?.id === g.id} onClick={() => setSelected(g)}>
-                        <td data-label="STT" className="roster-num roster-col-desktop">
-                          {(page * pageSize + index + 1).toLocaleString('vi-VN')}
-                        </td>
-                        <td className="roster-cell-identity">
-                          <button
-                            className="roster-row-link"
-                            onClick={e => {
-                              e.stopPropagation();
-                              setSelected(g);
-                            }}
-                          >
-                            {g.doc_number}
-                          </button>
-                          {tabletMeta.length > 0 && (
-                            <div className="roster-tablet-meta">
-                              {tabletMeta.map((part, partIndex) => (
-                                <span key={partIndex}>{part}</span>
-                              ))}
-                            </div>
-                          )}
-                        </td>
-                        <td data-label="Cơ quan ban hành">{g.issuing_authority}</td>
-                        <td data-label="Ngày ban hành">{displayDay(g.issued_on)}</td>
-                        <td data-label="Trích yếu">{g.title}</td>
-                        <td data-label="Ngày nhận" className="roster-col-desktop">
-                          {g.received_on ? displayDay(g.received_on) : '—'}
-                        </td>
-                        <td data-label="Tệp" className="roster-num roster-col-desktop">
-                          {g.file_count}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {loading && items.length === 0 && (
-              <p role="status" className="roster-empty-hint">
-                Đang tải…
-              </p>
-            )}
-            {!loading && items.length === 0 && <p>Chưa có văn bản phù hợp trong sổ.</p>}
+            <DataTable
+              label="Sổ văn bản hướng dẫn"
+              columns={guidanceColumns(index => page * pageSize + index + 1)}
+              rows={items}
+              getRowId={g => String(g.id)}
+              loading={loading}
+              selectedId={selected ? String(selected.id) : null}
+              onRowClick={g => setSelected(g)}
+              empty="Chưa có văn bản phù hợp trong sổ."
+            />
             <DataTablePagination page={page} pageSize={pageSize} total={total} itemLabel="văn bản" onPageChange={setPage} />
           </section>
         </div>
