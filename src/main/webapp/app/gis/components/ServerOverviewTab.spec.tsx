@@ -52,7 +52,7 @@ it('renders full-scope metrics instead of counting bounded previews, and request
   await waitFor(() => expect(container.querySelector('#stat-total-value')?.textContent).toBe('501'));
   expect(container.querySelector('#stat-population-value')?.textContent).toBe((1500).toLocaleString('vi-VN'));
   expect(callbacks.onScopeLoaded).toHaveBeenCalledWith(summary.scope);
-  fireEvent.click(screen.getByTitle('Trang tiếp theo'));
+  fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
   await waitFor(() => expect(fetchOverviewSummary).toHaveBeenLastCalledWith('', 1, 10, expect.any(AbortSignal)));
   expect(screen.getAllByText(/Owner/).length).toBeGreaterThan(0);
 });

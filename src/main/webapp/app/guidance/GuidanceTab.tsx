@@ -5,10 +5,9 @@ import '../shared/list/listPage.css';
 import AttachmentGallery from '../shared/attachments/AttachmentGallery';
 import { ListExportActions } from '../shared/list/ListExport';
 import { usePhoneFilters } from '../shared/list/usePhoneFilters';
-import { EntryDialog, type Field } from '../shared/patterns';
+import { DataTablePagination, EntryDialog, type Field } from '../shared/patterns';
 import { displayDay } from '../shared/util/format';
 import { errorText } from '../shared/util/apiError';
-import { ListPagination } from '../shared/list/ListPagination';
 
 const API = '/api/guidance-documents';
 
@@ -285,7 +284,7 @@ export default function GuidanceTab() {
               </p>
             )}
             {!loading && items.length === 0 && <p>Chưa có văn bản phù hợp trong sổ.</p>}
-            <ListPagination page={page} pageSize={pageSize} total={total} itemLabel="văn bản" onPageChange={setPage} />
+            <DataTablePagination page={page} pageSize={pageSize} total={total} itemLabel="văn bản" onPageChange={setPage} />
           </section>
         </div>
       </div>

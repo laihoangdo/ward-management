@@ -211,7 +211,7 @@ describe('OverviewTab VNPT iCivic 3-tier layout and Decision 1A', () => {
     }
     expect(within(attention).queryByRole('button', { name: /Chủ hộ cảnh báo 11 · HK-W-11/ })).toBeNull();
 
-    fireEvent.click(within(attention).getByTitle('Trang tiếp theo'));
+    fireEvent.click(within(attention).getByRole('button', { name: 'Trang sau' }));
     expect(within(attention).getByRole('button', { name: /Chủ hộ cảnh báo 11 · HK-W-11/ })).toBeDefined();
     expect(within(attention).getByRole('button', { name: /Chủ hộ cảnh báo 12 · HK-W-12/ })).toBeDefined();
     expect(within(attention).queryByRole('button', { name: /Chủ hộ cảnh báo 1 · HK-W-1\b/ })).toBeNull();

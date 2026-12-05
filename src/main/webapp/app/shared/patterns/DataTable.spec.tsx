@@ -111,6 +111,25 @@ describe('DataTablePagination', () => {
     expect(onPageChange).toHaveBeenCalledWith(1);
   });
 
+  it('offers a page size choice when asked and reports the new size', () => {
+    const onPageSizeChange = vi.fn();
+    render(
+      <DataTablePagination
+        page={0}
+        pageSize={24}
+        total={100}
+        itemLabel="bản ghi"
+        onPageChange={vi.fn()}
+        pageSizeOptions={[12, 24, 48]}
+        onPageSizeChange={onPageSizeChange}
+      />,
+    );
+    const select = screen.getByLabelText('Số dòng mỗi trang') as HTMLSelectElement;
+    expect(select.value).toBe('24');
+    fireEvent.change(select, { target: { value: '48' } });
+    expect(onPageSizeChange).toHaveBeenCalledWith(48);
+  });
+
   it('disables "Trang sau" on the last page', () => {
     render(<DataTablePagination page={3} pageSize={30} total={95} itemLabel="hộ" onPageChange={vi.fn()} />);
     expect((screen.getByRole('button', { name: 'Trang sau' }) as HTMLButtonElement).disabled).toBe(true);
