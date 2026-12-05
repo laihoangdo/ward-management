@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect } from 'react';
 import {
   LayoutDashboard,
   Map,
@@ -28,7 +28,7 @@ import { Link } from 'react-router';
 import { NavigationTab, OfficerProfile, AppUser, DynamicMenuItemConfig } from '../types';
 import { DEFAULT_MENUS as INITIAL_DYNAMIC_MENUS } from '../data/defaultMenus';
 import { canViewMapTab } from '../utils/mapViewAccess';
-import { isTopOverlay, popOverlay, pushOverlay } from '../../shared/ui/overlayStack';
+import { FullscreenDialog } from '../../shared/ui/FullscreenDialog';
 import { WIDE_SCREEN_QUERY } from '../../shared/ui/useWideScreen';
 
 interface SidebarProps {
@@ -125,19 +125,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   theme = 'light',
   onToggleTheme,
 }) => {
-  const drawerOverlayId = useId();
-
   useEffect(() => {
     if (!isOpenMobile || !onCloseMobile) return undefined;
-    pushOverlay(drawerOverlayId);
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.key === 'Escape' && isTopOverlay(drawerOverlayId)) {
-        event.preventDefault();
-        event.stopPropagation();
-        onCloseMobile();
-      }
-    };
     const desktopQuery =
       typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_SCREEN_QUERY) : null;
     const handleDesktopBreakpoint = (event: MediaQueryListEvent) => {
@@ -152,10 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         desktopQuery.addListener(handleDesktopBreakpoint);
       }
     }
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      popOverlay(drawerOverlayId);
-      window.removeEventListener('keydown', handleKeyDown);
       if (desktopQuery) {
         if (typeof desktopQuery.removeEventListener === 'function') {
           desktopQuery.removeEventListener('change', handleDesktopBreakpoint);
@@ -164,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }
       }
     };
-  }, [isOpenMobile, onCloseMobile, drawerOverlayId]);
+  }, [isOpenMobile, onCloseMobile]);
 
   // Map icon names to icon components
   const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -510,20 +496,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Mobile & Tablet Drawer (<1024px) */}
       {isOpenMobile && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          {/* Backdrop */}
-          <button
-            type="button"
-            aria-label="Đóng menu điều hành"
-            onClick={onCloseMobile}
-            className="fixed inset-0 gis-modal-scrim transition-opacity animate-in fade-in duration-200"
-          />
-
-          {/* Drawer Panel */}
-          <div className="gis-mobile-drawer relative w-72 max-w-[min(300px,85vw)] h-full z-10 animate-in slide-in-from-left duration-200">
-            {renderSidebarContent(true)}
-          </div>
-        </div>
+        <FullscreenDialog
+          open
+          onClose={() => onCloseMobile?.()}
+          label="Menu điều hành"
+          overlayClassName="fixed inset-0 z-50 flex lg:hidden gis-modal-scrim"
+          className="gis-mobile-drawer relative h-full w-72 max-w-[min(300px,85vw)]"
+        >
+          {renderSidebarContent(true)}
+        </FullscreenDialog>
       )}
     </>
   );

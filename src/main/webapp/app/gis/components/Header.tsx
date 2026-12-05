@@ -22,7 +22,7 @@ import {
 import { NavigationTab, AppUser } from '../types';
 import { VoiceSearchModal } from './VoiceSearchModal';
 import { getOfficerDisplayInfo, getRoleBadge, TerritorySummary } from './Sidebar';
-import { isTopOverlay, popOverlay, pushOverlay } from '../../shared/ui/overlayStack';
+import { Popover, PopoverContent, PopoverTrigger } from '../../shared/ui/primitives';
 
 export interface HeaderProps {
   activeTab: NavigationTab;
@@ -80,7 +80,6 @@ interface OfficerAccountMenuProps {
 /** Officer account pill and floating details/actions popover shown from md (>=768px) upward. */
 const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, onOpenSettings, onSwitchAccount, onLogout }) => {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const accountOverlayId = useId();
   const accountPopoverId = useId();
   const accountContainerRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
@@ -89,64 +88,33 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
     setIsAccountOpen(false);
   }, [currentUser.id]);
 
-  useEffect(() => {
-    if (!isAccountOpen) return undefined;
-    pushOverlay(accountOverlayId);
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      if (event.key === 'Escape' && isTopOverlay(accountOverlayId)) {
-        event.preventDefault();
-        event.stopPropagation();
-        setIsAccountOpen(false);
-        accountTriggerRef.current?.focus();
-      }
-    };
-    const handleOutsidePointer = (event: MouseEvent) => {
-      if (accountContainerRef.current && !accountContainerRef.current.contains(event.target as Node)) {
-        setIsAccountOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handleOutsidePointer);
-    document.addEventListener('click', handleOutsidePointer);
-    return () => {
-      popOverlay(accountOverlayId);
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handleOutsidePointer);
-      document.removeEventListener('click', handleOutsidePointer);
-    };
-  }, [isAccountOpen, accountOverlayId]);
-
   const officerInfo = getOfficerDisplayInfo(currentUser);
   const roleInfo = getRoleBadge(currentUser.role);
 
   return (
     <div ref={accountContainerRef} className="gis-header-account relative hidden md:inline-flex shrink-0">
-      <button
-        ref={accountTriggerRef}
-        type="button"
-        id="btn-header-account"
-        aria-expanded={isAccountOpen}
-        aria-haspopup="dialog"
-        aria-controls={isAccountOpen ? accountPopoverId : undefined}
-        aria-label={`Tài khoản cán bộ: ${officerInfo.displayName}`}
-        title={`Tài khoản: ${officerInfo.displayName}`}
-        onClick={() => setIsAccountOpen(prev => !prev)}
-        className="gis-header-account-trigger inline-flex items-center gap-1.5 h-11 lg:h-10 px-2.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] transition-colors cursor-pointer"
-      >
-        <User aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
-        <span className="gis-header-account-name text-sm font-medium max-w-[96px] xl:max-w-[110px] 2xl:max-w-[140px] truncate">
-          {currentUser.fullName || currentUser.username}
-        </span>
-        <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-muted,#526170)] shrink-0" />
-      </button>
+      <Popover open={isAccountOpen} onOpenChange={setIsAccountOpen}>
+        <PopoverTrigger
+          ref={accountTriggerRef}
+          type="button"
+          id="btn-header-account"
+          aria-label={`Tài khoản cán bộ: ${officerInfo.displayName}`}
+          title={`Tài khoản: ${officerInfo.displayName}`}
+          className="gis-header-account-trigger inline-flex items-center gap-1.5 h-11 lg:h-10 px-2.5 rounded-lg border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] text-[var(--gis-text,#172c35)] transition-colors cursor-pointer"
+        >
+          <User aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)] shrink-0" />
+          <span className="gis-header-account-name text-sm font-medium max-w-[96px] xl:max-w-[110px] 2xl:max-w-[140px] truncate">
+            {currentUser.fullName || currentUser.username}
+          </span>
+          <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-[var(--gis-muted,#526170)] shrink-0" />
+        </PopoverTrigger>
 
-      {isAccountOpen && (
-        <div
+        <PopoverContent
           id={accountPopoverId}
-          role="dialog"
+          portal={false}
+          align="end"
           aria-label="Thông tin tài khoản cán bộ"
-          className="gis-account-popover absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-1rem)] z-40 rounded-xl border border-[var(--gis-border,#dce3e6)] bg-[var(--gis-surface,#ffffff)] text-[var(--gis-text,#172c35)] p-3.5 select-text"
+          className="gis-account-popover w-80 max-w-[calc(100vw-1rem)] rounded-xl p-3.5 select-text"
         >
           <div className="space-y-1.5">
             <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded border ${roleInfo.bg}`}>{roleInfo.label}</span>
@@ -211,8 +179,8 @@ const OfficerAccountMenu: React.FC<OfficerAccountMenuProps> = ({ currentUser, on
               </button>
             )}
           </div>
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 };

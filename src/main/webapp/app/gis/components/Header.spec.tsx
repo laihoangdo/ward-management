@@ -1,5 +1,5 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Header } from './Header';
@@ -131,7 +131,7 @@ it('renders the guide button visibly on mobile without hidden class', () => {
   expect(onOpenGuide).toHaveBeenCalledOnce();
 });
 
-it('opens officer account popover with full badge number, deduplicated rank, settings, switch account and logout actions', () => {
+it('opens officer account popover with full badge number, deduplicated rank, settings, switch account and logout actions', async () => {
   const onOpenSettings = vi.fn();
   const onSwitchAccount = vi.fn();
   const onLogout = vi.fn();
@@ -195,14 +195,22 @@ it('opens officer account popover with full badge number, deduplicated rank, set
 
   fireEvent.click(trigger);
   expect(document.querySelector('.gis-account-popover')).not.toBeNull();
-  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(document, { key: 'Escape' });
   expect(document.querySelector('.gis-account-popover')).toBeNull();
   expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
   // Outside click also closes the popover
   fireEvent.click(trigger);
   expect(document.querySelector('.gis-account-popover')).not.toBeNull();
-  fireEvent.mouseDown(document.body);
+  // A real outside tap: pointerdown then click; Radix starts listening one tick after opening.
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  await act(async () => {
+    fireEvent.pointerDown(document.body, { button: 0, pointerType: 'mouse' });
+    fireEvent.click(document.body, { button: 0 });
+    await Promise.resolve();
+  });
   expect(document.querySelector('.gis-account-popover')).toBeNull();
 });
 

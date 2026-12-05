@@ -459,7 +459,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({ isOpen, on
 
   useEffect(() => {
     if (!isOpen) return undefined;
-    // Fallback for synthetic `window` keydown events; DOM Escape is handled by ResponsiveDialog via overlayStack.
+    // Fallback for synthetic `window` keydown events; DOM Escape is handled by ResponsiveDialog (Radix).
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.defaultPrevented && e.eventPhase === Event.AT_TARGET && e.key === 'Escape') {
         e.stopPropagation();

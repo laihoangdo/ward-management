@@ -329,7 +329,7 @@ it('closes mobile drawer when Escape is pressed and deduplicates rank with mobil
   fireEvent.click(themeBtn);
   expect(onToggleTheme).toHaveBeenCalledOnce();
 
-  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(document, { key: 'Escape' });
   expect(onCloseMobile).toHaveBeenCalledOnce();
 });
 
