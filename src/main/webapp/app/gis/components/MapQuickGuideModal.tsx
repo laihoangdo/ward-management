@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { X, Move, Camera, PanelRight, Maximize2, Layers, ShieldAlert, Check, Sparkles, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Move, Camera, PanelRight, Maximize2, Layers, ShieldAlert, Check, CheckCircle2, ArrowRight } from 'lucide-react';
+import { ResponsiveDialog } from '../../shared/ui';
+import { Button, Checkbox, Label } from '../../shared/ui/primitives';
 
 interface MapQuickGuideModalProps {
   isOpen: boolean;
@@ -128,50 +130,29 @@ export const MapQuickGuideModal: React.FC<MapQuickGuideModalProps> = ({ isOpen, 
     },
   ];
 
+  const footer = (
+    <div className="flex w-full flex-col items-center justify-between gap-3 sm:flex-row">
+      <div className="flex items-center gap-2 text-sm">
+        <Checkbox id="cb-dont-show-map-guide-again" checked={dontShowAgain} onCheckedChange={value => setDontShowAgain(value === true)} />
+        <Label htmlFor="cb-dont-show-map-guide-again" className="font-normal">
+          Không tự động hiển thị lại khi mở bản đồ
+        </Label>
+      </div>
+      <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+        <Button id="btn-close-map-guide-later" variant="ghost" onClick={handleFinish}>
+          Đóng
+        </Button>
+        <Button id="btn-confirm-map-guide-start" onClick={handleFinish}>
+          Bắt đầu sử dụng bản đồ
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+
   return (
-    <div
-      id="modal-map-quick-guide-overlay"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 gis-modal-scrim animate-in fade-in duration-200"
-      onClick={handleFinish}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="guide-title"
-    >
-      <div
-        id="modal-map-quick-guide-content"
-        className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden flex flex-col my-auto"
-        onClick={e => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-5 bg-slate-900 text-white flex items-center justify-between shrink-0 border-b border-slate-700/50">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 flex items-center justify-center text-amber-400 shrink-0">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[12px] font-extrabold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                  Cán bộ chiến sĩ mới
-                </span>
-                <span className="text-xs text-slate-400 hidden sm:inline">• Bản đồ số thực địa quản lý địa bàn</span>
-              </div>
-              <h2 id="guide-title" className="text-lg sm:text-xl font-black tracking-tight text-white mt-0.5">
-                Hướng dẫn nhanh các nút trên bản đồ
-              </h2>
-            </div>
-          </div>
-
-          <button
-            id="btn-close-map-guide-x"
-            onClick={handleFinish}
-            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-2"
-            title="Đóng hướng dẫn"
-            aria-label="Đóng"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <ResponsiveDialog open={isOpen} onClose={handleFinish} title="Hướng dẫn nhanh các nút trên bản đồ" size="xl" footer={footer}>
+      <div id="modal-map-quick-guide-content" className="flex flex-col">
         {/* Navigation Tabs (Quick selector for items) */}
         <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 overflow-x-auto scrollbar-none flex items-center gap-2 shrink-0">
           <span className="text-xs font-semibold text-slate-500 shrink-0 mr-1 hidden md:inline">Xem tính năng:</span>
@@ -300,40 +281,7 @@ export const MapQuickGuideModal: React.FC<MapQuickGuideModalProps> = ({ isOpen, 
             </div>
           </div>
         </div>
-
-        {/* Footer */}
-        <div className="px-6 py-4 bg-white border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
-          <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              id="cb-dont-show-map-guide-again"
-              checked={dontShowAgain}
-              onChange={e => setDontShowAgain(e.target.checked)}
-              className="w-4 h-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-            />
-            <span className="font-medium">Không tự động hiển thị lại khi mở bản đồ</span>
-          </label>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <button
-              id="btn-close-map-guide-later"
-              onClick={handleFinish}
-              className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-            >
-              Đóng
-            </button>
-
-            <button
-              id="btn-confirm-map-guide-start"
-              onClick={handleFinish}
-              className="px-5 py-2.5 bg-[var(--gis-primary,#1c4e3a)] hover:bg-[var(--gis-primary-hover,#153c2c)] text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer"
-            >
-              <span>Bắt đầu sử dụng bản đồ</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 };
