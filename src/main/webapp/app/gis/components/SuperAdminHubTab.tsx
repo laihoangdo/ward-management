@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PageHeader } from '../../shared/ui';
+import { PageHeader, ResponsiveDialog } from '../../shared/ui';
 import { useRouteQuery } from '../utils/useRouteQuery';
 import axios from 'axios';
 import {
@@ -1430,340 +1430,296 @@ export const SuperAdminHubTab: React.FC<SuperAdminHubTabProps> = ({
 
       {/* MODAL: ADD NEW USER */}
       {isAddUserOpen && (
-        <div className="fixed inset-0 z-50 gis-modal-scrim flex items-center justify-center p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Tạo mới tài khoản cán bộ và phân quyền"
-            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] rounded-xl p-5 sm:p-6 shadow-xl space-y-4"
+        <ResponsiveDialog open onClose={() => setIsAddUserOpen(false)} title="Tạo mới tài khoản cán bộ và phân quyền" size="md">
+          <form
+            noValidate
+            onSubmit={newUserCheck.guard(handleSaveNewUser)}
+            onChange={newUserCheck.onFieldChange}
+            className="space-y-3 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-[var(--gis-border,#dce3e6)] pb-3">
-              <h3 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
-                <Users aria-hidden="true" className="w-4 h-4 text-[var(--gis-accent-text,#1c4e3a)]" />
-                Tạo mới tài khoản cán bộ & phân quyền
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsAddUserOpen(false)}
-                className="p-2 min-h-[40px] min-w-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] inline-flex items-center justify-center"
-                aria-label="Đóng"
-              >
-                <XCircle className="w-5 h-5" aria-hidden="true" />
-              </button>
+            <FormCheckSummary id="new-user-form-errors" problems={newUserCheck.problems} summaryRef={newUserCheck.summaryRef} />
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
+                Mật khẩu tạm (ít nhất 12 ký tự; tài khoản mới phải đổi khi đăng nhập)
+              </label>
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                required={!newUserForm.id}
+                value={newUserForm.temporaryPassword || ''}
+                onChange={e => setNewUserForm({ ...newUserForm, temporaryPassword: e.target.value })}
+                className={inputClass}
+              />
             </div>
-
-            <form
-              noValidate
-              onSubmit={newUserCheck.guard(handleSaveNewUser)}
-              onChange={newUserCheck.onFieldChange}
-              className="space-y-3 text-xs"
-            >
-              <FormCheckSummary id="new-user-form-errors" problems={newUserCheck.problems} summaryRef={newUserCheck.summaryRef} />
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
+                Địa bàn được phân công (giữ Ctrl để chọn nhiều)
+              </label>
+              <select
+                multiple
+                value={(newUserForm.hamletIds || []).map(String)}
+                onChange={e => setNewUserForm({ ...newUserForm, hamletIds: Array.from(e.target.selectedOptions, o => Number(o.value)) })}
+                className={inputClass}
+              >
+                {rbacAreas.map(a => (
+                  <option key={a.id} value={a.id}>
+                    {a.hamletName} / {a.name} (ID {a.id})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Email</label>
+              <input
+                type="email"
+                value={newUserForm.email || ''}
+                onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
-                  Mật khẩu tạm (ít nhất 12 ký tự; tài khoản mới phải đổi khi đăng nhập)
-                </label>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  required={!newUserForm.id}
-                  value={newUserForm.temporaryPassword || ''}
-                  onChange={e => setNewUserForm({ ...newUserForm, temporaryPassword: e.target.value })}
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">
-                  Địa bàn được phân công (giữ Ctrl để chọn nhiều)
-                </label>
-                <select
-                  multiple
-                  value={(newUserForm.hamletIds || []).map(String)}
-                  onChange={e => setNewUserForm({ ...newUserForm, hamletIds: Array.from(e.target.selectedOptions, o => Number(o.value)) })}
-                  className={inputClass}
-                >
-                  {rbacAreas.map(a => (
-                    <option key={a.id} value={a.id}>
-                      {a.hamletName} / {a.name} (ID {a.id})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Email</label>
-                <input
-                  type="email"
-                  value={newUserForm.email || ''}
-                  onChange={e => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                  className={inputClass}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Tên đăng nhập (username)*</label>
-                  <input
-                    type="text"
-                    required
-                    value={newUserForm.username}
-                    onChange={e => setNewUserForm({ ...newUserForm, username: e.target.value })}
-                    placeholder="e.g. cav_nguyenvana"
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số hiệu CAND*</label>
-                  <input
-                    type="text"
-                    value={newUserForm.badgeNumber || ''}
-                    onChange={e => setNewUserForm({ ...newUserForm, badgeNumber: e.target.value })}
-                    placeholder="e.g. 284-789"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Họ và tên cán bộ*</label>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Tên đăng nhập (username)*</label>
                 <input
                   type="text"
                   required
-                  value={newUserForm.fullName}
-                  onChange={e => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
-                  placeholder="e.g. Thượng úy Nguyễn Văn A"
+                  value={newUserForm.username}
+                  onChange={e => setNewUserForm({ ...newUserForm, username: e.target.value })}
+                  placeholder="e.g. cav_nguyenvana"
                   className={inputClass}
                 />
               </div>
+              <div>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số hiệu CAND*</label>
+                <input
+                  type="text"
+                  value={newUserForm.badgeNumber || ''}
+                  onChange={e => setNewUserForm({ ...newUserForm, badgeNumber: e.target.value })}
+                  placeholder="e.g. 284-789"
+                  className={inputClass}
+                />
+              </div>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cấp bậc</label>
-                  <select
-                    value={newUserForm.rank}
-                    onChange={e => setNewUserForm({ ...newUserForm, rank: e.target.value })}
-                    className={inputClass}
-                  >
-                    <option value="Đại tá">Đại tá</option>
-                    <option value="Thượng tá">Thượng tá</option>
-                    <option value="Trung tá">Trung tá</option>
-                    <option value="Thiếu tá">Thiếu tá</option>
-                    <option value="Đại úy">Đại úy</option>
-                    <option value="Thượng úy">Thượng úy</option>
-                    <option value="Trung úy">Trung úy</option>
-                    <option value="Thiếu úy">Thiếu úy</option>
-                  </select>
-                </div>
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Họ và tên cán bộ*</label>
+              <input
+                type="text"
+                required
+                value={newUserForm.fullName}
+                onChange={e => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
+                placeholder="e.g. Thượng úy Nguyễn Văn A"
+                className={inputClass}
+              />
+            </div>
 
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Vai trò phân quyền RBAC</label>
-                  <select
-                    value={newUserForm.role}
-                    onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value as UserRole, permissionGroupId: undefined })}
-                    className={inputClass}
-                  >
-                    <option value="superadmin">Super Admin (Tối cao)</option>
-                    <option value="admin">Admin (Trưởng Công an Xã)</option>
-                    <option value="sub-admin">Sub-admin (Công an Quản lý Ấp)</option>
-                    <option value="officer">Công an viên (Quản lý Tuyến/Hẻm)</option>
-                  </select>
-                </div>
-                {newUserForm.role && newUserForm.role !== 'superadmin' && (
-                  <div className="sm:col-span-2">
-                    <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1" htmlFor="new-user-permission-group">
-                      Nhóm quyền
-                    </label>
-                    <select
-                      id="new-user-permission-group"
-                      value={newUserForm.permissionGroupId ?? ''}
-                      onChange={e => setNewUserForm({ ...newUserForm, permissionGroupId: e.target.value || undefined })}
-                      className={inputClass}
-                    >
-                      <option value="">Nhóm gốc của vai trò</option>
-                      {permissionGroups
-                        .filter(group => group.role === newUserForm.role)
-                        .map(group => (
-                          <option key={group.id} value={group.id}>
-                            {group.name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cấp bậc</label>
+                <select
+                  value={newUserForm.rank}
+                  onChange={e => setNewUserForm({ ...newUserForm, rank: e.target.value })}
+                  className={inputClass}
+                >
+                  <option value="Đại tá">Đại tá</option>
+                  <option value="Thượng tá">Thượng tá</option>
+                  <option value="Trung tá">Trung tá</option>
+                  <option value="Thiếu tá">Thiếu tá</option>
+                  <option value="Đại úy">Đại úy</option>
+                  <option value="Thượng úy">Thượng úy</option>
+                  <option value="Trung úy">Trung úy</option>
+                  <option value="Thiếu úy">Thiếu úy</option>
+                </select>
               </div>
 
               <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Chức vụ cụ thể</label>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Vai trò phân quyền RBAC</label>
+                <select
+                  value={newUserForm.role}
+                  onChange={e => setNewUserForm({ ...newUserForm, role: e.target.value as UserRole, permissionGroupId: undefined })}
+                  className={inputClass}
+                >
+                  <option value="superadmin">Super Admin (Tối cao)</option>
+                  <option value="admin">Admin (Trưởng Công an Xã)</option>
+                  <option value="sub-admin">Sub-admin (Công an Quản lý Ấp)</option>
+                  <option value="officer">Công an viên (Quản lý Tuyến/Hẻm)</option>
+                </select>
+              </div>
+              {newUserForm.role && newUserForm.role !== 'superadmin' && (
+                <div className="sm:col-span-2">
+                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1" htmlFor="new-user-permission-group">
+                    Nhóm quyền
+                  </label>
+                  <select
+                    id="new-user-permission-group"
+                    value={newUserForm.permissionGroupId ?? ''}
+                    onChange={e => setNewUserForm({ ...newUserForm, permissionGroupId: e.target.value || undefined })}
+                    className={inputClass}
+                  >
+                    <option value="">Nhóm gốc của vai trò</option>
+                    {permissionGroups
+                      .filter(group => group.role === newUserForm.role)
+                      .map(group => (
+                        <option key={group.id} value={group.id}>
+                          {group.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Chức vụ cụ thể</label>
+              <input
+                type="text"
+                value={newUserForm.position}
+                onChange={e => setNewUserForm({ ...newUserForm, position: e.target.value })}
+                placeholder="e.g. Cán bộ CSKV Phụ trách Ấp 2"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Phường / Xã phụ trách</label>
                 <input
                   type="text"
-                  value={newUserForm.position}
-                  onChange={e => setNewUserForm({ ...newUserForm, position: e.target.value })}
-                  placeholder="e.g. Cán bộ CSKV Phụ trách Ấp 2"
+                  value={newUserForm.assignedWard}
+                  onChange={e => setNewUserForm({ ...newUserForm, assignedWard: e.target.value })}
                   className={inputClass}
                 />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Phường / Xã phụ trách</label>
-                  <input
-                    type="text"
-                    value={newUserForm.assignedWard}
-                    onChange={e => setNewUserForm({ ...newUserForm, assignedWard: e.target.value })}
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số điện thoại liên hệ</label>
-                  <input
-                    type="text"
-                    value={newUserForm.phone}
-                    onChange={e => setNewUserForm({ ...newUserForm, phone: e.target.value })}
-                    placeholder="0908.xxx.xxx"
-                    className={inputClass}
-                  />
-                </div>
+              <div>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Số điện thoại liên hệ</label>
+                <input
+                  type="text"
+                  value={newUserForm.phone}
+                  onChange={e => setNewUserForm({ ...newUserForm, phone: e.target.value })}
+                  placeholder="0908.xxx.xxx"
+                  className={inputClass}
+                />
               </div>
+            </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
-                <button
-                  type="button"
-                  onClick={() => setIsAddUserOpen(false)}
-                  className="gis-btn-secondary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]"
-                >
-                  Hủy bỏ
-                </button>
-                <button type="submit" className="gis-btn-primary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]">
-                  Tạo tài khoản
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
+              <button
+                type="button"
+                onClick={() => setIsAddUserOpen(false)}
+                className="gis-btn-secondary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]"
+              >
+                Hủy bỏ
+              </button>
+              <button type="submit" className="gis-btn-primary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]">
+                Tạo tài khoản
+              </button>
+            </div>
+          </form>
+        </ResponsiveDialog>
       )}
 
       {/* MODAL: ADD WHITELIST EMAIL */}
       {isAddEmailOpen && (
-        <div className="fixed inset-0 z-50 gis-modal-scrim flex items-center justify-center p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Thêm email vào danh sách cấp phép"
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[var(--gis-surface,#ffffff)] border border-[var(--gis-border,#dce3e6)] text-[var(--gis-text,#172c35)] rounded-xl p-5 sm:p-6 shadow-xl space-y-4"
+        <ResponsiveDialog open onClose={() => setIsAddEmailOpen(false)} title="Thêm email vào danh sách cấp phép" size="sm">
+          <form
+            noValidate
+            onSubmit={allowedEmailCheck.guard(handleAddAllowedEmail)}
+            onChange={allowedEmailCheck.onFieldChange}
+            className="space-y-3 text-xs"
           >
-            <div className="flex items-center justify-between border-b border-[var(--gis-border,#dce3e6)] pb-3">
-              <h3 className="text-base font-bold text-[var(--gis-text,#172c35)] flex items-center gap-2">
-                <Mail aria-hidden="true" className="w-4 h-4 text-amber-600 dark:text-amber-300" />
-                Thêm email vào danh sách cấp phép
-              </h3>
+            <FormCheckSummary
+              id="allowed-email-form-errors"
+              problems={allowedEmailCheck.problems}
+              summaryRef={allowedEmailCheck.summaryRef}
+            />
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Địa chỉ Gmail (*)</label>
+              <input
+                type="email"
+                required
+                value={newEmailForm.email}
+                onChange={e => setNewEmailForm({ ...newEmailForm, email: e.target.value })}
+                placeholder="e.g. canbo.badiem@gmail.com"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Họ tên cán bộ sở hữu</label>
+              <input
+                type="text"
+                required
+                value={newEmailForm.fullName}
+                onChange={e => setNewEmailForm({ ...newEmailForm, fullName: e.target.value })}
+                placeholder="e.g. Đại úy Trần Văn Nam"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Vai trò cấp quyền</label>
+                <select
+                  value={newEmailForm.role}
+                  onChange={e => setNewEmailForm({ ...newEmailForm, role: e.target.value as UserRole })}
+                  className={inputClass}
+                >
+                  <option value="superadmin">Super Admin</option>
+                  <option value="admin">Admin (Trưởng CAX)</option>
+                  <option value="sub-admin">Sub-admin (Công an Quản lý Ấp)</option>
+                  <option value="officer">Công an viên</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cấp bậc</label>
+                <input
+                  type="text"
+                  value={newEmailForm.rank}
+                  onChange={e => setNewEmailForm({ ...newEmailForm, rank: e.target.value })}
+                  placeholder="Đại úy"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Chức vụ cụ thể</label>
+              <input
+                type="text"
+                value={newEmailForm.position}
+                onChange={e => setNewEmailForm({ ...newEmailForm, position: e.target.value })}
+                placeholder="CSKV Phụ trách Ấp"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Ghi chú kiểm soát</label>
+              <textarea
+                rows={2}
+                value={newEmailForm.note}
+                onChange={e => setNewEmailForm({ ...newEmailForm, note: e.target.value })}
+                placeholder="Ghi chú phê duyệt..."
+                className={inputClass}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
               <button
                 type="button"
                 onClick={() => setIsAddEmailOpen(false)}
-                className="p-2 min-h-[40px] min-w-[40px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded-lg text-[var(--gis-muted,#526170)] hover:text-[var(--gis-text,#172c35)] hover:bg-[var(--gis-surface-soft,#f1f5f3)] inline-flex items-center justify-center"
-                aria-label="Đóng"
+                className="gis-btn-secondary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]"
               >
-                <XCircle className="w-5 h-5" aria-hidden="true" />
+                Hủy bỏ
+              </button>
+              <button type="submit" className="gis-btn-primary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]">
+                Thêm whitelist
               </button>
             </div>
-
-            <form
-              noValidate
-              onSubmit={allowedEmailCheck.guard(handleAddAllowedEmail)}
-              onChange={allowedEmailCheck.onFieldChange}
-              className="space-y-3 text-xs"
-            >
-              <FormCheckSummary
-                id="allowed-email-form-errors"
-                problems={allowedEmailCheck.problems}
-                summaryRef={allowedEmailCheck.summaryRef}
-              />
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Địa chỉ Gmail (*)</label>
-                <input
-                  type="email"
-                  required
-                  value={newEmailForm.email}
-                  onChange={e => setNewEmailForm({ ...newEmailForm, email: e.target.value })}
-                  placeholder="e.g. canbo.badiem@gmail.com"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Họ tên cán bộ sở hữu</label>
-                <input
-                  type="text"
-                  required
-                  value={newEmailForm.fullName}
-                  onChange={e => setNewEmailForm({ ...newEmailForm, fullName: e.target.value })}
-                  placeholder="e.g. Đại úy Trần Văn Nam"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Vai trò cấp quyền</label>
-                  <select
-                    value={newEmailForm.role}
-                    onChange={e => setNewEmailForm({ ...newEmailForm, role: e.target.value as UserRole })}
-                    className={inputClass}
-                  >
-                    <option value="superadmin">Super Admin</option>
-                    <option value="admin">Admin (Trưởng CAX)</option>
-                    <option value="sub-admin">Sub-admin (Công an Quản lý Ấp)</option>
-                    <option value="officer">Công an viên</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Cấp bậc</label>
-                  <input
-                    type="text"
-                    value={newEmailForm.rank}
-                    onChange={e => setNewEmailForm({ ...newEmailForm, rank: e.target.value })}
-                    placeholder="Đại úy"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Chức vụ cụ thể</label>
-                <input
-                  type="text"
-                  value={newEmailForm.position}
-                  onChange={e => setNewEmailForm({ ...newEmailForm, position: e.target.value })}
-                  placeholder="CSKV Phụ trách Ấp"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[var(--gis-text,#172c35)] font-medium mb-1">Ghi chú kiểm soát</label>
-                <textarea
-                  rows={2}
-                  value={newEmailForm.note}
-                  onChange={e => setNewEmailForm({ ...newEmailForm, note: e.target.value })}
-                  placeholder="Ghi chú phê duyệt..."
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--gis-border,#dce3e6)]">
-                <button
-                  type="button"
-                  onClick={() => setIsAddEmailOpen(false)}
-                  className="gis-btn-secondary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]"
-                >
-                  Hủy bỏ
-                </button>
-                <button type="submit" className="gis-btn-primary min-h-[40px] [@media(pointer:coarse)]:min-h-[44px]">
-                  Thêm whitelist
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </ResponsiveDialog>
       )}
 
       {/* MODAL: ADD HCM ADMIN UNIT & ALLEYS */}
