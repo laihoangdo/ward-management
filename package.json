@@ -132,7 +132,7 @@
     "jiti": "2.7.0",
     "lint-staged": "17.5.1",
     "prettier": "3.9.6",
-    "prettier-plugin-java": "2.10.3",
+    "prettier-plugin-java": "2.12.0",
     "prettier-plugin-packagejson": "3.0.2",
     "react-infinite-scroll-component": "7.2.1",
     "rimraf": "6.1.4",
