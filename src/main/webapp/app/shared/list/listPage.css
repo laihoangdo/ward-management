@@ -187,7 +187,7 @@ html.dark .jh-card:has(.roster-page) {
 .roster-tabs button:not([data-ui])[aria-pressed='true']:hover {
   background: var(--roster-primary-hover);
 }
-.roster-page :is(button:not([data-ui]), input:not([data-ui]), select:not([data-ui]), a):focus-visible {
+.roster-page :is(button, input, select, a):focus-visible {
   outline: 2px solid var(--roster-primary);
   outline-offset: 2px;
 }

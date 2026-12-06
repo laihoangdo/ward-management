@@ -17,6 +17,23 @@ const read = (file: string) =>
 const LEGACY = ['shared/list/listPage.css', 'roster/roster.css', 'gis/index.css', 'shared/ui/ui.css'];
 const TAG = /(?<![\w\-.#'"=[:])(button|input|select|textarea|label|td|th)(?![\w-])/;
 
+/** Splits a selector list on top-level commas only (not inside :is(), :not()…). */
+const splitTop = (selector: string) => {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < selector.length; i++) {
+    if (selector[i] === '(') depth++;
+    else if (selector[i] === ')') depth--;
+    else if (selector[i] === ',' && depth === 0) {
+      parts.push(selector.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(selector.slice(start));
+  return parts;
+};
+
 afterEach(cleanup);
 
 /** Selectors of every rule (nested at-rules included) in a stylesheet. */
@@ -28,8 +45,10 @@ describe('legacy CSS leaves the shadcn primitives alone', () => {
     // Unlayered legacy CSS always beats Tailwind utilities (@layer utilities), so it must not reach the primitives.
     const offenders = LEGACY.flatMap(file =>
       selectorsOf(read(file))
-        .flatMap(sel => sel.split(','))
+        .flatMap(splitTop)
         .map(part => part.trim())
+        // Focus rings stay on every control (next test).
+        .filter(part => !part.includes(':focus-visible'))
         .filter(
           part =>
             TAG.test(part.replace(/:not\(\[data-ui\]\)/g, '')) &&
@@ -38,6 +57,17 @@ describe('legacy CSS leaves the shadcn primitives alone', () => {
         .map(part => `${file}: ${part}`),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps focus rings on every control, primitives included', () => {
+    // Focus rings are wanted everywhere (MASTER: focus ring always visible), so :focus-visible rules stay unscoped.
+    const scopedFocus = LEGACY.flatMap(file =>
+      selectorsOf(read(file))
+        .flatMap(splitTop)
+        .filter(part => part.includes(':focus-visible') && part.includes(':not([data-ui])'))
+        .map(part => `${file}: ${part.trim()}`),
+    );
+    expect(scopedFocus).toEqual([]);
   });
 
   it('marks primitives, table cells, filters and chips with data-ui', () => {

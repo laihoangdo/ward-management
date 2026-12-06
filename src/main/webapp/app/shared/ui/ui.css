@@ -564,9 +564,9 @@ body.jhipster-shell kbd.ui-kbd {
 }
 
 /* Focus visibility for overlays and menus even outside #__page-root (e.g. standalone /roster) */
-.ui-dialog :is(button:not([data-ui]), a, input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):focus-visible,
-.ui-drawer :is(button:not([data-ui]), a, input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):focus-visible,
-.ui-menu :is(button:not([data-ui]), a):focus-visible {
+.ui-dialog :is(button, a, input, select, textarea):focus-visible,
+.ui-drawer :is(button, a, input, select, textarea):focus-visible,
+.ui-menu :is(button, a):focus-visible {
   outline: 3px solid var(--gis-focus, #2563eb);
   outline-offset: 2px;
 }
@@ -836,7 +836,7 @@ html.dark body.jhipster-shell kbd.ui-kbd {
   background: var(--roster-soft, var(--gis-surface-soft, #f1f5f3));
   color: var(--roster-text, var(--gis-text, #172c35));
 }
-.ui-detail-pane .ui-detail-pane-toolbar button:not([data-ui]).ui-detail-pane-close:focus-visible {
+.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close:focus-visible {
   outline: 2px solid var(--roster-primary, var(--gis-primary, #15803d));
   outline-offset: 2px;
 }
