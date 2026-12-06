@@ -5,10 +5,10 @@
 
 /* Typography & Base Font System */
 body,
-button,
-input,
-select,
-textarea {
+button:not([data-ui]),
+input:not([data-ui]),
+select:not([data-ui]),
+textarea:not([data-ui]) {
   font-family:
     Roboto,
     Inter,
@@ -104,16 +104,16 @@ html.dark .text-slate-400 {
 }
 
 /* Input fields in dark mode */
-html.dark input:not([type='checkbox']):not([type='radio']),
-html.dark select,
-html.dark textarea {
+html.dark input:not([data-ui]):not([type='checkbox']):not([type='radio']),
+html.dark select:not([data-ui]),
+html.dark textarea:not([data-ui]) {
   background-color: var(--gis-surface-soft, #1e293b) !important;
   border-color: var(--gis-control-border, #334155) !important;
   color: var(--gis-text, #f8fafc) !important;
 }
 
-html.dark input::placeholder,
-html.dark textarea::placeholder {
+html.dark input:not([data-ui])::placeholder,
+html.dark textarea:not([data-ui])::placeholder {
   color: var(--gis-muted, #64748b) !important;
 }
 
@@ -122,7 +122,7 @@ html.dark thead {
   background-color: #1e293b !important;
 }
 
-html.dark thead th {
+html.dark thead th:not([data-ui]) {
   color: #cbd5e1 !important;
 }
 
@@ -217,11 +217,11 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
 #__page-root {
   --gis-focus: #2563eb; /* taste-skill-ignore: focus ring chức năng */
 }
-#__page-root :is(button, a, input, select, textarea):focus-visible {
+#__page-root :is(button:not([data-ui]), a, input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):focus-visible {
   outline: 3px solid var(--gis-focus);
   outline-offset: 3px;
 }
-#__page-root button:disabled {
+#__page-root button:not([data-ui]):disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -263,10 +263,10 @@ html.dark .text-purple-600 { /* taste-skill-ignore */
   }
 }
 
-:where(.gis-hh-panel) :is(input, select, textarea) {
+:where(.gis-hh-panel) :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])) {
   font-size: 14px;
 }
-:where(.gis-hh-panel) button {
+:where(.gis-hh-panel) button:not([data-ui]) {
   min-height: 40px;
 }
 .gis-record-sections {
@@ -516,13 +516,13 @@ html.dark .gis-hh-panel {
 .gis-hh-field-wide {
   grid-column: 1 / -1;
 }
-.gis-hh-panel .gis-hh-field label {
+.gis-hh-panel .gis-hh-field label:not([data-ui]) {
   margin: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--gis-muted, #526170);
 }
-.gis-hh-panel .gis-hh-field :is(input, select) {
+.gis-hh-panel .gis-hh-field :is(input:not([data-ui]), select:not([data-ui])) {
   width: 100%;
   min-height: 40px;
   padding: 6px 10px;
@@ -687,18 +687,22 @@ html.dark .gis-hh-panel {
   outline: 3px solid #2563eb; /* taste-skill-ignore: focus ring chức năng */
   outline-offset: 2px;
 }
-[role='dialog'] :is(button, input, select, textarea, a):focus-visible,
-[role='alertdialog'] button:focus-visible {
+[role='dialog'] :is(button:not([data-ui]), input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui]), a):focus-visible,
+[role='alertdialog'] button:not([data-ui]):focus-visible {
   outline: 3px solid #2563eb; /* taste-skill-ignore: focus ring chức năng */
   outline-offset: 2px;
 }
 @media (max-width: 767px), (pointer: coarse) {
   [role='dialog']
-    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+    :is(
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui]),
+      textarea:not([data-ui])
+    ) {
     font-size: 16px;
   }
-  [role='dialog'] button,
-  [role='alertdialog'] button {
+  [role='dialog'] button:not([data-ui]),
+  [role='alertdialog'] button:not([data-ui]) {
     min-height: 44px;
   }
 }
@@ -784,7 +788,7 @@ html.dark :is(#__page-root, .gis-login) {
   background-color: var(--gis-background);
   color: var(--gis-text);
 }
-#__page-root :is(button, a, summary) {
+#__page-root :is(button:not([data-ui]), a, summary) {
   -webkit-tap-highlight-color: transparent;
 }
 #__page-root summary:focus-visible {
@@ -795,18 +799,18 @@ html.dark :is(#__page-root, .gis-login) {
   background: #275c4c;
   border: 1px solid #74978a;
 }
-:is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(button, a).bg-blue-600 {
+:is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(button:not([data-ui]), a).bg-blue-600 {
   background-color: var(--gis-primary, #1c4e3a) !important;
   border-color: var(--gis-primary, #1c4e3a) !important;
   color: var(--gis-on-primary, #ffffff);
 }
-:is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(button, a).bg-blue-600:hover {
+:is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(button:not([data-ui]), a).bg-blue-600:hover {
   background-color: var(--gis-primary-hover, #153c2c) !important;
 }
 :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
   border-radius: 6px;
 }
-#__page-root .gis-sidebar nav > button {
+#__page-root .gis-sidebar nav > button:not([data-ui]) {
   font-size: 14px;
 }
 :where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer) .text-xs {
@@ -815,12 +819,13 @@ html.dark :is(#__page-root, .gis-login) {
 #__page-root .gis-header :is(.gis-clock-date, .gis-header-scope, .gis-header-badge) {
   font-size: 12px;
 }
-:where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer) label {
+:where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer)
+  label:not([data-ui]) {
   font-size: 14px;
   line-height: 1.5;
 }
 :where(#__page-root [role='dialog'], .ui-dialog-scrim .ui-dialog:not(.roster-entry-dialog), .ui-drawer-scrim .ui-drawer)
-  :is(input, select, textarea) {
+  :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])) {
   font-size: 14px;
   min-height: 40px;
   border-radius: 6px;
@@ -883,7 +888,7 @@ html.dark :is(#__page-root, .gis-login) {
 .gis-login a {
   color: var(--gis-accent-text);
 }
-.gis-login :is(a, button):focus-visible {
+.gis-login :is(a, button:not([data-ui])):focus-visible {
   outline: 3px solid var(--gis-focus, #2563eb); /* taste-skill-ignore: focus ring chức năng */
   outline-offset: 3px;
 }
@@ -899,31 +904,31 @@ html.dark :is(#__page-root, .gis-login) {
   color: var(--gis-text);
   overflow-wrap: anywhere;
 }
-#__page-root .gis-header :is(button, a) {
+#__page-root .gis-header :is(button:not([data-ui]), a) {
   min-height: 40px;
   border-radius: 6px;
 }
 #__page-root .gis-header-search {
   width: 270px;
 }
-#__page-root .gis-header-search input {
+#__page-root .gis-header-search input:not([data-ui]) {
   height: 40px;
   font-size: 14px;
   border-color: var(--gis-control-border);
   /* Room for the voice button only; the clear button appears once there is text. */
   padding-inline-end: 40px;
 }
-#__page-root .gis-header-search input:not(:placeholder-shown) {
+#__page-root .gis-header-search input:not([data-ui]):not(:placeholder-shown) {
   padding-inline-end: 72px;
 }
-#__page-root .gis-header input::placeholder {
+#__page-root .gis-header input:not([data-ui])::placeholder {
   color: var(--gis-muted);
   opacity: 1;
 }
-#gis-mobile-search input {
+#gis-mobile-search input:not([data-ui]) {
   padding-inline-end: 96px;
 }
-#__page-root .gis-header-search button {
+#__page-root .gis-header-search button:not([data-ui]) {
   min-height: 32px;
   min-width: 32px;
 }
@@ -962,27 +967,27 @@ html.dark :is(#__page-root, .gis-login) {
   letter-spacing: 0.02em;
   line-height: 1.6;
 }
-#__page-root .gis-sidebar nav > button {
+#__page-root .gis-sidebar nav > button:not([data-ui]) {
   min-height: 38px;
   font-weight: 500;
   gap: 8px;
 }
-#__page-root .gis-sidebar nav > button:not(.gis-nav-special) {
+#__page-root .gis-sidebar nav > button:not([data-ui]):not(.gis-nav-special) {
   border-inline-start: 3px solid transparent;
 }
-#__page-root .gis-sidebar nav > button:not(.gis-nav-special):hover {
+#__page-root .gis-sidebar nav > button:not([data-ui]):not(.gis-nav-special):hover {
   background: var(--gis-sidebar-surface);
 }
-#__page-root .gis-sidebar nav > button[aria-current='page'] {
+#__page-root .gis-sidebar nav > button:not([data-ui])[aria-current='page'] {
   background: var(--gis-sidebar-active) !important;
   color: var(--gis-sidebar-active-text, var(--gis-on-selected)) !important;
   border-inline-start: 3px solid var(--gis-primary);
   font-weight: 700;
 }
-html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
+html.dark #__page-root .gis-sidebar nav > button:not([data-ui])[aria-current='page'] {
   border-inline-start-color: var(--gis-accent-text);
 }
-#__page-root .gis-sidebar nav > button[aria-current='page'] svg {
+#__page-root .gis-sidebar nav > button:not([data-ui])[aria-current='page'] svg {
   color: var(--gis-sidebar-active-text, var(--gis-on-selected)) !important;
 }
 #__page-root .gis-menu-group {
@@ -1006,14 +1011,14 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
   line-height: 1.35;
   font-weight: 700;
 }
-#__page-root .gis-logs button {
+#__page-root .gis-logs button:not([data-ui]) {
   box-shadow: none !important;
 }
 /* prettier-ignore */
 #__page-root .gis-logs :is(.text-slate-400, .text-slate-500, [class*='text-indigo-600/70'], [class*='text-blue-600/70'], [class*='text-amber-600/70']) { /* taste-skill-ignore: sửa tương phản chú thích, giữ màu phân loại ở badge và số liệu */
   color: var(--gis-muted) !important;
 }
-#__page-root .gis-logs button:disabled {
+#__page-root .gis-logs button:not([data-ui]):disabled {
   color: var(--gis-muted) !important;
   opacity: 1;
 }
@@ -1116,7 +1121,7 @@ html.dark #__page-root .gis-sidebar nav > button[aria-current='page'] {
 #__page-root #subadmin-delegation-tab .gis-admin-list-heading {
   color: var(--gis-text);
 }
-#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) button {
+#__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) button:not([data-ui]) {
   box-shadow: none !important;
 }
 #__page-root #superadmin-access-guard h2 {
@@ -1144,12 +1149,18 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-slate-950, [class~='bg-slate-950/60'], [class~='bg-slate-950/80'], [class~='bg-slate-950/90'], .bg-slate-800) { /* taste-skill-ignore: nền phụ một bậc, không shadow */
   background-color: var(--gis-surface-soft) !important;
 }
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(input, textarea, select) {
+html:not(.dark)
+  #__page-root
+  :is(#superadmin-hub-tab, #subadmin-delegation-tab)
+  :is(input:not([data-ui]), textarea:not([data-ui]), select:not([data-ui])) {
   background-color: var(--gis-surface) !important;
   border-color: var(--gis-control-border) !important;
   color: var(--gis-text) !important;
 }
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(input, textarea)::placeholder {
+html:not(.dark)
+  #__page-root
+  :is(#superadmin-hub-tab, #subadmin-delegation-tab)
+  :is(input:not([data-ui]), textarea:not([data-ui]))::placeholder {
   color: var(--gis-muted) !important;
 }
 /* prettier-ignore */
@@ -1205,8 +1216,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 }
 /* Filled controls keep white text over their own fill, including icons and nested labels. */
 /* prettier-ignore */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-amber-600, .bg-emerald-400, .bg-amber-400, .bg-amber-500), /* taste-skill-ignore: chữ trắng trên nút đặc */
-html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-amber-600) * {
+html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-amber-600, .bg-emerald-400, .bg-amber-400, .bg-amber-500), html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-blue-600, .bg-emerald-600, .bg-rose-600, .bg-red-600, .bg-amber-600) * {
   color: #ffffff !important;
 }
 html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) :is(.bg-emerald-400, .bg-amber-400, .bg-amber-500) {
@@ -1234,7 +1244,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   gap: 8px;
   margin: 0;
 }
-#__page-root .gis-check-row input {
+#__page-root .gis-check-row input:not([data-ui]) {
   margin: 0;
 }
 /* Title of one item inside a list card (a document, a record): one step above body text. */
@@ -1258,7 +1268,7 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   width: 100%;
   margin: 0;
 }
-#__page-root .gis-assignment-option input {
+#__page-root .gis-assignment-option input:not([data-ui]) {
   margin: 0;
 }
 .gis-voice-footer {
@@ -1297,10 +1307,10 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 #__page-root .gis-overview [aria-disabled='true'] {
   cursor: not-allowed;
 }
-#__page-root .gis-overview button {
+#__page-root .gis-overview button:not([data-ui]) {
   min-height: 40px;
 }
-:is(.gis-household-create-dialog, .gis-hh-panel) :is(input, select, textarea) {
+:is(.gis-household-create-dialog, .gis-hh-panel) :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])) {
   border-color: var(--gis-control-border, #84939c);
 }
 @container gis-workspace (min-width: 640px) {
@@ -1345,18 +1355,18 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   }
 }
 @media (max-width: 1023px), (pointer: coarse) {
-  #__page-root .gis-header :is(button, a) {
+  #__page-root .gis-header :is(button:not([data-ui]), a) {
     min-height: 44px;
     min-width: 44px;
   }
-  #__page-root .gis-header-search input {
+  #__page-root .gis-header-search input:not([data-ui]) {
     height: 44px;
     padding-inline-end: 48px;
   }
-  #__page-root .gis-header-search input:not(:placeholder-shown) {
+  #__page-root .gis-header-search input:not([data-ui]):not(:placeholder-shown) {
     padding-inline-end: 96px;
   }
-  #__page-root .gis-sidebar nav > button {
+  #__page-root .gis-sidebar nav > button:not([data-ui]) {
     min-height: 44px;
   }
 }
@@ -1368,8 +1378,8 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   }
 }
 @media (pointer: coarse), (max-width: 767px) {
-  #__page-root .gis-header input,
-  #__page-root .gis-header-search input {
+  #__page-root .gis-header input:not([data-ui]),
+  #__page-root .gis-header-search input:not([data-ui]) {
     font-size: 16px;
   }
 }
@@ -1380,13 +1390,13 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
   #__page-root .gis-header-actions {
     gap: 4px;
   }
-  #__page-root .gis-overview button {
+  #__page-root .gis-overview button:not([data-ui]) {
     min-height: 44px;
   }
 }
 @media (max-width: 767px) {
-  #__page-root :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  [role='dialog'] :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  #__page-root :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui]), textarea:not([data-ui])),
+  [role='dialog'] :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui]), textarea:not([data-ui])) {
     font-size: 16px;
   }
 }
@@ -1407,12 +1417,13 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
     max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
     overflow-wrap: anywhere;
   }
-  .gis-household-create-dialog :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  .gis-household-create-dialog
+    :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui]), textarea:not([data-ui])) {
     font-size: 16px;
     min-height: 44px;
     min-width: 0;
   }
-  .gis-household-create-dialog button {
+  .gis-household-create-dialog button:not([data-ui]) {
     min-height: 44px;
     touch-action: manipulation;
   }
@@ -1448,10 +1459,13 @@ html:not(.dark) #__page-root :is(#superadmin-hub-tab, #subadmin-delegation-tab) 
 
 /* Native choice controls take the brand accent. Tailwind text-* colours on a checkbox have no effect
    (no forms plugin), so without this every checkbox, radio and slider showed the browser's blue. */
-:is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+:is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim)
+  :is(input:not([data-ui])[type='checkbox'], input:not([data-ui])[type='radio'], input:not([data-ui])[type='range']) {
   accent-color: var(--gis-primary, #1c4e3a);
 }
-html.dark :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim) :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+html.dark
+  :is(#__page-root, .ui-dialog-scrim, .ui-drawer-scrim)
+  :is(input:not([data-ui])[type='checkbox'], input:not([data-ui])[type='radio'], input:not([data-ui])[type='range']) {
   accent-color: var(--gis-accent-text);
 }
 /* Shared look for date fields and native selects that are not inside the roster workspace. */
@@ -1594,15 +1608,18 @@ html.dark #__page-root .gis-denied-notice {
    (MASTER: do not stretch map controls until they lose function). */
 #__page-root
   main
-  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select):not(
-    :where(.field-house-map, .maplibregl-map, .roster-map-tools) *
-  ) {
+  :is(
+    input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+    select:not([data-ui])
+  ):not(:where(.field-house-map, .maplibregl-map, .roster-map-tools) *) {
   min-height: 40px;
 }
-#__page-root main button:not(:where(.field-house-map, .maplibregl-map, .roster-map-tools, .gis-hit-target) *):not(.gis-hit-target) {
+#__page-root
+  main
+  button:not([data-ui]):not(:where(.field-house-map, .maplibregl-map, .roster-map-tools, .gis-hit-target) *):not(.gis-hit-target) {
   min-height: 36px;
 }
-#__page-root main :is(input[type='checkbox'], input[type='radio']):not(:where(.maplibregl-map) *) {
+#__page-root main :is(input:not([data-ui])[type='checkbox'], input:not([data-ui])[type='radio']):not(:where(.maplibregl-map) *) {
   width: 24px;
   height: 24px;
   min-width: 24px;
@@ -1611,12 +1628,14 @@ html.dark #__page-root .gis-denied-notice {
 @media (pointer: coarse) {
   #__page-root
     main
-    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, button):not(
-      :where(.field-house-map, .maplibregl-map, .roster-map-tools) *
-    ) {
+    :is(
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui]),
+      button:not([data-ui])
+    ):not(:where(.field-house-map, .maplibregl-map, .roster-map-tools) *) {
     min-height: 44px;
   }
-  #__page-root main :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+  #__page-root main :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):not([type='checkbox']):not([type='radio']) {
     font-size: max(16px, 1em);
   }
 }
@@ -1819,7 +1838,7 @@ html.dark .gis-hh-panel .gis-hh-action.is-active {
   .gis-hh-panel .gis-hh-icon-btn,
   .gis-hh-panel .gis-hh-link-btn,
   .gis-hh-panel .gis-hh-tab,
-  .gis-hh-panel .gis-hh-field :is(input, select) {
+  .gis-hh-panel .gis-hh-field :is(input:not([data-ui]), select:not([data-ui])) {
     min-height: 44px;
   }
   .gis-hh-panel .gis-hh-icon-btn,

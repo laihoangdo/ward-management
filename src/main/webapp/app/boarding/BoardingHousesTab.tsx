@@ -213,7 +213,7 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
     : null;
 
   return (
-    <div className="roster-page roster-embedded boarding-page flex flex-col gap-3">
+    <div className="roster-page roster-embedded boarding-page ui-stack flex flex-col gap-2.5">
       <PageHeader title="Nhà trọ" count={summary ? `${vi(summary.total)} nhà trọ` : undefined} scope={scopePicker} />
 
       <StatTiles
@@ -278,6 +278,7 @@ function BoardingHouseList({ allHamlets, scopePicker }: { allHamlets: boolean; s
             }
           />
           <DataTablePagination
+            className="roster-pagination-bar"
             page={list.page}
             pageSize={list.pageSize}
             total={list.total}

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Map,
@@ -125,6 +125,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   theme = 'light',
   onToggleTheme,
 }) => {
+  // The dashboard root, looked up once mounted; the drawer is portaled into it.
+  const [pageRoot, setPageRoot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setPageRoot(document.getElementById('__page-root'));
+  }, []);
+
   useEffect(() => {
     if (!isOpenMobile || !onCloseMobile) return undefined;
     const desktopQuery =
@@ -487,6 +493,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           open
           onClose={() => onCloseMobile?.()}
           label="Menu điều hành"
+          // Inside #__page-root so the dashboard rules (logo tile, menu item spacing) still apply.
+          portalContainer={pageRoot}
           overlayClassName="fixed inset-0 z-50 flex lg:hidden gis-modal-scrim"
           className="gis-mobile-drawer relative h-full w-72 max-w-[min(300px,85vw)]"
         >

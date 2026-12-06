@@ -246,7 +246,7 @@ function FacilitiesList({
     : null;
 
   return (
-    <div className="roster-page roster-embedded facilities-page flex flex-col gap-3">
+    <div className="roster-page roster-embedded facilities-page ui-stack flex flex-col gap-2.5">
       <PageHeader
         title="Cơ sở kinh doanh"
         count={summary ? `${vi(totalOf(summary))} cơ sở` : undefined}
@@ -303,7 +303,14 @@ function FacilitiesList({
               </div>
             }
           />
-          <DataTablePagination page={list.page} pageSize={list.pageSize} total={list.total} itemLabel="cơ sở" onPageChange={list.setPage} />
+          <DataTablePagination
+            className="roster-pagination-bar"
+            page={list.page}
+            pageSize={list.pageSize}
+            total={list.total}
+            itemLabel="cơ sở"
+            onPageChange={list.setPage}
+          />
         </section>
       </ListDetailLayout>
     </div>

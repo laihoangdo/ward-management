@@ -81,6 +81,7 @@ export function DataTable<T>({
     return (
       <button
         type="button"
+        data-ui=""
         className="cursor-pointer border-0 bg-transparent p-0 text-left font-semibold text-primary underline-offset-4 hover:underline"
         onClick={event => {
           event.stopPropagation();
@@ -193,6 +194,7 @@ export function DataTable<T>({
                   const meta = header.column.columnDef.meta;
                   return (
                     <th
+                      data-ui=""
                       key={header.id}
                       scope="col"
                       data-priority={meta?.priority}
@@ -225,6 +227,7 @@ export function DataTable<T>({
                   const meta = cell.column.columnDef.meta;
                   return (
                     <td
+                      data-ui=""
                       key={cell.id}
                       data-priority={meta?.priority}
                       className={cn(

@@ -33,6 +33,6 @@ export interface ButtonProps extends React.ComponentProps<'button'>, VariantProp
 /** Defaults to type="button"; pass type="submit" for form submission. */
 export const Button = ({ className, variant, size, asChild = false, type = 'button', ...props }: ButtonProps) => {
   const classes = cn(buttonVariants({ variant, size }), className);
-  if (asChild) return <Slot.Root className={classes} {...props} />;
-  return <button type={type} className={classes} {...props} />;
+  if (asChild) return <Slot.Root data-ui="" className={classes} {...props} />;
+  return <button data-ui="" type={type} className={classes} {...props} />;
 };

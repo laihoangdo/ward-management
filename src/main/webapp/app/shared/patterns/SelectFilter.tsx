@@ -17,7 +17,7 @@ export interface SelectFilterProps {
 export function SelectFilter({ label, value, options, allLabel, onChange, className }: SelectFilterProps) {
   const id = useId();
   return (
-    <div className={cn('flex min-w-44 flex-col gap-1.5', className)}>
+    <div className={cn('roster-filter-select flex min-w-44 flex-col gap-1.5', className)}>
       <Label htmlFor={id}>{label}</Label>
       <NativeSelect id={id} value={value} onChange={e => onChange(e.target.value)}>
         {allLabel !== undefined && <option value="">{allLabel}</option>}

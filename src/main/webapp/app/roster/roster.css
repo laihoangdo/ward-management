@@ -124,7 +124,7 @@
   gap: 4px;
   min-width: 120px;
 }
-.roster-patrol .roster-actions .roster-filter-select select {
+.roster-patrol .roster-actions .roster-filter-select select:not([data-ui]) {
   width: auto;
 }
 @media (max-width: 767px) {
@@ -132,7 +132,7 @@
     flex: 1 1 100%;
     grid-column: 1 / -1;
   }
-  .roster-filter-campaign select {
+  .roster-filter-campaign select:not([data-ui]) {
     width: 100%;
   }
 }
@@ -149,8 +149,8 @@
   display: none;
   gap: 8px;
 }
-.roster-view-toggle button[aria-pressed='true'],
-.roster-pane-switch button[aria-pressed='true'] {
+.roster-view-toggle button:not([data-ui])[aria-pressed='true'],
+.roster-pane-switch button:not([data-ui])[aria-pressed='true'] {
   background: var(--roster-primary);
   border-color: var(--roster-primary);
   color: white;
@@ -241,7 +241,7 @@
   align-items: center;
   gap: 4px 10px;
 }
-.roster-map-building button[aria-pressed='true'] {
+.roster-map-building button:not([data-ui])[aria-pressed='true'] {
   background: #fee2e2;
   border-color: #dc2626;
   color: #7f1d1d;
@@ -344,7 +344,7 @@
   color: var(--roster-muted);
   font-variant-numeric: tabular-nums;
 }
-.roster-page button.roster-map-legend-toggle {
+.roster-page button:not([data-ui]).roster-map-legend-toggle {
   display: none;
 }
 .roster-map-tools {
@@ -360,7 +360,7 @@
   background: var(--roster-surface);
   overflow: hidden;
 }
-.roster-page .roster-map-tools button {
+.roster-page .roster-map-tools button:not([data-ui]) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -373,15 +373,15 @@
   background: var(--roster-surface);
   color: var(--roster-text);
 }
-.roster-page .roster-map-tools button + button {
+.roster-page .roster-map-tools button:not([data-ui]) + button:not([data-ui]) {
   border-top: 1px solid var(--roster-border);
 }
-.roster-page .roster-map-tools button[aria-pressed='true'] {
+.roster-page .roster-map-tools button:not([data-ui])[aria-pressed='true'] {
   background: var(--roster-selected);
   color: var(--roster-accent);
 }
 @media (max-width: 1023.98px), (pointer: coarse) {
-  .roster-page .roster-map-tools button {
+  .roster-page .roster-map-tools button:not([data-ui]) {
     width: 44px;
     min-width: 44px;
     min-height: 44px;
@@ -395,7 +395,7 @@
     right: auto;
     flex-direction: row;
   }
-  .roster-page .roster-map-tools button + button {
+  .roster-page .roster-map-tools button:not([data-ui]) + button:not([data-ui]) {
     border-top: 0;
     border-left: 1px solid var(--roster-border);
   }
@@ -408,7 +408,7 @@
   .roster-map-legend-rail:not(.is-open) .roster-map-legend-label {
     display: none;
   }
-  .roster-page button.roster-map-legend-toggle {
+  .roster-page button:not([data-ui]).roster-map-legend-toggle {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -430,10 +430,10 @@
 @media (pointer: coarse) {
   .roster-page
     :is(
-      button,
+      button:not([data-ui]),
       a.roster-back-link,
-      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
-      select
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
     ):not(:where(.maplibregl-map, .roster-map-tools) *) {
     min-height: 44px;
   }
@@ -483,7 +483,7 @@
   margin: 0 0 0 auto;
 }
 /* Map toggle: "Ẩn bản đồ" is an action (neutral), "Danh sách | Bản đồ" a segmented choice in the shared selected style. */
-.roster-page .roster-view-toggle > button[aria-pressed='true'] {
+.roster-page .roster-view-toggle > button:not([data-ui])[aria-pressed='true'] {
   background: var(--roster-surface);
   border-color: var(--roster-border);
   color: var(--roster-text);
@@ -491,23 +491,23 @@
 .roster-page .roster-pane-switch {
   gap: 0;
 }
-.roster-page .roster-pane-switch button {
+.roster-page .roster-pane-switch button:not([data-ui]) {
   border-radius: 0;
 }
-.roster-page .roster-pane-switch button:first-child {
+.roster-page .roster-pane-switch button:not([data-ui]):first-child {
   border-radius: 6px 0 0 6px;
 }
-.roster-page .roster-pane-switch button:last-child {
+.roster-page .roster-pane-switch button:not([data-ui]):last-child {
   border-radius: 0 6px 6px 0;
   margin-left: -1px;
 }
-.roster-page .roster-pane-switch button[aria-pressed='true'] {
+.roster-page .roster-pane-switch button:not([data-ui])[aria-pressed='true'] {
   position: relative;
   background: var(--roster-selected);
   border-color: var(--roster-primary);
   color: var(--gis-on-selected, #153c2c);
 }
-html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
+html.dark .roster-page .roster-pane-switch button:not([data-ui])[aria-pressed='true'] {
   color: var(--roster-text);
   border-color: var(--roster-accent);
 }
@@ -524,7 +524,7 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
     flex-wrap: nowrap;
     overflow-x: auto;
   }
-  .roster-toolbar > .roster-tabs button {
+  .roster-toolbar > .roster-tabs button:not([data-ui]) {
     flex: none;
     white-space: nowrap;
   }
@@ -544,7 +544,7 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
     flex-wrap: nowrap;
     gap: 8px;
   }
-  .roster-view-toggle:has(.roster-pane-switch) > button {
+  .roster-view-toggle:has(.roster-pane-switch) > button:not([data-ui]) {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -552,10 +552,10 @@ html.dark .roster-page .roster-pane-switch button[aria-pressed='true'] {
     flex: 1.6 1 0;
     min-width: 0;
   }
-  .roster-view-toggle button {
+  .roster-view-toggle button:not([data-ui]) {
     white-space: nowrap;
   }
-  .roster-view-toggle > .roster-pane-switch button {
+  .roster-view-toggle > .roster-pane-switch button:not([data-ui]) {
     flex: 1 1 0;
     min-width: 0;
     padding-inline: 6px;

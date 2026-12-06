@@ -609,10 +609,10 @@ describe('Responsive overlay CSS contracts', () => {
     expect(tokenBlock).toContain('--gis-focus:');
 
     expect(gisCss).toMatch(
-      /:is\(#__page-root,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim\)\s*:is\(button,\s*a\)\.bg-blue-600\s*\{[^}]*var\(--gis-primary,\s*#1c4e3a\)\s*!important[^}]*var\(--gis-on-primary,\s*#ffffff\)/,
+      /:is\(#__page-root,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim\)\s*:is\(button:not\(\[data-ui\]\),\s*a\)\.bg-blue-600\s*\{[^}]*var\(--gis-primary,\s*#1c4e3a\)\s*!important[^}]*var\(--gis-on-primary,\s*#ffffff\)/,
     );
     expect(gisCss).toMatch(
-      /:is\(#__page-root,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim\)\s*:is\(button,\s*a\)\.bg-blue-600:hover\s*\{[^}]*var\(--gis-primary-hover,\s*#153c2c\)\s*!important/,
+      /:is\(#__page-root,\s*\.ui-dialog-scrim,\s*\.ui-drawer-scrim\)\s*:is\(button:not\(\[data-ui\]\),\s*a\)\.bg-blue-600:hover\s*\{[^}]*var\(--gis-primary-hover,\s*#153c2c\)\s*!important/,
     );
     expect(gisCss).toContain('border-color: var(--gis-control-border, #84939c);');
     expect(gisCss).toContain('accent-color: var(--gis-primary, #1c4e3a);');

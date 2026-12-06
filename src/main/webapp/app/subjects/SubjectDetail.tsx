@@ -144,7 +144,7 @@ export default function SubjectDetail({
   return (
     <section className="flex flex-col gap-4 text-sm" aria-label={`Hồ sơ đối tượng ${subject.full_name}`}>
       {(!inDrawer || (canManage && active) || Boolean(onClose)) && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 border-b border-border pb-4">
           {!inDrawer && (
             <div className="flex flex-col gap-1">
               <h2 className="m-0 text-lg font-semibold">{subject.full_name}</h2>

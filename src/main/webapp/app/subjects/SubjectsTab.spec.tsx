@@ -305,6 +305,12 @@ describe('Subject detail', () => {
     expect(vi.mocked(axios.post).mock.calls[0][1]).toMatchObject({ content: 'Răn đe không tái phạm' });
   });
 
+  it('separates the actions from the facts with a rule', () => {
+    render(<SubjectDetail subject={subject} canManage political={false} onChanged={vi.fn()} inDrawer />);
+    const actions = screen.getByRole('button', { name: '+ Ghi gọi hỏi, răn đe' }).closest('div.flex.flex-col') as HTMLElement;
+    expect(actions.className).toContain('border-b');
+  });
+
   it('hides write actions without the manage permission', () => {
     render(<SubjectDetail subject={subject} canManage={false} political={false} onChanged={vi.fn()} />);
     expect(screen.queryByText('Kết thúc quản lý')).toBeNull();

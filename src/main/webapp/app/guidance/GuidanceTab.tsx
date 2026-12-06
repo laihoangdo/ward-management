@@ -261,7 +261,14 @@ export default function GuidanceTab() {
               onRowClick={g => setSelected(g)}
               empty="Chưa có văn bản phù hợp trong sổ."
             />
-            <DataTablePagination page={page} pageSize={pageSize} total={total} itemLabel="văn bản" onPageChange={setPage} />
+            <DataTablePagination
+              className="roster-pagination-bar"
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              itemLabel="văn bản"
+              onPageChange={setPage}
+            />
           </section>
         </div>
       </div>

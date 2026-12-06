@@ -348,7 +348,7 @@ export default function FacilityDetail({
   return (
     <section className="flex flex-col gap-4 text-sm" aria-label={`Hồ sơ cơ sở ${facility.business_name || facility.raw_address}`}>
       {(!inDrawer || hasActions) && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 border-b border-border pb-4">
           {!inDrawer && (
             <div className="flex flex-col gap-1">
               <h2 className="m-0 text-lg font-semibold">{facility.business_name || 'Chưa có tên cơ sở'}</h2>

@@ -33,7 +33,7 @@ it('keeps >=44px touch targets on coarse pointers and resets pre/fieldset/legend
   );
 
   expect(rosterCss).toMatch(
-    /@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-entry-dialog label\.roster-check[\s\S]*?\.ui-drawer\.roster-detail-drawer label\.roster-check[\s\S]*?min-height:\s*44px/,
+    /@media \(pointer: coarse\)[\s\S]*?\.ui-dialog\.roster-entry-dialog label:not\(\[data-ui\]\)\.roster-check[\s\S]*?\.ui-drawer\.roster-detail-drawer label:not\(\[data-ui\]\)\.roster-check[\s\S]*?min-height:\s*44px/,
   );
   expect(rosterCss).toMatch(
     /@media \(pointer: coarse\)[\s\S]*?\.ui-drawer\.roster-detail-drawer details > summary[\s\S]*?min-height:\s*44px/,

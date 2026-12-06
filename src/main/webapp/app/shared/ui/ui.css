@@ -75,10 +75,10 @@
   transition-property: background-color, border-color, color;
   transition-duration: 120ms;
 }
-.ui-stats > button.ui-stat {
+.ui-stats > button:not([data-ui]).ui-stat {
   cursor: pointer;
 }
-.ui-stats > button.ui-stat:hover {
+.ui-stats > button:not([data-ui]).ui-stat:hover {
   background: var(--gis-surface-soft, #f1f5f3);
 }
 .ui-stat-label {
@@ -140,7 +140,7 @@ html.dark .ui-stat[data-warning='true'] .ui-stat-value {
   color: var(--gis-muted, #526170);
   pointer-events: none;
 }
-.ui-search input {
+.ui-search input:not([data-ui]) {
   width: 100%;
   height: 40px;
   padding: 0 12px 0 34px;
@@ -564,9 +564,9 @@ body.jhipster-shell kbd.ui-kbd {
 }
 
 /* Focus visibility for overlays and menus even outside #__page-root (e.g. standalone /roster) */
-.ui-dialog :is(button, a, input, select, textarea):focus-visible,
-.ui-drawer :is(button, a, input, select, textarea):focus-visible,
-.ui-menu :is(button, a):focus-visible {
+.ui-dialog :is(button:not([data-ui]), a, input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):focus-visible,
+.ui-drawer :is(button:not([data-ui]), a, input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):focus-visible,
+.ui-menu :is(button:not([data-ui]), a):focus-visible {
   outline: 3px solid var(--gis-focus, #2563eb);
   outline-offset: 2px;
 }
@@ -633,17 +633,21 @@ html.dark body.jhipster-shell kbd.ui-kbd {
   .ui-drawer-scrim
     .ui-drawer
     :is(
-      button,
+      button:not([data-ui]),
       a[role='button'],
       [role='combobox'],
-      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
-      select
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
     ) {
     min-height: 44px;
   }
   .ui-drawer-scrim
     .ui-drawer
-    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+    :is(
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui]),
+      textarea:not([data-ui])
+    ) {
     font-size: 16px;
   }
 }
@@ -706,22 +710,26 @@ html.dark body.jhipster-shell kbd.ui-kbd {
   .ui-dialog-scrim
     .ui-dialog
     :is(
-      button,
+      button:not([data-ui]),
       a[role='button'],
       [role='combobox'],
-      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
-      select
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
     ) {
     min-height: 44px;
   }
   .ui-dialog-scrim
     .ui-dialog
-    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+    :is(
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui]),
+      textarea:not([data-ui])
+    ) {
     font-size: 16px;
   }
 }
 @media (pointer: coarse) {
-  .ui-search input {
+  .ui-search input:not([data-ui]) {
     height: 44px;
     font-size: 16px;
   }
@@ -741,29 +749,37 @@ html.dark body.jhipster-shell kbd.ui-kbd {
   .ui-dialog-scrim
     .ui-dialog
     :is(
-      button,
+      button:not([data-ui]),
       a[role='button'],
       [role='combobox'],
-      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
-      select
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
     ),
   .ui-drawer-scrim
     .ui-drawer
     :is(
-      button,
+      button:not([data-ui]),
       a[role='button'],
       [role='combobox'],
-      input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
-      select
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
     ) {
     min-height: 44px;
   }
   .ui-dialog-scrim
     .ui-dialog
-    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea),
+    :is(
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui]),
+      textarea:not([data-ui])
+    ),
   .ui-drawer-scrim
     .ui-drawer
-    :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+    :is(
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui]),
+      textarea:not([data-ui])
+    ) {
     font-size: 16px;
   }
 }
@@ -802,7 +818,7 @@ html.dark body.jhipster-shell kbd.ui-kbd {
   gap: 6px;
   margin: 6px 0 0;
 }
-.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close {
+.ui-detail-pane .ui-detail-pane-toolbar button:not([data-ui]).ui-detail-pane-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -816,11 +832,18 @@ html.dark body.jhipster-shell kbd.ui-kbd {
   color: var(--roster-muted, var(--gis-muted, #526170));
   cursor: pointer;
 }
-.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close:hover {
+.ui-detail-pane .ui-detail-pane-toolbar button:not([data-ui]).ui-detail-pane-close:hover {
   background: var(--roster-soft, var(--gis-surface-soft, #f1f5f3));
   color: var(--roster-text, var(--gis-text, #172c35));
 }
-.ui-detail-pane .ui-detail-pane-toolbar button.ui-detail-pane-close:focus-visible {
+.ui-detail-pane .ui-detail-pane-toolbar button:not([data-ui]).ui-detail-pane-close:focus-visible {
   outline: 2px solid var(--roster-primary, var(--gis-primary, #15803d));
   outline-offset: 2px;
+}
+
+/* "Công cụ" and other ActionMenu triggers show that their menu is open. */
+.ui-menu .ui-menu-trigger[aria-expanded='true'] {
+  background: var(--gis-selected, #e8f1ec);
+  border-color: var(--gis-primary, #1c4e3a);
+  color: var(--gis-on-selected, #153c2c);
 }

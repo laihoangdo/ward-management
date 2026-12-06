@@ -68,9 +68,9 @@ html.dark .jh-card:has(.roster-page) {
 .roster-page h3 {
   font-size: 16px;
 }
-.roster-page button,
-.roster-page input,
-.roster-page select {
+.roster-page button:not([data-ui]),
+.roster-page input:not([data-ui]),
+.roster-page select:not([data-ui]) {
   padding: 8px 12px;
   min-height: 40px;
   border: 1px solid var(--roster-border);
@@ -80,10 +80,10 @@ html.dark .jh-card:has(.roster-page) {
   font: inherit;
   max-width: 100%;
 }
-.roster-page button {
+.roster-page button:not([data-ui]) {
   cursor: pointer;
 }
-.roster-page button:disabled {
+.roster-page button:not([data-ui]):disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -96,12 +96,12 @@ html.dark .jh-card:has(.roster-page) {
   align-items: center;
   margin: 10px 0;
 }
-.roster-tabs button[aria-pressed='true'] {
+.roster-tabs button:not([data-ui])[aria-pressed='true'] {
   background: var(--roster-primary);
   border-color: var(--roster-primary);
   color: white;
 }
-.roster-page label {
+.roster-page label:not([data-ui]) {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -125,8 +125,8 @@ html.dark .jh-card:has(.roster-page) {
   border-collapse: collapse;
   width: 100%;
 }
-.roster-page td,
-.roster-page th {
+.roster-page td:not([data-ui]),
+.roster-page th:not([data-ui]) {
   padding: 9px 10px;
   text-align: left;
   border-bottom: 1px solid var(--roster-border);
@@ -155,7 +155,7 @@ html.dark .jh-card:has(.roster-page) {
   overflow-x: auto;
   scrollbar-width: thin;
 }
-.roster-tabs button {
+.roster-tabs button:not([data-ui]) {
   flex: none;
   white-space: nowrap;
   font-weight: 600;
@@ -165,7 +165,7 @@ html.dark .jh-card:has(.roster-page) {
   padding: 5px 12px;
   font-size: 13px;
 }
-.roster-page button {
+.roster-page button:not([data-ui]) {
   transition:
     background-color 150ms,
     border-color 150ms;
@@ -173,29 +173,29 @@ html.dark .jh-card:has(.roster-page) {
 }
 /* Touch screens keep :hover on the last tapped spot; only pointers that really hover get the hover border. */
 @media (hover: hover) {
-  .roster-page button:hover:not(:disabled):not([aria-pressed='true']):not(.roster-primary):not(.roster-row-link) {
+  .roster-page button:not([data-ui]):hover:not(:disabled):not([aria-pressed='true']):not(.roster-primary):not(.roster-row-link) {
     background: var(--roster-soft);
     border-color: var(--roster-primary);
   }
 }
-.roster-page button.roster-primary {
+.roster-page button:not([data-ui]).roster-primary {
   background: var(--roster-primary);
   border-color: var(--roster-primary);
   color: white;
 }
-.roster-page button.roster-primary:hover:not(:disabled),
-.roster-tabs button[aria-pressed='true']:hover {
+.roster-page button:not([data-ui]).roster-primary:hover:not(:disabled),
+.roster-tabs button:not([data-ui])[aria-pressed='true']:hover {
   background: var(--roster-primary-hover);
 }
-.roster-page :is(button, input, select, a):focus-visible {
+.roster-page :is(button:not([data-ui]), input:not([data-ui]), select:not([data-ui]), a):focus-visible {
   outline: 2px solid var(--roster-primary);
   outline-offset: 2px;
 }
-.roster-page :is(input, select) {
+.roster-page :is(input:not([data-ui]), select:not([data-ui])) {
   background: var(--roster-soft);
   border-color: var(--gis-control-border, var(--roster-border));
 }
-.roster-page label {
+.roster-page label:not([data-ui]) {
   color: var(--roster-muted);
   font-size: 13px;
   font-weight: 600;
@@ -204,7 +204,7 @@ html.dark .jh-card:has(.roster-page) {
   color: var(--roster-text);
   font-size: 14px;
 }
-.roster-page th {
+.roster-page th:not([data-ui]) {
   background: var(--roster-soft);
   color: var(--roster-muted);
   font-size: 12px;
@@ -213,7 +213,7 @@ html.dark .jh-card:has(.roster-page) {
 .roster-page tbody tr:hover {
   background: var(--roster-soft);
 }
-.roster-page tbody td button:not(.roster-primary) {
+.roster-page tbody td:not([data-ui]) button:not([data-ui]):not(.roster-primary) {
   color: var(--roster-accent);
 }
 .roster-detail h2,
@@ -224,7 +224,7 @@ html.dark .jh-card:has(.roster-page) {
 .roster-detail h3 {
   margin: 18px 0 10px;
 }
-.roster-detail > button + button {
+.roster-detail > button:not([data-ui]) + button:not([data-ui]) {
   margin-left: 8px;
   margin-bottom: 8px;
 }
@@ -321,17 +321,17 @@ html.dark .jh-card:has(.roster-page) {
   border: 1px solid var(--roster-border);
   border-radius: 6px;
 }
-.roster-filter-bar label {
+.roster-filter-bar label:not([data-ui]) {
   font-size: 12px;
   gap: 3px;
 }
-.roster-filter-bar :is(input, select, button) {
+.roster-filter-bar :is(input:not([data-ui]), select:not([data-ui]), button:not([data-ui])) {
   min-height: 36px;
   padding: 6px 10px;
   font-size: 13px;
   background: var(--roster-surface);
 }
-.roster-filter-bar button.roster-primary {
+.roster-filter-bar button:not([data-ui]).roster-primary {
   background: var(--roster-primary);
   color: #ffffff;
 }
@@ -351,7 +351,7 @@ html.dark .jh-card:has(.roster-page) {
   margin: 0;
   gap: 6px;
 }
-.roster-list-export button {
+.roster-list-export button:not([data-ui]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -369,7 +369,7 @@ html.dark .jh-card:has(.roster-page) {
 .roster-list-pane .roster-table table {
   min-width: 520px;
 }
-.roster-list-pane .roster-table th {
+.roster-list-pane .roster-table th:not([data-ui]) {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -425,7 +425,7 @@ html.dark .jh-card:has(.roster-page) {
   margin: 0;
   gap: 6px;
 }
-.roster-detail-toolbar button {
+.roster-detail-toolbar button:not([data-ui]) {
   min-height: 34px;
   padding: 5px 10px;
   font-size: 13px;
@@ -451,8 +451,8 @@ html.dark .jh-card:has(.roster-page) {
   letter-spacing: 0.02em;
   color: var(--roster-muted);
 }
-.roster-secondary-actions button,
-.roster-page button.roster-btn-sm {
+.roster-secondary-actions button:not([data-ui]),
+.roster-page button:not([data-ui]).roster-btn-sm {
   min-height: 32px;
   padding: 4px 10px;
   font-size: 12px;
@@ -550,8 +550,8 @@ html.dark .jh-card:has(.roster-page) {
   }
 }
 @media (max-width: 767px) {
-  .roster-page :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  .roster-filter-bar :is(input:not([type='checkbox']):not([type='radio']), select) {
+  .roster-page :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui]), textarea:not([data-ui])),
+  .roster-filter-bar :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui])) {
     font-size: 16px;
   }
   .roster-workspace.has-selection .roster-detail-pane {
@@ -571,7 +571,7 @@ html.dark .jh-card:has(.roster-page) {
   }
 }
 /* List rows: the record name/code is a text link, numbers line up digit for digit. */
-.roster-page button.roster-row-link {
+.roster-page button:not([data-ui]).roster-row-link {
   min-height: 28px;
   padding: 2px 0;
   border: 0;
@@ -582,7 +582,7 @@ html.dark .jh-card:has(.roster-page) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.roster-page button.roster-row-link:hover:not(:disabled) {
+.roster-page button:not([data-ui]).roster-row-link:hover:not(:disabled) {
   text-decoration: underline;
 }
 .roster-subline {
@@ -592,8 +592,8 @@ html.dark .jh-card:has(.roster-page) {
 }
 @media (max-width: 639.98px) {
   /* Phone: search first, list visible early, no sideways page scroll. */
-  .roster-page :is(input:not([type='checkbox']):not([type='radio']), select, textarea),
-  .roster-filter-bar :is(input:not([type='checkbox']):not([type='radio']), select) {
+  .roster-page :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui]), textarea:not([data-ui])),
+  .roster-filter-bar :is(input:not([data-ui]):not([type='checkbox']):not([type='radio']), select:not([data-ui])) {
     font-size: 16px;
   }
   .roster-workspace {
@@ -617,7 +617,7 @@ html.dark .jh-card:has(.roster-page) {
   .roster-filter-bar .roster-list-export {
     grid-column: 1 / -1;
   }
-  .roster-list-export button {
+  .roster-list-export button:not([data-ui]) {
     flex: 1 1 0;
   }
   /* Tables become compact cards: identity first, each other field labelled. */
@@ -638,7 +638,7 @@ html.dark .jh-card:has(.roster-page) {
     border-bottom: 1px solid var(--roster-border);
   }
   /* Row number is noise on a card: the card itself is the row. */
-  .roster-list-pane .roster-table td {
+  .roster-list-pane .roster-table td:not([data-ui]) {
     display: flex;
     align-items: baseline;
     justify-content: flex-start;
@@ -648,7 +648,7 @@ html.dark .jh-card:has(.roster-page) {
     text-align: left;
     font-size: 13px;
   }
-  .roster-list-pane .roster-table td[data-label]::before {
+  .roster-list-pane .roster-table td:not([data-ui])[data-label]::before {
     content: attr(data-label);
     flex: 0 0 7.5rem;
     color: var(--roster-muted);
@@ -666,7 +666,7 @@ html.dark .jh-card:has(.roster-page) {
 .dark .roster-field-error {
   color: #fecdd3;
 }
-.roster-page :is(input, select)[aria-invalid='true'] {
+.roster-page :is(input:not([data-ui]), select:not([data-ui]))[aria-invalid='true'] {
   border-color: #be123c;
 }
 .roster-field {
@@ -685,7 +685,7 @@ html.dark .jh-card:has(.roster-page) {
 }
 
 /* Checkboxes stay compact and sit next to their text instead of inheriting the 40px text-field box. */
-.roster-page input[type='checkbox'] {
+.roster-page input:not([data-ui])[type='checkbox'] {
   width: 22px;
   height: 22px;
   min-height: 0;
@@ -693,7 +693,7 @@ html.dark .jh-card:has(.roster-page) {
   flex: none;
   accent-color: var(--roster-primary);
 }
-.roster-page label.roster-check {
+.roster-page label:not([data-ui]).roster-check {
   display: flex;
   flex-direction: row;
   flex: 0 1 auto;
@@ -705,7 +705,7 @@ html.dark .jh-card:has(.roster-page) {
 /* Household split dialog: the member group is a plain list, not a page-sized heading. */
 
 /* Resident profile (GĐ1): ID column, profile facts, portrait gallery. */
-.roster-page textarea {
+.roster-page textarea:not([data-ui]) {
   width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--roster-border);
@@ -788,7 +788,7 @@ html.dark .jh-card:has(.roster-page) {
   align-items: flex-end;
   gap: 8px 12px;
 }
-.roster-photo-upload label {
+.roster-photo-upload label:not([data-ui]) {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -817,7 +817,7 @@ html.dark .jh-card:has(.roster-page) {
 }
 
 /* File picker button follows the roster buttons instead of the browser's grey default. */
-.roster-page input[type='file']::file-selector-button {
+.roster-page input:not([data-ui])[type='file']::file-selector-button {
   margin-inline-end: 10px;
   padding: 6px 12px;
   border: 1px solid var(--roster-border);
@@ -844,10 +844,10 @@ html.dark .jh-card:has(.roster-page) {
   margin-bottom: 6px;
 }
 @media (pointer: coarse) {
-  .roster-page :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+  .roster-page :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):not([type='checkbox']):not([type='radio']) {
     font-size: max(16px, 1em);
   }
-  .roster-page :is(input[type='checkbox'], input[type='radio']):not(:where(.maplibregl-map) *) {
+  .roster-page :is(input:not([data-ui])[type='checkbox'], input:not([data-ui])[type='radio']):not(:where(.maplibregl-map) *) {
     width: 24px;
     height: 24px;
     min-width: 24px;
@@ -856,7 +856,7 @@ html.dark .jh-card:has(.roster-page) {
 }
 
 /* Shared page shell inside the roster (12/2026): heading row, quick figures, then the list. */
-.roster-page > .ui-page-header {
+.roster-page:not(.ui-stack) > .ui-page-header {
   margin-bottom: 8px;
 }
 .roster-page .ui-page-scope .roster-hamlet-picker {
@@ -864,7 +864,7 @@ html.dark .jh-card:has(.roster-page) {
   margin: 0;
   color: var(--roster-muted);
 }
-.roster-page .ui-page-scope .roster-hamlet-picker select {
+.roster-page .ui-page-scope .roster-hamlet-picker select:not([data-ui]) {
   min-height: 36px;
   padding-block: 4px;
   font-weight: 600;
@@ -913,7 +913,7 @@ html.dark .jh-card:has(.roster-page) {
     flex: 1 1 100%;
     order: 1;
   }
-  .roster-list-pane .roster-filter-bar.roster-filter-bar--sheet .roster-filter-search input {
+  .roster-list-pane .roster-filter-bar.roster-filter-bar--sheet .roster-filter-search input:not([data-ui]) {
     min-height: 44px;
   }
   .roster-list-pane .roster-filter-bar.roster-filter-bar--sheet .roster-filter-toggle {
@@ -925,7 +925,7 @@ html.dark .jh-card:has(.roster-page) {
     font-size: 0;
     gap: 0;
   }
-  .roster-list-pane .roster-filter-search input {
+  .roster-list-pane .roster-filter-search input:not([data-ui]) {
     font-size: 16px;
   }
 }
@@ -955,7 +955,7 @@ html.dark .jh-card:has(.roster-page) {
   .roster-page > .ui-page-header .ui-page-scope .roster-hamlet-picker {
     width: 100%;
   }
-  .roster-page > .ui-page-header .ui-page-scope select {
+  .roster-page > .ui-page-header .ui-page-scope select:not([data-ui]) {
     flex: 1 1 auto;
     min-width: 0;
     width: 100%;
@@ -964,7 +964,7 @@ html.dark .jh-card:has(.roster-page) {
     grid-area: actions;
     justify-self: end;
   }
-  .roster-page > .ui-page-header .ui-page-actions button {
+  .roster-page > .ui-page-header .ui-page-actions button:not([data-ui]) {
     min-height: 44px;
   }
   /* Without a picker or an action the second row simply stays empty. */
@@ -985,9 +985,9 @@ html.dark .jh-card:has(.roster-page) {
   --roster-selected: var(--gis-selected, #e8f1ec);
   --roster-accent: var(--gis-accent-text, #1c4e3a);
 }
-:where(.ui-dialog.roster-entry-dialog) label,
-:where(.ui-dialog.roster-filter-sheet) label,
-:where(.ui-drawer.roster-detail-drawer) label {
+:where(.ui-dialog.roster-entry-dialog) label:not([data-ui]),
+:where(.ui-dialog.roster-filter-sheet) label:not([data-ui]),
+:where(.ui-drawer.roster-detail-drawer) label:not([data-ui]) {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -996,11 +996,23 @@ html.dark .jh-card:has(.roster-page) {
   font-weight: 600;
 }
 :where(.ui-dialog.roster-entry-dialog)
-  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea),
+  :is(
+    input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+    select:not([data-ui]),
+    textarea:not([data-ui])
+  ),
 :where(.ui-dialog.roster-filter-sheet)
-  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea),
+  :is(
+    input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+    select:not([data-ui]),
+    textarea:not([data-ui])
+  ),
 :where(.ui-drawer.roster-detail-drawer .ui-drawer-body)
-  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select, textarea) {
+  :is(
+    input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+    select:not([data-ui]),
+    textarea:not([data-ui])
+  ) {
   width: 100%;
   padding: 8px 12px;
   min-height: 40px;
@@ -1011,9 +1023,9 @@ html.dark .jh-card:has(.roster-page) {
   font: inherit;
   max-width: 100%;
 }
-.roster-entry-dialog input[type='checkbox'],
-.roster-filter-sheet input[type='checkbox'],
-.roster-detail-drawer input[type='checkbox'] {
+.roster-entry-dialog input:not([data-ui])[type='checkbox'],
+.roster-filter-sheet input:not([data-ui])[type='checkbox'],
+.roster-detail-drawer input:not([data-ui])[type='checkbox'] {
   width: 22px;
   height: 22px;
   min-height: 0;
@@ -1021,9 +1033,9 @@ html.dark .jh-card:has(.roster-page) {
   flex: none;
   accent-color: var(--roster-primary);
 }
-.roster-entry-dialog label.roster-check,
-.roster-filter-sheet label.roster-check,
-.roster-detail-drawer label.roster-check {
+.roster-entry-dialog label:not([data-ui]).roster-check,
+.roster-filter-sheet label:not([data-ui]).roster-check,
+.roster-detail-drawer label:not([data-ui]).roster-check {
   display: flex;
   flex-direction: row;
   flex: 0 1 auto;
@@ -1040,8 +1052,8 @@ html.dark .jh-card:has(.roster-page) {
   align-items: center;
   margin: 0;
 }
-.roster-entry-dialog textarea,
-.roster-detail-drawer textarea {
+.roster-entry-dialog textarea:not([data-ui]),
+.roster-detail-drawer textarea:not([data-ui]) {
   resize: vertical;
 }
 .roster-entry-note {
@@ -1062,24 +1074,24 @@ html.dark .jh-card:has(.roster-page) {
   color: var(--roster-text);
   font-size: 14px;
 }
-.roster-entry-dialog th,
-.roster-entry-dialog td,
-.roster-detail-drawer th,
-.roster-detail-drawer td {
+.roster-entry-dialog th:not([data-ui]),
+.roster-entry-dialog td:not([data-ui]),
+.roster-detail-drawer th:not([data-ui]),
+.roster-detail-drawer td:not([data-ui]) {
   padding: 8px 10px;
   text-align: left;
   border-bottom: 1px solid var(--roster-border);
   overflow-wrap: break-word;
 }
-.roster-entry-dialog th,
-.roster-detail-drawer th {
+.roster-entry-dialog th:not([data-ui]),
+.roster-detail-drawer th:not([data-ui]) {
   background: var(--roster-soft);
   color: var(--roster-muted);
   font-size: 12px;
   font-weight: 700;
 }
-.roster-entry-dialog :is(input, select, textarea)[aria-invalid='true'],
-.roster-detail-drawer :is(input, select, textarea)[aria-invalid='true'] {
+.roster-entry-dialog :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui]))[aria-invalid='true'],
+.roster-detail-drawer :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui]))[aria-invalid='true'] {
   border-color: #be123c;
 }
 .roster-entry-dialog .roster-error,
@@ -1102,11 +1114,11 @@ html.dark .jh-card:has(.roster-page) {
   flex-direction: column;
   gap: 12px;
 }
-:where(.ui-dialog.roster-entry-dialog) .ui-dialog-body button:not(.roster-row-link):not(.ui-dialog-close),
-:where(.ui-dialog.roster-entry-dialog) .ui-dialog-foot button,
-:where(.ui-dialog.roster-filter-sheet) .ui-dialog-body button,
-:where(.ui-dialog.roster-filter-sheet) .ui-dialog-foot button,
-:where(.ui-drawer.roster-detail-drawer .ui-drawer-body, .ui-drawer.roster-detail-drawer .ui-drawer-header-extra) button {
+:where(.ui-dialog.roster-entry-dialog) .ui-dialog-body button:not([data-ui]):not(.roster-row-link):not(.ui-dialog-close),
+:where(.ui-dialog.roster-entry-dialog) .ui-dialog-foot button:not([data-ui]),
+:where(.ui-dialog.roster-filter-sheet) .ui-dialog-body button:not([data-ui]),
+:where(.ui-dialog.roster-filter-sheet) .ui-dialog-foot button:not([data-ui]),
+:where(.ui-drawer.roster-detail-drawer .ui-drawer-body, .ui-drawer.roster-detail-drawer .ui-drawer-header-extra) button:not([data-ui]) {
   padding: 8px 14px;
   min-height: 40px;
   border: 1px solid var(--roster-border);
@@ -1117,7 +1129,7 @@ html.dark .jh-card:has(.roster-page) {
   font-weight: 600;
   cursor: pointer;
 }
-.roster-entry-dialog .roster-tabs button {
+.roster-entry-dialog .roster-tabs button:not([data-ui]) {
   flex: none;
   white-space: nowrap;
   font-weight: 600;
@@ -1128,19 +1140,19 @@ html.dark .jh-card:has(.roster-page) {
   font-size: 13px;
   color: var(--roster-text);
 }
-.roster-entry-dialog .roster-tabs button[aria-pressed='true'] {
+.roster-entry-dialog .roster-tabs button:not([data-ui])[aria-pressed='true'] {
   background: var(--roster-primary);
   border-color: var(--roster-primary);
   color: #ffffff;
 }
-.roster-entry-dialog button.roster-btn-sm,
-.roster-detail-drawer button.roster-btn-sm {
+.roster-entry-dialog button:not([data-ui]).roster-btn-sm,
+.roster-detail-drawer button:not([data-ui]).roster-btn-sm {
   min-height: 32px;
   padding: 4px 10px;
   font-size: 12px;
 }
-.roster-entry-dialog button.roster-row-link,
-.roster-detail-drawer button.roster-row-link {
+.roster-entry-dialog button:not([data-ui]).roster-row-link,
+.roster-detail-drawer button:not([data-ui]).roster-row-link {
   min-height: 28px;
   padding: 2px 0;
   border: 0;
@@ -1151,25 +1163,25 @@ html.dark .jh-card:has(.roster-page) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.roster-entry-dialog button.roster-row-link:hover:not(:disabled),
-.roster-detail-drawer button.roster-row-link:hover:not(:disabled) {
+.roster-entry-dialog button:not([data-ui]).roster-row-link:hover:not(:disabled),
+.roster-detail-drawer button:not([data-ui]).roster-row-link:hover:not(:disabled) {
   text-decoration: underline;
 }
-.roster-entry-dialog .ui-dialog-foot button.roster-primary,
-.roster-filter-sheet .ui-dialog-foot button.roster-primary,
-.roster-detail-drawer button.roster-primary {
+.roster-entry-dialog .ui-dialog-foot button:not([data-ui]).roster-primary,
+.roster-filter-sheet .ui-dialog-foot button:not([data-ui]).roster-primary,
+.roster-detail-drawer button:not([data-ui]).roster-primary {
   background: var(--roster-primary);
   border-color: var(--roster-primary);
   color: #ffffff;
 }
-.roster-entry-dialog .ui-dialog-foot button.roster-primary:hover:not(:disabled),
-.roster-filter-sheet .ui-dialog-foot button.roster-primary:hover:not(:disabled),
-.roster-detail-drawer button.roster-primary:hover:not(:disabled) {
+.roster-entry-dialog .ui-dialog-foot button:not([data-ui]).roster-primary:hover:not(:disabled),
+.roster-filter-sheet .ui-dialog-foot button:not([data-ui]).roster-primary:hover:not(:disabled),
+.roster-detail-drawer button:not([data-ui]).roster-primary:hover:not(:disabled) {
   background: var(--roster-primary-hover);
 }
-.roster-entry-dialog .ui-dialog-foot button:disabled,
-.roster-filter-sheet .ui-dialog-foot button:disabled,
-.roster-detail-drawer button:disabled {
+.roster-entry-dialog .ui-dialog-foot button:not([data-ui]):disabled,
+.roster-filter-sheet .ui-dialog-foot button:not([data-ui]):disabled,
+.roster-detail-drawer button:not([data-ui]):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1181,7 +1193,7 @@ html.dark .jh-card:has(.roster-page) {
       .roster-detail-drawer .ui-drawer-body,
       .roster-detail-drawer .ui-drawer-header-extra
     )
-    button:hover:not(:disabled):not(.roster-primary):not(.roster-row-link) {
+    button:not([data-ui]):hover:not(:disabled):not(.roster-primary):not(.roster-row-link) {
     background: var(--roster-soft);
     border-color: var(--roster-primary);
   }
@@ -1205,7 +1217,7 @@ html.dark .jh-card:has(.roster-page) {
   line-height: 1.4;
   margin: 18px 0 10px;
 }
-.roster-detail-drawer input[type='file']::file-selector-button {
+.roster-detail-drawer input:not([data-ui])[type='file']::file-selector-button {
   margin-inline-end: 10px;
   padding: 6px 12px;
   border: 1px solid var(--roster-border);
@@ -1237,38 +1249,53 @@ html.dark .jh-card:has(.roster-page) {
   cursor: pointer;
 }
 @media (max-width: 767.98px) {
-  .ui-dialog.roster-entry-dialog button.roster-btn-sm,
-  .ui-dialog.roster-entry-dialog button.roster-row-link,
-  .ui-drawer.roster-detail-drawer button.roster-btn-sm,
-  .ui-drawer.roster-detail-drawer button.roster-row-link {
+  .ui-dialog.roster-entry-dialog button:not([data-ui]).roster-btn-sm,
+  .ui-dialog.roster-entry-dialog button:not([data-ui]).roster-row-link,
+  .ui-drawer.roster-detail-drawer button:not([data-ui]).roster-btn-sm,
+  .ui-drawer.roster-detail-drawer button:not([data-ui]).roster-row-link {
     min-height: 44px;
   }
 }
 @media (pointer: coarse) {
   .ui-dialog.roster-entry-dialog
-    :is(button, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select),
+    :is(
+      button:not([data-ui]),
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
+    ),
   .ui-dialog.roster-filter-sheet
-    :is(button, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select),
+    :is(
+      button:not([data-ui]),
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
+    ),
   .ui-drawer.roster-detail-drawer
-    :is(button, input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']), select) {
+    :is(
+      button:not([data-ui]),
+      input:not([data-ui]):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']),
+      select:not([data-ui])
+    ) {
     min-height: 44px;
   }
-  .ui-dialog.roster-entry-dialog :is(input, select, textarea):not([type='checkbox']):not([type='radio']),
-  .ui-dialog.roster-filter-sheet :is(input, select, textarea):not([type='checkbox']):not([type='radio']),
-  .ui-drawer.roster-detail-drawer :is(input, select, textarea):not([type='checkbox']):not([type='radio']) {
+  .ui-dialog.roster-entry-dialog
+    :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):not([type='checkbox']):not([type='radio']),
+  .ui-dialog.roster-filter-sheet
+    :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):not([type='checkbox']):not([type='radio']),
+  .ui-drawer.roster-detail-drawer
+    :is(input:not([data-ui]), select:not([data-ui]), textarea:not([data-ui])):not([type='checkbox']):not([type='radio']) {
     font-size: max(16px, 1em);
   }
-  .ui-dialog.roster-entry-dialog input[type='checkbox'],
-  .ui-dialog.roster-filter-sheet input[type='checkbox'],
-  .ui-drawer.roster-detail-drawer input[type='checkbox'] {
+  .ui-dialog.roster-entry-dialog input:not([data-ui])[type='checkbox'],
+  .ui-dialog.roster-filter-sheet input:not([data-ui])[type='checkbox'],
+  .ui-drawer.roster-detail-drawer input:not([data-ui])[type='checkbox'] {
     width: 24px;
     height: 24px;
     min-width: 24px;
     min-height: 24px;
   }
-  .ui-dialog.roster-entry-dialog label.roster-check,
-  .ui-drawer.roster-detail-drawer label.roster-check,
-  .ui-dialog.roster-filter-sheet label.roster-check {
+  .ui-dialog.roster-entry-dialog label:not([data-ui]).roster-check,
+  .ui-drawer.roster-detail-drawer label:not([data-ui]).roster-check,
+  .ui-dialog.roster-filter-sheet label:not([data-ui]).roster-check {
     min-height: 44px;
   }
   .ui-drawer.roster-detail-drawer details > summary {
@@ -1284,4 +1311,36 @@ html.dark :is(.roster-entry-dialog, .roster-filter-sheet, .roster-detail-drawer)
 }
 html.dark :is(.roster-entry-dialog, .roster-detail-drawer) .roster-field-error {
   color: #fecdd3;
+}
+
+/* Phone: selects, export and "Xóa lọc" fold behind "Bộ lọc" on every record screen (moved from roster.css, which only the
+   roster loads; Đối tượng, Cơ sở and Nhà trọ showed them inline before). */
+@media (max-width: 639.98px) {
+  .roster-list-pane .roster-filter-bar.roster-filter-bar--sheet :is(.roster-filter-select, .roster-list-export, .roster-filter-cta) {
+    display: none;
+  }
+}
+
+/* Pagination stays at the foot of the list pane (DataTablePagination className="roster-pagination-bar"). */
+.roster-pagination-bar {
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 8px 14px;
+  margin: auto -14px 0;
+  background: var(--roster-surface);
+  border-top: 1px solid var(--roster-border);
+}
+.roster-workspace.roster-workspace--drawer .roster-pagination-bar {
+  position: static;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+}
+@media (max-width: 639.98px) {
+  .roster-pagination-bar {
+    position: static;
+    margin: 10px 0 0;
+    padding: 10px 0 0;
+  }
 }

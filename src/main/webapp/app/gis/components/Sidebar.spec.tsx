@@ -8,6 +8,23 @@ import { Sidebar } from './Sidebar';
 
 afterEach(cleanup);
 
+const DEFAULT_USER_FOR_DRAWER = {
+  id: 'synthetic-drawer',
+  username: 'synthetic-drawer',
+  fullName: 'Cán bộ thử',
+  role: 'sub-admin',
+  rank: '',
+  position: '',
+  unit: '',
+  badgeNumber: '',
+  phone: '',
+  assignedWard: '',
+  assignedHamlets: [],
+  assignedStreets: [],
+  status: 'active',
+  createdAt: '2026-10-12',
+} as AppUser;
+
 it('keeps every other menu navigable while hiding a retired server menu', () => {
   const user: AppUser = {
     id: 'synthetic',
@@ -403,4 +420,29 @@ it('closes the mobile drawer when the viewport crosses to desktop (>= 1024px)', 
   } finally {
     matchMediaSpy.mockRestore();
   }
+});
+
+it('renders the mobile menu drawer inside #__page-root so the dashboard styles (logo, menu items) apply', () => {
+  const pageRoot = document.createElement('div');
+  pageRoot.id = '__page-root';
+  document.body.appendChild(pageRoot);
+  render(
+    <MemoryRouter>
+      <Sidebar
+        activeTab="overview"
+        onTabChange={vi.fn()}
+        officer={DEFAULT_OFFICER}
+        currentUser={{ ...DEFAULT_USER_FOR_DRAWER }}
+        dynamicMenus={INITIAL_DYNAMIC_MENUS}
+        warningCount={0}
+        isOpenMobile={true}
+        onCloseMobile={vi.fn()}
+        onLogout={vi.fn()}
+        onSwitchAccount={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+  const drawer = screen.getByRole('dialog', { name: 'Menu điều hành' });
+  expect(pageRoot.contains(drawer)).toBe(true);
+  pageRoot.remove();
 });

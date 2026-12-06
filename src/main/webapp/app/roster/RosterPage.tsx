@@ -1556,7 +1556,14 @@ function RosterWorkspace({
                     trong kết quả lọc.
                   </p>
                 )}
-                <DataTablePagination page={page} pageSize={30} total={total} itemLabel="cá nhân" onPageChange={setPage} />
+                <DataTablePagination
+                  className="roster-pagination-bar"
+                  page={page}
+                  pageSize={30}
+                  total={total}
+                  itemLabel="cá nhân"
+                  onPageChange={setPage}
+                />
               </section>
             )}
             {tab === 'households' && (
@@ -1614,7 +1621,14 @@ function RosterWorkspace({
                     </div>
                   }
                 />
-                <DataTablePagination page={page} pageSize={30} total={total} itemLabel="hộ/nhóm địa chỉ" onPageChange={setPage} />
+                <DataTablePagination
+                  className="roster-pagination-bar"
+                  page={page}
+                  pageSize={30}
+                  total={total}
+                  itemLabel="hộ/nhóm địa chỉ"
+                  onPageChange={setPage}
+                />
               </section>
             )}
           </section>

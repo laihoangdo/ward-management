@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { Button, Label, NativeSelect } from '../ui/primitives';
+import { cn } from '../lib/cn';
 
 export interface DataTablePaginationProps {
   /** Zero-based page index. */
@@ -12,6 +13,7 @@ export interface DataTablePaginationProps {
   /** Page sizes to choose from; shown only together with onPageSizeChange. */
   pageSizeOptions?: number[];
   onPageSizeChange?: (size: number) => void;
+  className?: string;
 }
 
 const vi = (n: number) => n.toLocaleString('vi-VN');
@@ -25,11 +27,12 @@ export function DataTablePagination({
   onPageChange,
   pageSizeOptions,
   onPageSizeChange,
+  className,
 }: DataTablePaginationProps) {
   const sizeId = useId();
   const pages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   return (
-    <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+    <nav aria-label="Phân trang" className={cn('flex flex-wrap items-center justify-between gap-2 py-2 text-sm', className)}>
       <Button variant="outline" size="sm" disabled={page === 0} onClick={() => onPageChange(page - 1)}>
         Trang trước
       </Button>

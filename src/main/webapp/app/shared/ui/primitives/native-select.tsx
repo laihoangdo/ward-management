@@ -6,7 +6,7 @@ import { fieldClass } from './input';
 /** Native <select> (best on phones) with the shared field look and a chevron. */
 export const NativeSelect = ({ className, children, ...props }: React.ComponentProps<'select'>) => (
   <span className="relative inline-flex w-full min-w-0">
-    <select className={cn(fieldClass, 'h-10 appearance-none pr-9', className)} {...props}>
+    <select data-ui="" className={cn(fieldClass, 'h-10 appearance-none pr-9', className)} {...props}>
       {children}
     </select>
     <ChevronDown

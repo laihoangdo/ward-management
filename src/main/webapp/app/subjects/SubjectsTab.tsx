@@ -262,7 +262,7 @@ function SubjectsList({
   const error = list.error || summaryError || openError || null;
 
   return (
-    <div className="roster-page roster-embedded subjects-page flex flex-col gap-3">
+    <div className="roster-page roster-embedded subjects-page ui-stack flex flex-col gap-2.5">
       <PageHeader
         title="Đối tượng"
         count={summary ? `${summary.active.toLocaleString('vi-VN')} đang quản lý` : undefined}
@@ -325,6 +325,7 @@ function SubjectsList({
             onRowClick={row => void open(String(row.id))}
           />
           <DataTablePagination
+            className="roster-pagination-bar"
             page={list.page}
             pageSize={list.pageSize}
             total={list.total}

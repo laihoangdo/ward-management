@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn';
 
 export const Checkbox = ({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) => (
   <CheckboxPrimitive.Root
+    data-ui=""
     className={cn(
       'inline-flex size-5 shrink-0 items-center justify-center rounded-[4px] border border-input bg-card disabled:cursor-not-allowed data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
       className,

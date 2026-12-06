@@ -132,7 +132,7 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
               className={cn('ui-menu-item', item.active && 'bg-accent font-semibold text-accent-foreground')}
               onSelect={() => item.onSelect()}
             >
-              <button type="button" disabled={Boolean(item.disabled)}>
+              <button type="button" data-ui="" disabled={Boolean(item.disabled)}>
                 {item.icon !== undefined && item.icon !== null && item.icon !== false && (
                   <span className="ui-menu-item-icon inline-flex" aria-hidden="true">
                     {item.icon}

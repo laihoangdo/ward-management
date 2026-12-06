@@ -34,7 +34,7 @@ export function FilterChips({ label, items, selected, onSelect, note }: FilterCh
           size="sm"
           title={item.title}
           aria-pressed={selected === item.key}
-          className="shrink-0 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
+          className="shrink-0 rounded-full aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
           onClick={() => onSelect(item.key)}
         >
           {item.count !== undefined && (
