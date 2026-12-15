@@ -73,6 +73,7 @@ class GisSecurityTest {
     @ValueSource(
         strings = {
             "/content/data/badiem-houses.geojson",
+            "/content/data/houses/index.json",
             "/content/assets/badiem_satellite/8/203/120.jpg",
             "/content/assets/badiem_map/18/1/1.png",
         }
@@ -101,6 +102,27 @@ class GisSecurityTest {
         ).andExpect(status().isUnauthorized());
         mvc.perform(post(path).with(user("officer").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(delete(path + "/1").with(user("officer").roles("USER"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void buildingPhotoEndpointsRequireAuthenticationAndCsrfForSessionWrites() throws Exception {
+        String path = "/api/gis/field-buildings/b1/photos";
+        String photo = path + "/00000000-0000-0000-0000-000000000001";
+        mvc.perform(get(path).accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
+        mvc.perform(get(photo + "/content")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/gis/field-buildings/facade-photos")).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).with(csrf()).accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
+        mvc.perform(patch(photo).with(csrf()).accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
+        mvc.perform(
+            put(photo + "/rectified")
+                .with(csrf())
+                .accept(MediaType.APPLICATION_JSON)
+        ).andExpect(status().isUnauthorized());
+        mvc.perform(delete(photo).with(csrf()).accept(MediaType.APPLICATION_JSON)).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).with(user("officer").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(patch(photo).with(user("officer").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(put(photo + "/rectified").with(user("officer").roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(delete(photo).with(user("officer").roles("USER"))).andExpect(status().isForbidden());
     }
 
     @Test

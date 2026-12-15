@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  BUILDING_THEMES,
+  heightSourceColor,
+  HEIGHT_SOURCE_SCALE,
   categoryBucket,
   CATEGORY_SCALE,
   HouseholdCategory,
@@ -58,5 +61,14 @@ describe('Building colour themes', () => {
     expect(categoryBucket([household({ id: 'b' }), household({ id: 'a' })], categories)).toBe(1);
     expect(themeColor('category', [household({ id: 'a' }), household({ id: 'c' })], now, categories)).toBe(CATEGORY_SCALE[0].color);
     expect(themeColor('category', [], now, categories)).toBeUndefined();
+  });
+
+  it('colours a building by where its height came from', () => {
+    expect(BUILDING_THEMES.heightSource).toBe('Nguồn chiều cao');
+    expect(heightSourceColor('manual')).toBe('#10b981');
+    expect(heightSourceColor('google-2.5d-2023')).toBe('#38bdf8');
+    expect(heightSourceColor('synthetic-visual-v1')).toBe('#94a3b8');
+    expect(heightSourceColor(undefined)).toBe('#94a3b8');
+    expect(HEIGHT_SOURCE_SCALE.map(item => item.label)).toEqual(['Cán bộ đã xác minh', 'Ước tính vệ tinh', 'Chưa có số liệu']);
   });
 });

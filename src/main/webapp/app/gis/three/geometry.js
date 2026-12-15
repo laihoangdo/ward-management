@@ -1,4 +1,5 @@
 import earcut, { deviation } from 'earcut';
+import { FACADE_FLAG } from './facade.js';
 
 const STATUS = { normal: 0, safe: 0, warning: 1, danger: 2, critical: 3 };
 const finite = value => (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value));
@@ -78,11 +79,14 @@ export function rectangleTemplate(rings, tolerance = 1e-4) {
 export function createStreams() {
   // edges: two floats per vertex for the outline shader. Walls carry (signed distance from the wall's middle,
   // distance below the wall top); the sign flips between the two corners so |value| is the half length.
-  // Roofs carry (0, -1), which means "no outline".
+  // Roofs carry (0, -1), which means "no outline". A building with a road-facing facade adds FACADE_FLAG to the y of its
+  // walls and 2 * FACADE_FLAG to the y of the facade wall (see facade.js); no extra attribute is needed.
   return { positions: [], normals: [], features: [], indices: [], boxes: [], edges: [] };
 }
 
-export function appendExtrusion(streams, rings, height, featureIndex) {
+/** facadeEdge: index of the outer-ring edge (rings[0][i] → rings[0][i + 1]) that faces a road, or -1. */
+export function appendExtrusion(streams, rings, height, featureIndex, facadeEdge = -1) {
+  const facade = facadeEdge >= 0 && facadeEdge < rings[0].length && height < FACADE_FLAG;
   const flat = [],
     holes = [];
   for (let r = 0; r < rings.length; r++) {
@@ -106,7 +110,8 @@ export function appendExtrusion(streams, rings, height, featureIndex) {
     if (cross > 0) [b, c] = [c, b]; // XZ winding must produce a +Y-facing roof.
     streams.indices.push(start + a, start + b, start + c);
   }
-  for (const ring of rings) {
+  for (let r = 0; r < rings.length; r++) {
+    const ring = rings[r];
     for (let i = 0; i < ring.length; i++) {
       const [ax, az] = ring[i],
         [bx, bz] = ring[(i + 1) % ring.length];
@@ -115,7 +120,8 @@ export function appendExtrusion(streams, rings, height, featureIndex) {
         length = Math.hypot(dx, dz);
       const offset = streams.features.length;
       streams.positions.push(ax, 0, az, bx, 0, bz, bx, height, bz, ax, height, az);
-      streams.edges.push(-length / 2, height, length / 2, height, length / 2, 0, -length / 2, 0);
+      const flag = facade ? (r === 0 && i === facadeEdge ? 2 : 1) * FACADE_FLAG : 0;
+      streams.edges.push(-length / 2, height + flag, length / 2, height + flag, length / 2, flag, -length / 2, flag);
       for (let j = 0; j < 4; j++) {
         streams.normals.push(dz / length, 0, -dx / length);
         streams.features.push(featureIndex);
@@ -123,6 +129,51 @@ export function appendExtrusion(streams, rings, height, featureIndex) {
       streams.indices.push(offset, offset + 3, offset + 2, offset, offset + 2, offset + 1);
     }
   }
+}
+
+/** Ridge height above the eaves of a gable roof over a footprint `span` metres wide; walls stop at height - rise. */
+export function gableRise(span, height) {
+  return Math.min(2.8, Math.max(1.0, span * 0.28), height * 0.34);
+}
+
+/**
+ * One polygon part: gable (exact quad + realistic), instanced rectangle or direct extrusion. A rectangle with a facade is
+ * turned so the facade is the box's local +Z face and its feature float carries + 0.25 (decoded in buildings.js).
+ */
+export function appendBuildingPart(
+  streams,
+  rings,
+  { height, featureIndex, roofShape, realistic, instanceRectangles = true, facadeEdge = -1 },
+) {
+  const rectangle = instanceRectangles === false ? null : rectangleTemplate(rings);
+  const isQuad = rings.length === 1 && rings[0].length === 4;
+  if (realistic && (rectangle || isQuad) && roofShape === 'gable') {
+    const edgeA = Math.hypot(rings[0][1][0] - rings[0][0][0], rings[0][1][1] - rings[0][0][1]);
+    const edgeB = Math.hypot(rings[0][3][0] - rings[0][0][0], rings[0][3][1] - rings[0][0][1]);
+    const span = rectangle ? Math.min(rectangle.width, rectangle.depth) : Math.min(edgeA, edgeB);
+    const rise = gableRise(span, height);
+    appendExtrusion(streams, rings, height - rise, featureIndex, facadeEdge);
+    appendGableRoof(streams, rings[0], height - rise, rise, featureIndex);
+    return 'gable';
+  }
+  if (rectangle) {
+    // Float32 keeps the quarter exact below 2^22 features; larger indices simply get no facade.
+    if (facadeEdge >= 0 && facadeEdge < 4 && featureIndex < 2 ** 22 && height < FACADE_FLAG) {
+      const ring = rings[0],
+        a = ring[facadeEdge],
+        b = ring[(facadeEdge + 1) % 4],
+        c = ring[(facadeEdge + 2) % 4];
+      const dx = b[0] - a[0],
+        dz = b[1] - a[1],
+        width = Math.hypot(dx, dz);
+      // Outer rings are wound like the wall normals in appendExtrusion: outward = (dz, -dx).
+      const yaw = Math.atan2(dz / width, -dx / width);
+      streams.boxes.push(rectangle.x, rectangle.z, width, Math.hypot(c[0] - b[0], c[1] - b[1]), height, yaw, featureIndex + 0.25);
+    } else streams.boxes.push(rectangle.x, rectangle.z, rectangle.width, rectangle.depth, height, rectangle.yaw, featureIndex);
+    return 'rectangle';
+  }
+  appendExtrusion(streams, rings, height, featureIndex, facadeEdge);
+  return 'extrusion';
 }
 
 export function packStreams(streams) {

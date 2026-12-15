@@ -1,15 +1,7 @@
 /* global self */
-import { createProjection } from './geo.js';
-import {
-  appendExtrusion,
-  appendGableRoof,
-  createStreams,
-  packStreams,
-  projectRings,
-  readHeight,
-  readMetadata,
-  rectangleTemplate,
-} from './geometry.js';
+import { createProjection, mercatorToLonLat } from './geo.js';
+import { appendBuildingPart, createStreams, gableRise, packStreams, projectRings, readHeight, readMetadata } from './geometry.js';
+import { buildRoadIndex, facadeEdge } from './facade.js';
 import { readAppearance } from './appearance.js';
 
 let acknowledge;
@@ -32,6 +24,25 @@ self.onmessage = async ({ data }) => {
     const projection = createProjection(options);
     const sectorSize = options.sectorSize || 512;
     if (!Number.isFinite(sectorSize) || sectorSize < 32) throw new Error('Invalid sector size');
+    // Road segments arrive as lng/lat (4 numbers each) and go through the same anchor as the footprints.
+    let roads = null;
+    if (options.roads?.length) {
+      const roadProjection = createProjection({ ...options, sourceCRS: 'EPSG:4326' }),
+        segments = [];
+      for (let i = 0; i + 3 < options.roads.length; i += 4) {
+        try {
+          segments.push([
+            roadProjection.point([options.roads[i], options.roads[i + 1]]),
+            roadProjection.point([options.roads[i + 2], options.roads[i + 3]]),
+          ]);
+        } catch {
+          /* Out-of-domain road vertex: skipped. */
+        }
+      }
+      roads = buildRoadIndex(segments);
+      options.roads = null;
+    }
+    const facades = new Map();
     let response;
     if (!data.collection) {
       response = await fetch(data.url);
@@ -56,6 +67,7 @@ self.onmessage = async ({ data }) => {
       rectangleParts: 0,
       chunks: 0,
       gableParts: 0,
+      facadeParts: 0,
     };
     for (let i = 0; i < count; i++) {
       const feature = geojson.features[i],
@@ -148,20 +160,45 @@ self.onmessage = async ({ data }) => {
       for (const part of sector.parts) {
         try {
           const rings = projectRings(part.coordinates, projection, ...sector.origin);
-          const rectangle = options.instanceRectangles === false ? null : rectangleTemplate(rings);
-          const isQuad = rings.length === 1 && rings[0].length === 4;
-          if (options.realistic && (rectangle || isQuad) && part.roofShape === 'gable') {
-            const edgeA = Math.hypot(rings[0][1][0] - rings[0][0][0], rings[0][1][1] - rings[0][0][1]);
-            const edgeB = Math.hypot(rings[0][3][0] - rings[0][0][0], rings[0][3][1] - rings[0][0][1]);
-            const span = rectangle ? Math.min(rectangle.width, rectangle.depth) : Math.min(edgeA, edgeB);
-            const rise = Math.min(2.8, Math.max(1.0, span * 0.28), part.height * 0.34);
-            appendExtrusion(streams, rings, part.height - rise, part.featureIndex);
-            appendGableRoof(streams, rings[0], part.height - rise, rise, part.featureIndex);
-            stats.gableParts++;
-          } else if (rectangle) {
-            streams.boxes.push(rectangle.x, rectangle.z, rectangle.width, rectangle.depth, part.height, rectangle.yaw, part.featureIndex);
-            stats.rectangleParts++;
-          } else appendExtrusion(streams, rings, part.height, part.featureIndex);
+          const facade = roads ? facadeEdge(rings[0], roads, { origin: sector.origin }) : { index: -1 };
+          const kind = appendBuildingPart(streams, rings, {
+            height: part.height,
+            featureIndex: part.featureIndex,
+            roofShape: part.roofShape,
+            realistic: options.realistic,
+            instanceRectangles: options.instanceRectangles,
+            facadeEdge: facade.index,
+          });
+          if (kind === 'gable') stats.gableParts++;
+          if (kind === 'rectangle') stats.rectangleParts++;
+          if (facade.index >= 0) {
+            stats.facadeParts++;
+            // One facade per building (the part nearest a road), kept in world metres until the end.
+            const best = facades.get(part.featureIndex);
+            if (!best || facade.distance < best.distance) {
+              const ring = rings[0],
+                a = ring[facade.index],
+                b = ring[(facade.index + 1) % ring.length],
+                [ox, oz] = sector.origin;
+              facades.set(part.featureIndex, {
+                distance: facade.distance,
+                a: [a[0] + ox, a[1] + oz],
+                b: [b[0] + ox, b[1] + oz],
+                // A gable's walls stop at the eaves; overlays on the facade must not rise into the roof.
+                height:
+                  kind === 'gable'
+                    ? part.height -
+                      gableRise(
+                        Math.min(
+                          Math.hypot(ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]),
+                          Math.hypot(ring[3][0] - ring[0][0], ring[3][1] - ring[0][1]),
+                        ),
+                        part.height,
+                      )
+                    : part.height,
+              });
+            }
+          }
         } catch {
           stats.invalidParts++;
         }
@@ -170,7 +207,25 @@ self.onmessage = async ({ data }) => {
       await flush();
       sectors.delete(key); // Release parsed coordinate objects sector by sector.
     }
-    self.postMessage({ type: 'done', stats });
+    // Facade edges for overlays: [aLng, aLat, bLng, bLat, height] per building. a → b is reversed from the ring so that,
+    // on a north-up map (lng east, lat north), the outward side of the wall (towards the road) is on the right.
+    const facadeIds = [],
+      facadeEdges = new Float64Array(facades.size * 5);
+    let f = 0;
+    for (const [featureIndex, { a, b, height }] of facades) {
+      facadeIds.push(ids[featureIndex]);
+      facadeEdges.set(
+        [
+          ...mercatorToLonLat(...projection.worldToMercator(b[0], b[1])),
+          ...mercatorToLonLat(...projection.worldToMercator(a[0], a[1])),
+          height,
+        ],
+        f * 5,
+      );
+      f++;
+    }
+    facades.clear();
+    self.postMessage({ type: 'done', stats, facades: { ids: facadeIds, edges: facadeEdges } }, [facadeEdges.buffer]);
   } catch (error) {
     self.postMessage({ type: 'error', message: error instanceof Error ? error.message : 'Geometry worker failed' });
   }

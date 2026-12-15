@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { readAppearance } from './appearance.js';
+import { FACADE_FLAG } from './facade.js';
 
 const vertexShader = `
+  const float FACADE_FLAG = ${FACADE_FLAG.toFixed(1)};
   uniform sampler2D uMetadata;
   uniform sampler2D uPalette;
   uniform int uMetadataWidth;
@@ -26,6 +28,8 @@ const vertexShader = `
   // Outline data: x = signed distance from the middle of the wall, y = distance below the wall top (< 0: no outline).
   out vec2 vEdge;
   flat out float vEdgeHalf;
+  // Road-facing facade (facade.js): 0 = building without facade, 1 = other wall of a facade building, 2 = the facade wall.
+  flat out float vFacade;
   // Cumulative share of households per status, most severe first; a < 0 means the building has no stack.
   flat out vec4 vStack;
   flat out vec4 vAppearance;
@@ -65,14 +69,19 @@ const vertexShader = `
       vec3 size = vec3(length(m[0]), length(m[1]), length(m[2]));
       vEdge = vec2(0.0, -1.0);
       vEdgeHalf = 0.0;
+      vFacade = 0.0;
       if (abs(normal.y) < 0.5) {
         bool alongZ = abs(normal.x) > 0.5;
         vEdgeHalf = 0.5 * (alongZ ? size.z : size.x);
         vEdge = vec2((alongZ ? position.z * size.z : position.x * size.x), (1.0 - position.y) * size.y);
+        // A facade box is turned so the facade is its local +Z face; the feature float carries + 0.25.
+        if (fract(aFeature) > 0.125) vFacade = normal.z > 0.5 ? 2.0 : 1.0;
       }
       p = instanceMatrix * p;
     #else
-      vEdge = aEdge;
+      // Walls: aEdge.y = distance below the top + level * FACADE_FLAG (level 1 other wall, 2 facade wall); roofs: -1.
+      vFacade = aEdge.y >= 0.0 ? floor(aEdge.y / FACADE_FLAG) : 0.0;
+      vEdge = vec2(aEdge.x, aEdge.y - vFacade * FACADE_FLAG);
       vEdgeHalf = abs(aEdge.x);
     #endif
     vNormal = normalize(mat3(modelMatrix) * n);
@@ -115,6 +124,7 @@ const fragmentShader = `
   flat in float vHighlight;
   in vec2 vEdge;
   flat in float vEdgeHalf;
+  flat in float vFacade;
   flat in vec4 vStack;
   uniform vec3 uStatusColors[5];
   uniform vec3 uCamera;
@@ -163,10 +173,14 @@ const fragmentShader = `
         float slabLine = 1.0 - smoothstep(0.45, 0.49, slabDist);
         color = mix(color * 0.82, color, slabLine);
 
-        vec2 cell = facade / vec2(2.3, floorH);
+        // Facade wall: wider bays; other walls of a facade building: sparse, narrow windows; no facade: unchanged.
+        bool front = vFacade > 1.5, side = vFacade > 0.5 && !front;
+        vec2 bay = front ? vec2(3.2, floorH) : side ? vec2(4.6, floorH) : vec2(2.3, floorH);
+        vec2 paneHalf = front ? vec2(0.3, 0.2) : side ? vec2(0.12, 0.2) : vec2(0.21, 0.25);
+        vec2 cell = facade / bay;
         vec2 aa = max(fwidth(cell), vec2(0.001));
         vec2 pane = abs(fract(cell + vec2(vAppearance.w, 0.0)) - 0.5);
-        vec2 mask = 1.0 - smoothstep(vec2(0.21, 0.25) - aa, vec2(0.21, 0.25) + aa, pane);
+        vec2 mask = 1.0 - smoothstep(paneHalf - aa, paneHalf + aa, pane);
         float detail = 1.0 - smoothstep(0.14, 0.58, max(aa.x, aa.y));
         float windowMask = mask.x * mask.y * detail * smoothstep(0.55, 1.15, vWorld.y);
         vec3 glassColor = mix(vec3(0.07, 0.12, 0.15), vec3(0.16, 0.24, 0.29), clamp(vWorld.y / 14.0, 0.0, 1.0)) * lighting;
@@ -174,6 +188,26 @@ const fragmentShader = `
         vec2 paneId = floor(cell + vec2(vAppearance.w, 0.0));
         float paneSeed = fract(sin(dot(paneId, vec2(12.9898, 78.233)) + vAppearance.w * 43.0) * 43758.5453);
         glassColor *= mix(0.7, 1.55, paneSeed);
+        if (side && paneSeed < 0.45) windowMask = 0.0;
+        if (front && vWorld.y < floorH) {
+          // Ground floor shop front: a roller shutter of horizontal slats inside a 0.3 m frame, faded with distance.
+          float slats = abs(fract(vWorld.y / 0.12) - 0.5);
+          float slatAa = fwidth(vWorld.y / 0.12);
+          float slat = mix(0.5, 1.0 - smoothstep(0.18 - slatAa, 0.18 + slatAa, slats), 1.0 - smoothstep(0.2, 0.6, slatAa));
+          float bayX = abs(fract(cell.x + vAppearance.w) - 0.5);
+          float inside = (1.0 - smoothstep(0.44 - aa.x, 0.44 + aa.x, bayX)) * (1.0 - smoothstep(floorH * 0.82, floorH * 0.82 + 0.05, vWorld.y)) * detail;
+          vec3 shutter = vec3(0.5, 0.52, 0.53) * lighting * mix(0.72, 1.0, slat);
+          color = mix(color, shutter, inside * 0.9);
+          windowMask = 0.0;
+        } else if (front) {
+          // Upper floors: a balcony railing (1 m high, vertical bars every 0.15 m) across the lower part of each bay.
+          float floorY = fract(vWorld.y / floorH) * floorH;
+          float railing = (1.0 - smoothstep(1.0, 1.06, floorY)) * (1.0 - smoothstep(0.42 - aa.x, 0.42 + aa.x, pane.x)) * detail;
+          float barAa = fwidth(facade.x / 0.15);
+          float bars = mix(0.5, 1.0 - smoothstep(0.2 - barAa, 0.2 + barAa, abs(fract(facade.x / 0.15) - 0.5)), 1.0 - smoothstep(0.2, 0.6, barAa));
+          windowMask *= 1.0 - railing * 0.85;
+          color = mix(color, color * 0.5, railing * mix(0.3, 0.75, bars));
+        }
         color = mix(color, glassColor, windowMask * 0.84);
       }
       if (vEdge.y >= 0.0) {
@@ -467,7 +501,8 @@ export class BuildingLayer {
   indexFeatures(features, mesh) {
     let previous = -1;
     for (let i = 0; i < features.length; i++) {
-      const feature = features[i];
+      // Instanced facade boxes carry feature + 0.25 (see appendBuildingPart).
+      const feature = Math.round(features[i]);
       if (feature === previous) continue;
       previous = feature;
       const list = this.featureMeshes.get(feature);
@@ -531,8 +566,9 @@ export class BuildingLayer {
       for (let i = 0; i < count; i++) {
         const offset = i * 7,
           values = packet.boxes;
-        const feature = values[offset + 6];
-        features.array[i] = feature;
+        // The GPU keeps the + 0.25 facade mark; lookups use the integer feature index.
+        features.array[i] = values[offset + 6];
+        const feature = Math.round(values[offset + 6]);
         position.set(values[offset], 0, values[offset + 1]);
         quaternion.setFromAxisAngle(axis, values[offset + 5]);
         scale.set(values[offset + 2], values[offset + 4], values[offset + 3]);

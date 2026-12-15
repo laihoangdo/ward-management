@@ -167,6 +167,24 @@ public class FieldBuildingWriter {
         if (!appearanceSource.isMissingNode() && !"manual".equals(appearanceSource.asText())) invalid();
         JsonNode estimated = properties.path("estimated");
         if (!estimated.isMissingNode() && !estimated.isBoolean()) invalid();
+        JsonNode heightSource = properties.path("heightSource");
+        if (!heightSource.isMissingNode()) {
+            if (
+                !heightSource.isString() || !List.of("manual", "google-2.5d-2023", "synthetic-visual-v1").contains(heightSource.asText())
+            ) invalid();
+            if ("manual".equals(heightSource.asText())) {
+                if (properties.path("levels").isMissingNode() && properties.path("floors").isMissingNode()) invalid();
+                if (!estimated.isBoolean() || estimated.asBoolean()) invalid();
+            }
+        }
+        JsonNode heightConfidence = properties.path("heightConfidence");
+        if (
+            !heightConfidence.isMissingNode() &&
+            (!heightConfidence.isNumber() ||
+                !Double.isFinite(heightConfidence.asDouble()) ||
+                heightConfidence.asDouble() < 0 ||
+                heightConfidence.asDouble() > 1)
+        ) invalid();
         JsonNode geometry = feature.path("geometry");
         JsonNode coordinates = geometry.path("coordinates");
         if (!coordinates.isArray() || coordinates.isEmpty() || coordinates.size() > 1000) invalid();

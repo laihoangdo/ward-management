@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import axios from 'axios';
 import FieldHouseMap from './FieldHouseMap';
+import { resetRoadGraph } from '../navigation/roadData';
+import { enrichHouseForThree } from './fieldHouseMapSupport';
 import { FieldHouse } from '../utils/fieldHouseGeometry';
 import { HouseholdFacility } from '../types';
 
@@ -22,23 +24,38 @@ const mocks = vi.hoisted(() => ({
   mapOptions: vi.fn(),
   missingSources: new Set<string>(),
   addSource: vi.fn(),
+  addLayer: vi.fn(),
   setPaintProperty: vi.fn(),
   easeTo: vi.fn(),
   effectsAttach: vi.fn(),
   effectsDisplay: vi.fn(),
   effectsHighlights: vi.fn(),
+  effectsPhotos: vi.fn(),
   effectsDispose: vi.fn(),
   mapRemove: vi.fn(),
   flyTo: vi.fn(),
   markerAt: vi.fn(),
+  zoom: 16,
 }));
 vi.mock('../three/field-effects.js', () => ({ attachFieldEffects: mocks.effectsAttach }));
+// The photo strip has its own spec; here it only reports that the photos of the selected building changed.
+vi.mock('./BuildingPhotoStrip', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: ({ onPhotosChanged, canManage }: { onPhotosChanged?: () => void; canManage: boolean }) =>
+      createElement(
+        'button',
+        { type: 'button', onClick: () => onPhotosChanged?.(), 'data-can-manage': String(canManage) },
+        'Ảnh tòa nhà đã đổi',
+      ),
+  };
+});
 vi.mock('axios', () => ({ default: { get: vi.fn(), put: vi.fn(), post: vi.fn(), isAxiosError: vi.fn(() => false) } }));
 vi.mock('maplibre-gl', () => ({
   Map: class {
     addControl = vi.fn();
     addSource = mocks.addSource;
-    addLayer = vi.fn();
+    addLayer = mocks.addLayer;
     setGlyphs = vi.fn();
     setSprite = vi.fn();
     remove = mocks.mapRemove;
@@ -63,7 +80,9 @@ vi.mock('maplibre-gl', () => ({
       return this;
     };
     getCanvas = () => ({ style: {} });
-    getZoom = () => 16;
+    getZoom = () => mocks.zoom;
+    getBounds = () => ({ getWest: () => 105.9, getSouth: () => 9.9, getEast: () => 106.1, getNorth: () => 10.1 });
+    getCenter = () => ({ lng: 106, lat: 10 });
     getBearing = () => 30;
     getLayer = () => ({});
     getSource = (id: string) =>
@@ -127,12 +146,50 @@ const household = {
   coordinatesEstimated: false,
   status: 'normal',
 } as HouseholdFacility;
+/** One test hamlet covering the test building; its file replaces the old commune-wide base file. */
+const HAMLET_URL = '/content/data/houses/test.json?v=00000000';
+const OTHER_HAMLET_URL = '/content/data/houses/other.json?v=11111111';
+const TEST_INDEX = {
+  version: 1,
+  boundaryVersion: 'test',
+  hamlets: [
+    {
+      id: 1,
+      code: 'TEST',
+      name: 'Ấp thử',
+      file: 'test.json',
+      bbox: [105.999, 9.999, 106.002, 10.002],
+      count: 1,
+      bytes: 1,
+      sha256: '0'.repeat(64),
+    },
+    {
+      id: 2,
+      code: 'OTHER',
+      name: 'Ấp khác',
+      file: 'other.json',
+      bbox: [107.5, 11.5, 107.6, 11.6],
+      count: 0,
+      bytes: 1,
+      sha256: '1'.repeat(64),
+    },
+  ],
+};
+const isIndex = (url: unknown) => String(url).endsWith('/content/data/houses/index.json');
+/** Waits for the first load, then moves the map so the viewport loader fetches the hamlets in view. */
+async function showViewport(text: string) {
+  await waitFor(() => expect(screen.queryByText('Đang tải công trình…')).toBeNull());
+  act(() => {
+    mocks.handlers.get('moveend')?.();
+  });
+  await screen.findByText(text);
+}
 async function mount(households = [household], canLink = true) {
   render(<FieldHouseMap households={households} canAdd canLink={canLink} onAdd={vi.fn()} onSelect={vi.fn()} />);
   act(() => {
     mocks.handlers.get('load')?.();
   });
-  await screen.findByText('1 công trình');
+  await showViewport('1 công trình');
 }
 function selectHouse() {
   mocks.queryRenderedFeatures.mockReturnValue([{ layer: { id: 'houses-3d' }, properties: { buildingId: 'badiem-test' } }]);
@@ -142,12 +199,15 @@ function selectHouse() {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  resetRoadGraph();
   mocks.handlers.clear();
   mocks.missingSources.clear();
+  mocks.zoom = 16;
   mocks.effectsAttach.mockImplementation(() => ({
     ready: Promise.resolve({}),
     setDisplayState: mocks.effectsDisplay,
     setHighlights: mocks.effectsHighlights,
+    setFacadePhotos: mocks.effectsPhotos,
     dispose: mocks.effectsDispose,
   }));
   vi.stubGlobal(
@@ -173,9 +233,11 @@ beforeEach(() => {
   );
   vi.mocked(axios.get).mockImplementation(url =>
     Promise.resolve({
-      data: String(url).endsWith('/access')
-        ? { global: true, territories: [] }
-        : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+      data: isIndex(url)
+        ? TEST_INDEX
+        : String(url).endsWith('/access')
+          ? { global: true, territories: [] }
+          : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
     }),
   );
   vi.mocked(axios.put).mockImplementation((_url, data) => Promise.resolve({ data }));
@@ -212,6 +274,28 @@ describe('field map controls', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: darkLabel }));
     await waitFor(() => expect(mocks.setLayoutProperty).toHaveBeenCalledWith('satellite', 'visibility', 'visible'));
     expect(mocks.setLayoutProperty).toHaveBeenCalledWith('basemap-road', 'visibility', 'none');
+  });
+
+  it('adds the road surface below the buildings and toggles it from the layer panel', async () => {
+    await mount([]);
+    const roadCall = mocks.addLayer.mock.calls.find(([layer]) => layer.id === 'road-surface');
+    // Opaque: overlapping segment and joint polygons would otherwise show darker beads.
+    expect(roadCall?.[0]).toMatchObject({ type: 'fill', source: 'road-surface', paint: { 'fill-opacity': 1 } });
+    expect(roadCall?.[1]).toBe('houses-3d-outside');
+    const order = mocks.addLayer.mock.calls.map(([layer]) => layer.id);
+    expect(order.indexOf('road-surface')).toBeLessThan(order.indexOf('houses-3d'));
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mặt đường' }));
+    expect(mocks.setLayoutProperty).toHaveBeenCalledWith('road-surface', 'visibility', 'none');
+  });
+
+  it('keeps the map running when the roads fail to load', async () => {
+    const original = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation((url, config) =>
+      String(url) === '/api/gis/roads' ? Promise.reject(new Error('offline')) : original(url, config),
+    );
+    await mount([]);
+    expect(mocks.addLayer.mock.calls.some(([layer]) => layer.id === 'road-surface')).toBe(true);
   });
 
   it('loads online streets only after the street layer is turned on', async () => {
@@ -258,16 +342,18 @@ describe('field map controls', () => {
   const mountFramed = async (territories: unknown[], communeOverview: boolean) => {
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/access')
-          ? { global: false, territories }
-          : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories }
+            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
       }),
     );
     render(<FieldHouseMap households={[]} canAdd canLink onAdd={vi.fn()} onSelect={vi.fn()} communeOverview={communeOverview} />);
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
   };
 
   it('opens on the assigned hamlet in 3D for a hamlet-level user', async () => {
@@ -314,7 +400,7 @@ describe('field map controls', () => {
   it('removes a manual household link after an inline confirmation, but not a link kept by verified coordinates', async () => {
     const originalGet = vi.mocked(axios.get).getMockImplementation()!;
     vi.mocked(axios.get).mockImplementation((url, config) =>
-      String(url).endsWith('/badiem-houses.geojson')
+      String(url) === HAMLET_URL
         ? Promise.resolve({
             data: { type: 'FeatureCollection', features: [{ ...house, properties: { ...house.properties, householdIds: ['1', '2'] } }] },
           })
@@ -343,7 +429,7 @@ describe('field map controls', () => {
   it('keeps synthetic appearance out of household-link persistence', async () => {
     const originalGet = vi.mocked(axios.get).getMockImplementation()!;
     vi.mocked(axios.get).mockImplementation((url, config) =>
-      String(url).endsWith('/badiem-houses.geojson')
+      String(url) === HAMLET_URL
         ? Promise.resolve({
             data: {
               type: 'FeatureCollection',
@@ -381,7 +467,7 @@ describe('field map controls', () => {
   it('applies effects on the existing map, preserves selection and restores native rendering when disabled', async () => {
     const originalGet = vi.mocked(axios.get).getMockImplementation()!;
     vi.mocked(axios.get).mockImplementation((url, config) =>
-      String(url).endsWith('/badiem-houses.geojson')
+      String(url) === HAMLET_URL
         ? Promise.resolve({
             data: {
               type: 'FeatureCollection',
@@ -413,7 +499,7 @@ describe('field map controls', () => {
     await waitFor(() => expect(mocks.effectsDispose).toHaveBeenCalledOnce());
     expect(mocks.setPaintProperty).toHaveBeenLastCalledWith('houses-3d', 'fill-extrusion-opacity', 0.88);
     expect(axios.put).not.toHaveBeenCalled();
-    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).includes('.geojson'))).toHaveLength(1);
+    expect(vi.mocked(axios.get).mock.calls.filter(([url]) => String(url) === HAMLET_URL)).toHaveLength(1);
   });
 
   it('applies Three.js undulating effects only to buildings inside managed territory and keeps outside buildings on houses-3d-outside', async () => {
@@ -440,18 +526,20 @@ describe('field map controls', () => {
     };
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/access')
-          ? { global: false, territories: [house.geometry] }
-          : String(url).endsWith('/badiem-houses.geojson')
-            ? { type: 'FeatureCollection', features: [insideHouse, outsideHouse] }
-            : { type: 'FeatureCollection', features: [] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [house.geometry] }
+            : String(url) === HAMLET_URL
+              ? { type: 'FeatureCollection', features: [insideHouse, outsideHouse] }
+              : { type: 'FeatureCollection', features: [] },
       }),
     );
     render(<FieldHouseMap households={[]} canAdd canLink onAdd={vi.fn()} onSelect={vi.fn()} />);
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('2 công trình');
+    await showViewport('2 công trình');
     // Effects are on by default: no click is needed to enable them.
     expect(await screen.findByRole('button', { name: 'Tắt hiệu ứng Three.js' })).toBeDefined();
     await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
@@ -479,6 +567,7 @@ describe('field map controls', () => {
     mocks.effectsAttach.mockImplementation(() => ({
       ready: Promise.reject(new Error('Worker failed')),
       setDisplayState: mocks.effectsDisplay,
+      setFacadePhotos: mocks.effectsPhotos,
       dispose: mocks.effectsDispose,
     }));
     await mount([], false);
@@ -502,7 +591,7 @@ describe('field map controls', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
     await waitFor(() =>
       expect(mocks.setTemporaryData).toHaveBeenLastCalledWith(
         expect.objectContaining({ features: [expect.objectContaining({ properties: expect.objectContaining({ id: 'temp' }) })] }),
@@ -523,9 +612,11 @@ describe('field map controls', () => {
   it('does not expose temporary points outside assigned map territory', async () => {
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/access')
-          ? { global: false, territories: [house] }
-          : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [house] }
+            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
       }),
     );
     const inside = {
@@ -549,7 +640,7 @@ describe('field map controls', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
     for (const source of ['houses', 'house-points', 'hamlets', 'assigned-territories', 'households', 'draft'])
       mocks.missingSources.add(source);
     expect(() => view.rerender(<FieldHouseMap households={[household]} canAdd canLink onAdd={vi.fn()} onSelect={vi.fn()} />)).not.toThrow();
@@ -571,7 +662,7 @@ describe('field map controls', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
     expect(mocks.addSource).toHaveBeenCalled();
   });
 
@@ -582,9 +673,11 @@ describe('field map controls', () => {
     };
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/access')
-          ? { global: false, territories: [house] }
-          : { type: 'FeatureCollection', features: String(url).endsWith('/boundaries') ? [] : [restricted] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [house] }
+            : { type: 'FeatureCollection', features: String(url).endsWith('/boundaries') ? [] : [restricted] },
       }),
     );
     vi.mocked(axios.post).mockResolvedValue({ data: { allowed: true } });
@@ -630,11 +723,13 @@ describe('field map controls', () => {
     };
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/boundaries')
-          ? outlines
-          : String(url).endsWith('/access')
-            ? { global: false, territories: [house] }
-            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/boundaries')
+            ? outlines
+            : String(url).endsWith('/access')
+              ? { global: false, territories: [house] }
+              : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
       }),
     );
     await mount([]);
@@ -648,9 +743,11 @@ describe('field map controls', () => {
   it('keeps all building shapes visible but hides household actions outside assigned hamlets', async () => {
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/access')
-          ? { global: false, territories: [] }
-          : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [] }
+            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
       }),
     );
     vi.mocked(axios.post).mockResolvedValue({ data: { allowed: false } });
@@ -673,9 +770,11 @@ describe('field map controls', () => {
   it('enables household actions only after the backend confirms assigned geometry', async () => {
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/access')
-          ? { global: false, territories: [house.geometry] }
-          : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [house.geometry] }
+            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
       }),
     );
     vi.mocked(axios.post).mockResolvedValue({ data: { allowed: true } });
@@ -852,7 +951,7 @@ describe('field map controls', () => {
   it('names a business on its building label', async () => {
     const originalGet = vi.mocked(axios.get).getMockImplementation()!;
     vi.mocked(axios.get).mockImplementation((url, config) =>
-      String(url).endsWith('/badiem-houses.geojson')
+      String(url) === HAMLET_URL
         ? Promise.resolve({
             data: { type: 'FeatureCollection', features: [{ ...house, properties: { ...house.properties, householdIds: ['1'] } }] },
           })
@@ -869,7 +968,7 @@ describe('field map controls', () => {
     fireEvent.change(input, { target: { value: '10.0004, 106.0005' } });
     expect(await screen.findByText('Đi tới tọa độ')).toBeDefined();
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(mocks.markerAt).toHaveBeenCalledWith([106.0005, 10.0004]);
+    await waitFor(() => expect(mocks.markerAt).toHaveBeenCalledWith([106.0005, 10.0004]));
     expect(mocks.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [106.0005, 10.0004], zoom: 19 }));
     expect(screen.queryByText(/Không có công trình đã lưu/)).toBeNull();
   });
@@ -877,7 +976,7 @@ describe('field map controls', () => {
   it('labels named buildings without households as landmarks', async () => {
     const originalGet = vi.mocked(axios.get).getMockImplementation()!;
     vi.mocked(axios.get).mockImplementation((url, config) =>
-      String(url).endsWith('/badiem-houses.geojson')
+      String(url) === HAMLET_URL
         ? Promise.resolve({
             data: { type: 'FeatureCollection', features: [{ ...house, properties: { ...house.properties, name: 'Trụ sở Công an xã' } }] },
           })
@@ -927,7 +1026,7 @@ describe('officer location and route to a building', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
 
     fireEvent.click(screen.getByRole('button', { name: 'Vị trí của tôi' }));
     expect(geolocation.watchPosition).toHaveBeenCalledWith(
@@ -961,7 +1060,7 @@ describe('officer location and route to a building', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
     selectHouse();
     fireEvent.click(await screen.findByRole('button', { name: 'Đi tới khối nhà' }));
     await screen.findByText('Đang chờ vị trí của bạn…');
@@ -1048,7 +1147,7 @@ describe('compact toolbar and collapsed three banner', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
 
     // Online vector basemap must NEVER be fetched automatically on mount.
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -1101,23 +1200,33 @@ describe('compact toolbar and collapsed three banner', () => {
     };
     vi.mocked(axios.get).mockImplementation(url =>
       Promise.resolve({
-        data: String(url).endsWith('/boundaries')
-          ? hamlets
-          : String(url).endsWith('/access')
-            ? { global: true, territories: [] }
-            : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/boundaries')
+            ? hamlets
+            : String(url).endsWith('/access')
+              ? { global: true, territories: [] }
+              : { type: 'FeatureCollection', features: String(url).includes('/api/') ? [] : [house] },
       }),
     );
 
-    for (const width of [1440, 820, 390]) {
+    for (const width of [1440, 820, 700, 390]) {
       stubViewportMatchMedia(width, width < 1024);
       const { container } = render(<FieldHouseMap households={[]} canAdd canLink communeOverview onAdd={vi.fn()} onSelect={vi.fn()} />);
       act(() => {
         mocks.handlers.get('load')?.();
       });
-      await screen.findByText('1 công trình');
+      await showViewport('1 công trình');
 
       expect(container.querySelector('.field-three-banner')).toBeNull();
+      // Phones keep the header to one row: the scope picker sits at the top of the "Lớp" sheet/panel instead.
+      const header = container.querySelector('header') as HTMLElement;
+      if (width < 768) {
+        expect(within(header).queryByLabelText('Phạm vi ấp áp dụng Three.js')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Lớp' }));
+      } else {
+        expect(within(header).getByLabelText('Phạm vi ấp áp dụng Three.js')).toBeDefined();
+      }
       const scopeSelect = screen.getByLabelText('Phạm vi ấp áp dụng Three.js') as HTMLSelectElement;
       expect(scopeSelect.value).toBe('10');
       fireEvent.change(scopeSelect, { target: { value: '11' } });
@@ -1128,6 +1237,155 @@ describe('compact toolbar and collapsed three banner', () => {
     }
   });
 
+  const temporaryHousehold = {
+    ...household,
+    id: 'temp',
+    coordinates: [10.0005, 106.0005],
+    coordinatesEstimated: true,
+    coordinateMethod: 'RANDOM_WITHIN_TC2',
+  } as HouseholdFacility;
+  async function mountAt(width: number) {
+    stubViewportMatchMedia(width, width < 1024);
+    const onSelect = vi.fn();
+    const onToggleFullscreen = vi.fn();
+    render(
+      <FieldHouseMap
+        households={[temporaryHousehold]}
+        canAdd
+        canLink
+        navigation
+        onAdd={vi.fn()}
+        onSelect={onSelect}
+        onToggleFullscreen={onToggleFullscreen}
+      />,
+    );
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    await showViewport('1 công trình');
+    return { onSelect, onToggleFullscreen };
+  }
+
+  it('keeps one five-button toolbar on phones and moves every other tool into "Công cụ khác"', async () => {
+    const { onToggleFullscreen } = await mountAt(375);
+    const toolbar = screen.getByRole('toolbar', { name: 'Điều khiển bản đồ 3D' });
+    const names = within(toolbar)
+      .getAllByRole('button')
+      .map(button => button.getAttribute('aria-label') ?? button.textContent?.trim());
+    expect(names).toEqual(['2D/3D', 'Vị trí của tôi', 'Tìm', 'Lớp', 'Công cụ khác']);
+    expect(within(toolbar).queryByRole('button', { name: '+ Vẽ nhà' })).toBeNull();
+
+    const more = within(toolbar).getByRole('button', { name: 'Công cụ khác' });
+    fireEvent.click(more);
+    const menu = screen.getByRole('menu', { name: 'Công cụ khác' });
+    for (const item of ['Đặt lại góc nhìn', 'Toàn cảnh', 'Tầm phố', 'Vẽ khối nhà', 'Khoanh vùng', 'Chụp ảnh PNG', 'Tắt hiệu ứng Three.js'])
+      expect(within(menu).getByRole('menuitem', { name: item })).toBeDefined();
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Toàn màn hình' }));
+    expect(onToggleFullscreen).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Vẽ khối nhà' }));
+    expect(await screen.findByText('Vẽ khối nhà Polygon')).toBeDefined();
+  });
+
+  it('hides the search field on phones until "Tìm" opens it, then focuses it', async () => {
+    await mountAt(375);
+    expect(screen.queryByRole('combobox', { name: 'Tìm nhanh hộ dân trên bản đồ 3D' })).toBeNull();
+    const find = screen.getByRole('button', { name: 'Tìm' });
+    expect(find.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(find);
+    expect(find.getAttribute('aria-expanded')).toBe('true');
+    const input = screen.getByRole('combobox', { name: 'Tìm nhanh hộ dân trên bản đồ 3D' });
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('combobox', { name: 'Tìm nhanh hộ dân trên bản đồ 3D' })).toBeNull();
+    expect(document.activeElement).toBe(find);
+  });
+
+  it('folds the temporary-point warning into a numbered chip that opens the household list on phones', async () => {
+    const { onSelect } = await mountAt(375);
+    expect(screen.queryByText(/hộ\/nhóm địa chỉ · Điểm cam/)).toBeNull();
+    const chip = screen.getByRole('button', { name: '1 hộ chưa khớp khối nhà' });
+    expect(chip.textContent).toContain('1');
+    expect(chip.getAttribute('aria-haspopup')).toBe('dialog');
+    fireEvent.click(chip);
+    const dialog = screen.getByRole('dialog', { name: 'Hộ chưa khớp khối nhà' });
+    expect(within(dialog).getByText(/Điểm cam là vị trí tạm/)).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('button', { name: /Nguyễn A/ }));
+    expect(screen.queryByRole('dialog', { name: 'Hộ chưa khớp khối nhà' })).toBeNull();
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith(temporaryHousehold));
+  });
+
+  it('keeps the current compact toolbar, search field and warning line from 768 px up', async () => {
+    await mountAt(768);
+    const toolbar = screen.getByRole('toolbar', { name: 'Điều khiển bản đồ 3D' });
+    expect(within(toolbar).getByRole('button', { name: '+ Vẽ nhà' })).toBeDefined();
+    expect(within(toolbar).getByRole('button', { name: 'Layer & bộ lọc' })).toBeDefined();
+    expect(within(toolbar).getByRole('button', { name: 'Công cụ' })).toBeDefined();
+    expect(within(toolbar).queryByRole('button', { name: 'Tìm' })).toBeNull();
+    expect(within(toolbar).queryByRole('button', { name: 'Công cụ khác' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Tìm nhanh hộ dân trên bản đồ 3D' })).toBeDefined();
+    expect(screen.getByText(/1 hộ\/nhóm địa chỉ · Điểm cam/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: '1 hộ chưa khớp khối nhà' })).toBeNull();
+  });
+
+  it('lists only the first 50 unmatched households and filters the rest by name or address', async () => {
+    const many = Array.from(
+      { length: 60 },
+      (_, i) => ({ ...temporaryHousehold, id: `temp-${i}`, ownerName: `Chủ hộ ${i}`, code: `HK-T${i}` }) as HouseholdFacility,
+    );
+    stubViewportMatchMedia(375, true);
+    render(<FieldHouseMap households={many} canAdd canLink navigation onAdd={vi.fn()} onSelect={vi.fn()} />);
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    await showViewport('1 công trình');
+    fireEvent.click(screen.getByRole('button', { name: '60 hộ chưa khớp khối nhà' }));
+    const dialog = screen.getByRole('dialog', { name: 'Hộ chưa khớp khối nhà' });
+    const list = dialog.querySelector('.field-temporary-list') as HTMLElement;
+    expect(within(list).getAllByRole('button')).toHaveLength(50);
+    expect(within(dialog).getByText('Còn 10 hộ, nhập để lọc')).toBeDefined();
+    fireEvent.change(within(dialog).getByRole('searchbox', { name: 'Lọc theo tên chủ hộ, địa chỉ' }), {
+      target: { value: 'Chủ hộ 59' },
+    });
+    await waitFor(() =>
+      expect(
+        within(list)
+          .getAllByRole('button')
+          .map(b => b.textContent),
+      ).toEqual([expect.stringContaining('Chủ hộ 59')]),
+    );
+    expect(within(dialog).queryByText(/Còn \d+ hộ/)).toBeNull();
+  });
+
+  it('closes the unmatched list when the warning goes away and keeps loading visible on phones', async () => {
+    stubViewportMatchMedia(375, true);
+    const view = render(<FieldHouseMap households={[temporaryHousehold]} canAdd canLink navigation onAdd={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.getByText('Đang tải…', { selector: '.field-phone-loading' })).toBeDefined();
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    await showViewport('1 công trình');
+    expect(screen.queryByText('Đang tải…', { selector: '.field-phone-loading' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '1 hộ chưa khớp khối nhà' }));
+    expect(screen.getByRole('dialog', { name: 'Hộ chưa khớp khối nhà' })).toBeDefined();
+    // The last temporary household gets linked: the chip and its open list go away, and stay closed when one returns.
+    view.rerender(<FieldHouseMap households={[]} canAdd canLink navigation onAdd={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: '1 hộ chưa khớp khối nhà' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Hộ chưa khớp khối nhà' })).toBeNull();
+    view.rerender(<FieldHouseMap households={[temporaryHousehold]} canAdd canLink navigation onAdd={vi.fn()} onSelect={vi.fn()} />);
+    expect(screen.queryByRole('dialog', { name: 'Hộ chưa khớp khối nhà' })).toBeNull();
+    expect(screen.getByRole('button', { name: '1 hộ chưa khớp khối nhà' }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('gives the phone toolbar and warning chip 44 px touch targets', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, 'FieldHouseMap.css'), 'utf8');
+    expect(css).toMatch(/@media \(max-width: 767\.98px\)[\s\S]*?\.field-map-actions--phone[^{]*\{[^}]*flex-wrap:\s*nowrap/);
+    expect(css).toMatch(/\.field-temporary-chip\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.field-temporary-chip\s*\{[^}]*background:\s*var\(--gis-warning/);
+    expect(css).toMatch(/\.field-map-actions--phone[^{]*\.ui-menu-chevron\s*\{[^}]*display:\s*none/);
+  });
+
   it('opens "Layer & bộ lọc" as a ResponsiveDialog sheet on phone widths without auto-fetching online basemap', async () => {
     stubViewportMatchMedia(390, true);
     const fetchSpy = vi.fn();
@@ -1136,9 +1394,9 @@ describe('compact toolbar and collapsed three banner', () => {
     act(() => {
       mocks.handlers.get('load')?.();
     });
-    await screen.findByText('1 công trình');
+    await showViewport('1 công trình');
 
-    const layersBtn = screen.getByRole('button', { name: 'Layer & bộ lọc' });
+    const layersBtn = screen.getByRole('button', { name: 'Lớp' });
     expect(layersBtn.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('dialog', { name: 'Layer & bộ lọc' })).toBeNull();
 
@@ -1169,5 +1427,641 @@ describe('compact toolbar and collapsed three banner', () => {
     expect(css).not.toMatch(/\.field-house-map\s*\{[^}]*padding-bottom:\s*calc\(54px/);
     expect(css).toMatch(/@media \(max-width: 639\.98px\)[\s\S]*?\.field-header-brand\s*\{[^}]*display:\s*none/);
     expect(css).toMatch(/@media \(max-width: 639\.98px\)[\s\S]*?\.field-house-map > header\s*\{[^}]*padding:\s*4px 6px/);
+  });
+});
+
+describe('selected building height and its source', () => {
+  function serveHouse(properties: Partial<FieldHouse['properties']>) {
+    const originalGet = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation((url, config) =>
+      String(url) === HAMLET_URL
+        ? Promise.resolve({
+            data: { type: 'FeatureCollection', features: [{ ...house, properties: { ...house.properties, ...properties } }] },
+          })
+        : originalGet(url, config),
+    );
+  }
+
+  it('rounds the height, names its source and leads with the building, not its id', async () => {
+    serveHouse({ height: 9.600000000000001, levels: 3, estimated: true, heightSource: 'google-2.5d-2023' });
+    await mount([], true);
+    selectHouse();
+    expect(screen.getByText(/Chiều cao: 9,6 m · 3 tầng/)).toBeDefined();
+    expect(screen.queryByText(/9\.600000000000001/)).toBeNull();
+    expect(screen.queryByText(/giả lập/)).toBeNull();
+    expect(screen.getByText('Ước tính từ vệ tinh (Google, 2023)')).toBeDefined();
+    expect(screen.getByText('Khối nhà chưa liên kết hộ')).toBeDefined();
+    expect(screen.getByText('badiem-test').className).toContain('field-id');
+  });
+
+  it('leads with the first linked household address, then the building name', async () => {
+    serveHouse({ householdIds: ['1'], name: 'Chợ Bà Điểm' });
+    await mount([{ ...household, coordinates: [10.0002, 106.0008] } as HouseholdFacility], true);
+    selectHouse();
+    expect(screen.getByText('1 Đường A', { selector: '.field-meta-title' })).toBeDefined();
+    expect(screen.getByText('Chưa có số liệu')).toBeDefined();
+  });
+
+  it('says a masked building has linked households without naming them', async () => {
+    const restricted = {
+      ...house,
+      // The API masks links the viewer may not see, so the list arrives empty.
+      properties: { ...house.properties, householdIds: [], canManage: false, accessReason: 'linked-household-outside-scope' },
+    };
+    vi.mocked(axios.get).mockImplementation(url =>
+      Promise.resolve({
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [house] }
+            : { type: 'FeatureCollection', features: String(url).endsWith('/boundaries') ? [] : [restricted] },
+      }),
+    );
+    vi.mocked(axios.post).mockResolvedValue({ data: { allowed: true } });
+    await mount([]);
+    selectHouse();
+    expect(await screen.findByText('Khối nhà có hộ liên kết')).toBeDefined();
+    expect(screen.queryByText('Khối nhà chưa liên kết hộ')).toBeNull();
+  });
+
+  it('names a building outside the managed territory without revealing its links', async () => {
+    const outside = {
+      ...house,
+      properties: { ...house.properties, name: 'Nhà riêng', householdIds: [], canManage: false, accessReason: 'outside-territory' },
+    };
+    vi.mocked(axios.get).mockImplementation(url =>
+      Promise.resolve({
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: false, territories: [] }
+            : { type: 'FeatureCollection', features: String(url).endsWith('/boundaries') ? [] : [outside] },
+      }),
+    );
+    vi.mocked(axios.post).mockResolvedValue({ data: { allowed: false } });
+    await mount([]);
+    selectHouse();
+    expect(await screen.findByText('Khối nhà ngoài phạm vi quản lý')).toBeDefined();
+    expect(screen.queryByText('Khối nhà chưa liên kết hộ')).toBeNull();
+  });
+
+  it('credits Google Open Buildings for heights in the map attribution', async () => {
+    await mount([], false);
+    const attribution = 'Chiều cao: Google Open Buildings 2.5D (CC BY 4.0)';
+    expect(mocks.addSource).toHaveBeenCalledWith('houses', expect.objectContaining({ attribution }));
+    expect(mocks.addSource).toHaveBeenCalledWith('house-points', expect.objectContaining({ attribution }));
+  });
+
+  it('confirms the floor count as a manual height through the permission-checked endpoint', async () => {
+    serveHouse({ height: 9.600000000000001, estimated: true, heightSource: 'google-2.5d-2023' });
+    await mount([], true);
+    selectHouse();
+    expect(screen.getByRole('group', { name: 'Xác nhận số tầng' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '4' }));
+    await waitFor(() => expect(axios.put).toHaveBeenCalledOnce());
+    const [url, payload] = vi.mocked(axios.put).mock.calls[0];
+    expect(url).toBe('/api/gis/field-buildings/badiem-test');
+    expect((payload as FieldHouse).properties).toMatchObject({
+      floors: 4,
+      levels: 4,
+      height: 14,
+      heightSource: 'manual',
+      estimated: false,
+    });
+    expect(await screen.findByText('Cán bộ đã xác minh')).toBeDefined();
+    expect(screen.getByText(/Chiều cao: 14 m · 4 tầng/)).toBeDefined();
+  });
+
+  it('never resends a manual source with an estimated height after the editor un-confirms a count', async () => {
+    serveHouse({ height: 9.6, levels: 3, estimated: true, heightSource: 'google-2.5d-2023', heightConfidence: 0.8 });
+    await mount([household], true);
+    selectHouse();
+    fireEvent.click(screen.getByRole('button', { name: '4' }));
+    await screen.findByText('Cán bộ đã xác minh');
+    fireEvent.click(screen.getByText('Sửa thuộc tính khối nhà'));
+    fireEvent.click(screen.getByLabelText('Chiều cao ước lượng'));
+    fireEvent.submit(screen.getByText('Lưu thuộc tính khối nhà').closest('form')!);
+    await screen.findByText('Đã lưu thuộc tính khối nhà.');
+    expect(screen.queryByText('Cán bộ đã xác minh')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Chọn hộ dân để liên kết' }), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu liên kết hộ dân' }));
+    await waitFor(() => expect(axios.put).toHaveBeenCalledTimes(3));
+    const payload = vi.mocked(axios.put).mock.calls[2][1] as FieldHouse;
+    expect(payload.properties.householdIds).toEqual(['1']);
+    expect(payload.properties.estimated).toBe(true);
+    expect(payload.properties).not.toHaveProperty('heightSource');
+    expect(payload.properties).not.toHaveProperty('levels');
+  });
+
+  it('labels an officer-entered height as verified even without a height source', async () => {
+    const base = { ...house, properties: { ...house.properties, height: 9.6, levels: 3, heightSource: 'google-2.5d-2023' } };
+    const saved = { ...house, properties: { ...house.properties, height: 14, floors: 4, estimated: false, appearanceSource: 'manual' } };
+    vi.mocked(axios.get).mockImplementation(url =>
+      Promise.resolve({
+        data: isIndex(url)
+          ? TEST_INDEX
+          : String(url).endsWith('/access')
+            ? { global: true, territories: [] }
+            : {
+                type: 'FeatureCollection',
+                features: String(url).endsWith('/field-buildings') ? [saved] : String(url).includes('/api/') ? [] : [base],
+              },
+      }),
+    );
+    await mount([], true);
+    selectHouse();
+    expect(screen.getByText('Cán bộ đã xác minh')).toBeDefined();
+    expect(screen.queryByText('Ước tính từ vệ tinh (Google, 2023)')).toBeNull();
+  });
+
+  it('hides the floor confirmation without coordinate-edit permission', async () => {
+    serveHouse({ heightSource: 'google-2.5d-2023' });
+    await mount([], false);
+    selectHouse();
+    expect(screen.getByText('Ước tính từ vệ tinh (Google, 2023)')).toBeDefined();
+    expect(screen.queryByText('Xác nhận số tầng')).toBeNull();
+  });
+
+  it('colours buildings by height source through the shared display state', async () => {
+    serveHouse({ heightSource: 'google-2.5d-2023' });
+    await mount([], false);
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText('Tô màu theo'), { target: { value: 'heightSource' } });
+    await waitFor(() =>
+      expect(mocks.effectsDisplay).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'badiem-test', color: '#38bdf8' })]),
+    );
+    expect(screen.getByRole('list', { name: 'Chú giải màu: Nguồn chiều cao' })).toBeDefined();
+    expect(screen.getByText('Ước tính vệ tinh')).toBeDefined();
+    const colour = mocks.setPaintProperty.mock.calls.filter(([id, key]) => id === 'houses-3d' && key === 'fill-extrusion-color').at(-1)![2];
+    expect(JSON.stringify(colour)).toContain('heightSource');
+  });
+
+  it('refetches facade photos after a photo change, ignores a slower older answer and reloads the changed photo', async () => {
+    const originalGet = vi.mocked(axios.get).getMockImplementation()!;
+    let answerFirst!: (value: unknown) => void;
+    let calls = 0;
+    vi.mocked(axios.get).mockImplementation((url, config) => {
+      if (String(url) !== '/api/gis/field-buildings/facade-photos') return originalGet(url, config);
+      calls++;
+      if (calls === 1) return new Promise(resolve => (answerFirst = resolve)) as never;
+      return Promise.resolve({ data: [{ buildingId: 'badiem-test', photoId: 'p2', variant: 'rectified' }] });
+    });
+    await mount([], false);
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(calls).toBe(1));
+    selectHouse();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ảnh tòa nhà đã đổi' }));
+    await waitFor(() =>
+      expect(mocks.effectsPhotos.mock.lastCall?.[0]).toEqual([
+        expect.objectContaining({ url: expect.stringMatching(/\/photos\/p2\/content\?variant=rectified&v=\d+$/) }),
+      ]),
+    );
+    expect(mocks.effectsPhotos.mock.lastCall?.[1]).toEqual({ retryFailed: true });
+    await act(async () => answerFirst({ data: [{ buildingId: 'badiem-test', photoId: 'old', variant: 'thumb' }] }));
+    expect(mocks.effectsPhotos.mock.lastCall?.[0]).toEqual([expect.objectContaining({ url: expect.stringContaining('/photos/p2/') })]);
+  });
+
+  it('shows photo controls only to users who may edit the building', async () => {
+    await mount([], false);
+    selectHouse();
+    expect((await screen.findByRole('button', { name: 'Ảnh tòa nhà đã đổi' })).getAttribute('data-can-manage')).toBe('false');
+    cleanup();
+    await mount([], true);
+    selectHouse();
+    expect((await screen.findByRole('button', { name: 'Ảnh tòa nhà đã đổi' })).getAttribute('data-can-manage')).toBe('true');
+  });
+
+  it('takes the fallback photo height and roof from the Three.js copy of the building, and retries failed photos only for a new list', async () => {
+    serveHouse({ estimated: true });
+    const originalGet = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation((url, config) =>
+      String(url) === '/api/gis/field-buildings/facade-photos'
+        ? Promise.resolve({ data: [{ buildingId: 'badiem-test', photoId: 'p1', variant: 'thumb' }] })
+        : originalGet(url, config),
+    );
+    await mount([], false);
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    const drawn = enrichHouseForThree({ ...house, properties: { ...house.properties, estimated: true } });
+    expect(drawn.properties.height).not.toBe(7);
+    await waitFor(() =>
+      expect(mocks.effectsPhotos.mock.lastCall?.[0]).toEqual([
+        expect.objectContaining({ height: drawn.properties.height, roofShape: drawn.properties.roofShape }),
+      ]),
+    );
+    // A status filter change re-sends nothing new from the server: no retry.
+    fireEvent.change(screen.getByLabelText('Tô màu theo'), { target: { value: 'heightSource' } });
+    const calls = mocks.effectsPhotos.mock.calls.length;
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    for (const call of mocks.effectsPhotos.mock.calls.slice(calls)) expect(call[1]).toEqual({ retryFailed: false });
+  });
+
+  it('passes no facade photo for a building outside the Three.js scope', async () => {
+    serveHouse({ canManage: false });
+    const originalGet = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation((url, config) =>
+      String(url) === '/api/gis/field-buildings/facade-photos'
+        ? Promise.resolve({ data: [{ buildingId: 'badiem-test', photoId: 'p1', variant: 'thumb' }] })
+        : originalGet(url, config),
+    );
+    await mount([], false);
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    for (const [list] of mocks.effectsPhotos.mock.calls) expect(list).toEqual([]);
+  });
+
+  it('hands the facade photos to the Three.js layer by layer id, with the footprint for the fallback edge', async () => {
+    const originalGet = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation((url, config) =>
+      String(url) === '/api/gis/field-buildings/facade-photos'
+        ? Promise.resolve({ data: [{ buildingId: 'badiem-test', photoId: 'p1', variant: 'rectified' }] })
+        : originalGet(url, config),
+    );
+    await mount([], false);
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(mocks.effectsPhotos.mock.lastCall?.[0]).toEqual([
+        expect.objectContaining({
+          buildingId: 'badiem-test',
+          url: '/api/gis/field-buildings/badiem-test/photos/p1/content?variant=rectified',
+          variant: 'rectified',
+          footprint: house.geometry.type === 'Polygon' ? house.geometry.coordinates[0] : undefined,
+          height: 7,
+        }),
+      ]),
+    );
+  });
+});
+
+describe('first Three.js build and the road lines', () => {
+  it('waits up to 1500 ms for the roads before the first build, then rebuilds once when they arrive', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const originalGet = vi.mocked(axios.get).getMockImplementation()!;
+      let answerRoads!: (value: unknown) => void;
+      vi.mocked(axios.get).mockImplementation((url, config) =>
+        String(url) === '/api/gis/roads' ? (new Promise(resolve => (answerRoads = resolve)) as never) : originalGet(url, config),
+      );
+      await mount([], false);
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(mocks.effectsAttach).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(1200);
+      });
+      await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+      expect(mocks.effectsAttach.mock.calls[0][1].roads).toBeNull();
+      const roads = { type: 'FeatureCollection', features: [] };
+      await act(async () => {
+        answerRoads({ data: roads });
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(700);
+      });
+      await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(2));
+      expect(mocks.effectsAttach.mock.calls[1][1].roads).toBe(roads);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('builds once, with the roads, when they arrive within the wait', async () => {
+    await mount([], false);
+    await waitFor(() => expect(mocks.effectsAttach).toHaveBeenCalledTimes(1));
+    expect(mocks.effectsAttach.mock.calls[0][1].roads).toEqual({ type: 'FeatureCollection', features: [] });
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 800));
+    });
+    expect(mocks.effectsAttach).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('buildings loaded per hamlet', () => {
+  const collection = (features: FieldHouse[]) => ({ type: 'FeatureCollection', features });
+  function serve(access: unknown, files: Record<string, () => Promise<unknown>> = {}, saved: FieldHouse[] = []) {
+    vi.mocked(axios.get).mockImplementation(url => {
+      const key = String(url);
+      if (files[key]) return files[key]().then(data => ({ data }));
+      return Promise.resolve({
+        data: isIndex(key)
+          ? TEST_INDEX
+          : key.endsWith('/access')
+            ? access
+            : key.endsWith('/field-buildings')
+              ? collection(saved)
+              : key.includes('/api/')
+                ? collection([])
+                : collection([house]),
+      });
+    });
+  }
+  const fetched = () => vi.mocked(axios.get).mock.calls.map(([url]) => String(url));
+  const renderMap = () => {
+    render(<FieldHouseMap households={[]} canAdd canLink onAdd={vi.fn()} onSelect={vi.fn()} />);
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+  };
+
+  it('loads only the hamlets of a hamlet-level user before the loading notice goes away, never the commune file', async () => {
+    let release: (data: unknown) => void = () => undefined;
+    serve({ global: false, territories: [house.geometry], hamletIds: [1] }, { [HAMLET_URL]: () => new Promise(r => (release = r)) });
+    renderMap();
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    expect(screen.getByText('Đang tải công trình…')).toBeDefined();
+    act(() => release(collection([house])));
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    expect(fetched()).not.toContain(OTHER_HAMLET_URL);
+    expect(fetched().some(url => url.includes('badiem-houses'))).toBe(false);
+  });
+
+  it('ends loading for a commune-wide user without hamlets and loads hamlets only when the viewport moves', async () => {
+    serve({ global: true, territories: [], hamletIds: [] });
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    await new Promise(resolve => setTimeout(resolve, 350));
+    expect(fetched().filter(url => url.startsWith('/content/data/houses/') && !isIndex(url))).toEqual([]);
+    act(() => {
+      mocks.handlers.get('moveend')?.();
+    });
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    expect(fetched()).toContain(HAMLET_URL);
+    expect(fetched()).not.toContain(OTHER_HAMLET_URL);
+    expect(fetched().some(url => url.includes('badiem-houses'))).toBe(false);
+  });
+
+  it('keeps one building per id and the officer-verified height when its hamlet arrives after the saved record', async () => {
+    const base = { ...house, properties: { ...house.properties, height: 9.6, levels: 3, heightSource: 'google-2.5d-2023' } };
+    const saved = { ...house, properties: { ...house.properties, height: 14, levels: 4, heightSource: 'manual' } } as FieldHouse;
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => Promise.resolve(collection([base])) }, [saved]);
+    renderMap();
+    // The saved record is on the map before any hamlet file arrives.
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    act(() => {
+      mocks.handlers.get('moveend')?.();
+    });
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(screen.getByText('1 công trình')).toBeDefined();
+    const lastHouses = mocks.setData.mock.calls
+      .map(([data]) => data.features as FieldHouse[])
+      .filter(features => features.some(feature => feature.properties?.buildingId === 'badiem-test' && 'height' in feature.properties))
+      .at(-1)!;
+    expect(lastHouses.filter(feature => feature.properties.buildingId === 'badiem-test')).toHaveLength(1);
+    selectHouse();
+    expect(screen.getByText('Cán bộ đã xác minh')).toBeDefined();
+  });
+
+  it('loads the hamlet under typed coordinates before selecting the building there', async () => {
+    let release: (data: unknown) => void = () => undefined;
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => new Promise(r => (release = r)) });
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    const input = screen.getByLabelText('Tìm nhanh hộ dân trên bản đồ 3D');
+    fireEvent.change(input, { target: { value: '10.0004, 106.0005' } });
+    await screen.findByText('Đi tới tọa độ');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    expect(screen.queryByRole('button', { name: 'Zoom tới khối nhà' })).toBeNull();
+    act(() => release(collection([house])));
+    expect(await screen.findByRole('button', { name: 'Zoom tới khối nhà' })).toBeDefined();
+    expect(mocks.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [106.0005, 10.0004] }));
+    expect(screen.queryByText(/Không có công trình đã lưu/)).toBeNull();
+  });
+
+  it('says the area could not be loaded when the hamlet under typed coordinates fails', async () => {
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => Promise.reject(Error('offline')) });
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    const input = screen.getByLabelText('Tìm nhanh hộ dân trên bản đồ 3D');
+    fireEvent.change(input, { target: { value: '10.0004, 106.0005' } });
+    await screen.findByText('Đi tới tọa độ');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(await screen.findByText('Chưa tải được khối nhà khu vực này. Kiểm tra kết nối rồi thử lại.')).toBeDefined();
+  });
+
+  it('loads the hamlet of a searched household before jumping to its building', async () => {
+    let release: (data: unknown) => void = () => undefined;
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => new Promise(r => (release = r)) });
+    const onSelect = vi.fn();
+    const inside = { ...household, coordinates: [10.0002, 106.0005] as [number, number] };
+    render(<FieldHouseMap households={[inside]} canAdd canLink={false} onAdd={vi.fn()} onSelect={onSelect} />);
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    const input = screen.getByLabelText('Tìm nhanh hộ dân trên bản đồ 3D');
+    fireEvent.change(input, { target: { value: 'Nguyễn A' } });
+    await screen.findByRole('option', { name: /Nguyễn A/ });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    act(() => release(collection([house])));
+    expect(await screen.findByRole('button', { name: 'Zoom tới khối nhà' })).toBeDefined();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('counts temporary household points without tying them to loaded hamlets', async () => {
+    const temporary = {
+      ...household,
+      id: 'temp',
+      coordinates: [10.0005, 106.0005],
+      coordinateMethod: 'RANDOM_WITHIN_TC2',
+    } as HouseholdFacility;
+    render(<FieldHouseMap households={[temporary]} canAdd canLink onAdd={vi.fn()} onSelect={vi.fn()} />);
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    expect(await screen.findByText(/1 hộ\/nhóm địa chỉ · Điểm cam/)).toBeDefined();
+    expect(screen.queryByText(/trong các ấp đã tải/)).toBeNull();
+  });
+
+  it('loads nothing by viewport below the hamlet zoom and asks the user to zoom in', async () => {
+    serve({ global: true, territories: [], hamletIds: [] });
+    mocks.zoom = 13;
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    act(() => {
+      mocks.handlers.get('moveend')?.();
+    });
+    expect(await screen.findByText('Phóng to để tải khối nhà của khu vực.')).toBeDefined();
+    expect(fetched().filter(url => url.startsWith('/content/data/houses/') && !isIndex(url))).toEqual([]);
+    mocks.zoom = 15;
+    act(() => {
+      mocks.handlers.get('moveend')?.();
+    });
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    expect(fetched()).toContain(HAMLET_URL);
+    await waitFor(() => expect(screen.queryByText('Phóng to để tải khối nhà của khu vực.')).toBeNull());
+  });
+
+  it('loads the hamlet of a household before routing to its building from the household record', async () => {
+    let release: (data: unknown) => void = () => undefined;
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => new Promise(r => (release = r)) });
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { watchPosition: vi.fn(() => 1), clearWatch: vi.fn() } });
+    const inside = { ...household, coordinates: [10.0002, 106.0005] as [number, number] };
+    render(
+      <FieldHouseMap
+        households={[inside]}
+        canAdd
+        canLink={false}
+        onAdd={vi.fn()}
+        onSelect={vi.fn()}
+        navigation
+        routeTarget={{ householdId: '1', nonce: 1 }}
+      />,
+    );
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    expect(screen.queryByLabelText('Chỉ đường')).toBeNull();
+    act(() => release(collection([house])));
+    expect(await screen.findByLabelText('Chỉ đường')).toBeDefined();
+    expect(screen.queryByText('Đích là vị trí tạm, chưa xác minh.')).toBeNull();
+  });
+
+  it('says the area could not be loaded when routing to a household whose hamlet fails', async () => {
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => Promise.reject(Error('offline')) });
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { watchPosition: vi.fn(() => 1), clearWatch: vi.fn() } });
+    const inside = { ...household, coordinates: [10.0002, 106.0005] as [number, number] };
+    render(
+      <FieldHouseMap
+        households={[inside]}
+        canAdd
+        canLink={false}
+        onAdd={vi.fn()}
+        onSelect={vi.fn()}
+        navigation
+        routeTarget={{ householdId: '1', nonce: 1 }}
+      />,
+    );
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    expect(await screen.findByText('Chưa tải được khối nhà khu vực này. Kiểm tra kết nối rồi thử lại.')).toBeDefined();
+  });
+
+  it('lets only the latest coordinate search fly and select when an earlier hamlet load finishes later', async () => {
+    let release: (data: unknown) => void = () => undefined;
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => new Promise(r => (release = r)) });
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    const input = screen.getByLabelText('Tìm nhanh hộ dân trên bản đồ 3D');
+    fireEvent.change(input, { target: { value: '10.0004, 106.0005' } });
+    await screen.findByText('Đi tới tọa độ');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    // A newer search outside every hamlet resolves at once.
+    fireEvent.change(input, { target: { value: '12.5, 108.5' } });
+    await screen.findByText('Đi tới tọa độ');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(mocks.flyTo).toHaveBeenLastCalledWith(expect.objectContaining({ center: [108.5, 12.5] })));
+    act(() => release(collection([house])));
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(mocks.flyTo).toHaveBeenLastCalledWith(expect.objectContaining({ center: [108.5, 12.5] }));
+    expect(screen.queryByRole('button', { name: 'Zoom tới khối nhà' })).toBeNull();
+  });
+
+  it('keeps a building the user picked while a household jump was still loading its hamlet', async () => {
+    let release: (data: unknown) => void = () => undefined;
+    const picked = {
+      ...house,
+      id: 'saved-b',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [106, 10.01],
+            [106.001, 10.01],
+            [106.001, 10.011],
+            [106, 10.01],
+          ],
+        ],
+      },
+      properties: { ...house.properties, buildingId: 'saved-b', name: 'Nhà B' },
+    } as FieldHouse;
+    serve({ global: true, territories: [], hamletIds: [] }, { [HAMLET_URL]: () => new Promise(r => (release = r)) }, [picked]);
+    const inside = { ...household, coordinates: [10.0002, 106.0005] as [number, number] };
+    render(<FieldHouseMap households={[inside]} canAdd canLink={false} onAdd={vi.fn()} onSelect={vi.fn()} />);
+    act(() => {
+      mocks.handlers.get('load')?.();
+    });
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    const input = screen.getByLabelText('Tìm nhanh hộ dân trên bản đồ 3D');
+    fireEvent.change(input, { target: { value: 'Nguyễn A' } });
+    await screen.findByRole('option', { name: /Nguyễn A/ });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    mocks.queryRenderedFeatures.mockReturnValue([{ layer: { id: 'houses-3d' }, properties: { buildingId: 'saved-b' } }]);
+    act(() => {
+      mocks.handlers.get('click')?.({ point: {}, lngLat: { lng: 106.0005, lat: 10.0004 } });
+    });
+    expect(await screen.findAllByText('Nhà B')).not.toHaveLength(0);
+    const fits = mocks.fitBounds.mock.calls.length;
+    act(() => release(collection([house])));
+    expect(await screen.findByText('2 công trình')).toBeDefined();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(screen.getAllByText('Nhà B')).not.toHaveLength(0);
+    expect(screen.queryByText('Khối nhà chưa liên kết hộ')).toBeNull();
+    expect(mocks.fitBounds).toHaveBeenCalledTimes(fits);
+  });
+
+  it('frames the whole commune from the overview button before any building is loaded', async () => {
+    serve({ global: true, territories: [], hamletIds: [] });
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    const fits = mocks.fitBounds.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Toàn cảnh từ trên cao' }));
+    expect(mocks.fitBounds).toHaveBeenCalledTimes(fits + 1);
+    expect(mocks.fitBounds).toHaveBeenLastCalledWith(expect.any(Array), expect.objectContaining({ pitch: 0, bearing: 0 }));
+  });
+
+  it('starts the own hamlet before saved records arrive and keeps the saved manual values once they do', async () => {
+    let releaseSaved: (data: unknown) => void = () => undefined;
+    const base = { ...house, properties: { ...house.properties, height: 9.6, levels: 3, heightSource: 'google-2.5d-2023' } };
+    const saved = { ...house, properties: { ...house.properties, height: 14, levels: 4, heightSource: 'manual' } } as FieldHouse;
+    serve(
+      { global: false, territories: [house.geometry], hamletIds: [1] },
+      {
+        [HAMLET_URL]: () => Promise.resolve(collection([base])),
+        '/api/gis/field-buildings': () => new Promise(r => (releaseSaved = r)),
+      },
+    );
+    vi.mocked(axios.post).mockResolvedValue({ data: { allowed: true } });
+    renderMap();
+    await waitFor(() => expect(fetched()).toContain(HAMLET_URL));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(screen.getByText('Đang tải công trình…')).toBeDefined();
+    act(() => releaseSaved(collection([saved])));
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    const lastHouses = mocks.setData.mock.calls
+      .map(([data]) => data.features as FieldHouse[])
+      .filter(features => features.some(feature => feature.properties?.buildingId === 'badiem-test' && 'height' in feature.properties))
+      .at(-1)!;
+    expect(lastHouses.filter(feature => feature.properties.buildingId === 'badiem-test')).toHaveLength(1);
+    selectHouse();
+    expect(screen.getByText('Cán bộ đã xác minh')).toBeDefined();
+  });
+
+  it('loads the hamlet picked in the hamlet scope selector even below the viewport zoom', async () => {
+    const outline = (hamletId: number, name: string) => ({ ...house, properties: { hamletId, name } });
+    serve({ global: true, territories: [], hamletIds: [] });
+    const original = vi.mocked(axios.get).getMockImplementation()!;
+    vi.mocked(axios.get).mockImplementation((url, config) =>
+      String(url).endsWith('/boundaries')
+        ? Promise.resolve({ data: collection([outline(2, 'Ấp khác'), outline(1, 'Ấp thử')] as FieldHouse[]) })
+        : original(url, config),
+    );
+    mocks.zoom = 13;
+    renderMap();
+    expect(await screen.findByText('0 công trình')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Phạm vi ấp áp dụng Three.js'), { target: { value: '1' } });
+    expect(await screen.findByText('1 công trình')).toBeDefined();
+    expect(vi.mocked(axios.get).mock.calls.map(([url]) => String(url))).toContain(HAMLET_URL);
   });
 });

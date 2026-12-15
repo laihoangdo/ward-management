@@ -336,18 +336,42 @@ public class RbacService {
         if (
             request != null && request.getAttribute("rbac.mapTerritories", RequestAttributes.SCOPE_REQUEST) instanceof List cached
         ) return cached;
-        var ids = areas();
         var result = new ArrayList<JsonNode>();
+        var hamletIds = new ArrayList<Long>();
+        scanTerritories(result, hamletIds);
+        if (request != null) {
+            request.setAttribute("rbac.mapTerritories", result, RequestAttributes.SCOPE_REQUEST);
+            request.setAttribute("rbac.mapHamletIds", hamletIds, RequestAttributes.SCOPE_REQUEST);
+        }
+        return result;
+    }
+
+    /** Hamlet ids behind {@link #mapTerritories()} (same set, same order); empty for global viewers. */
+    public List<Long> mapHamletIds() {
+        if (global()) return List.of();
+        var request = RequestContextHolder.getRequestAttributes();
+        if (request != null && request.getAttribute("rbac.mapHamletIds", RequestAttributes.SCOPE_REQUEST) instanceof List cached) {
+            @SuppressWarnings("unchecked")
+            var ids = (List<Long>) cached;
+            return ids;
+        }
+        var hamletIds = new ArrayList<Long>();
+        scanTerritories(new ArrayList<>(), hamletIds);
+        return hamletIds;
+    }
+
+    private void scanTerritories(List<JsonNode> territories, List<Long> hamletIds) {
+        var ids = areas();
         for (var row : db.queryForList("select id, boundary_geo_json from hamlet where boundary_geo_json is not null")) {
-            if (!ids.contains(((Number) row.get("id")).longValue())) continue;
+            long id = ((Number) row.get("id")).longValue();
+            if (!ids.contains(id)) continue;
             try {
-                result.add(json.readTree(row.get("boundary_geo_json").toString()));
+                territories.add(json.readTree(row.get("boundary_geo_json").toString()));
+                hamletIds.add(id);
             } catch (RuntimeException ex) {
                 /* Invalid or missing boundaries do not grant geographic access. */
             }
         }
-        if (request != null) request.setAttribute("rbac.mapTerritories", result, RequestAttributes.SCOPE_REQUEST);
-        return result;
     }
 
     public boolean canManageMapGeometry(JsonNode geometry) {

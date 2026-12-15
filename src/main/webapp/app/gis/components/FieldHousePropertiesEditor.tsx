@@ -51,6 +51,11 @@ export default function FieldHousePropertiesEditor({ house, busy, onSave }: Prop
               appearanceSource: 'manual',
             },
           };
+          // A height marked as estimated is no longer an officer-verified count (the API accepts 'manual' only with estimated false).
+          if (next.properties.heightSource === 'manual' && next.properties.estimated) {
+            delete next.properties.heightSource;
+            delete next.properties.levels;
+          }
           const problem = validateBuildingProperties(next.properties);
           if (problem) {
             setError(problem);

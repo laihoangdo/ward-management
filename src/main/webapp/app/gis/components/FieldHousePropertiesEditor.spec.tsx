@@ -65,6 +65,35 @@ describe('Selected building property editor', () => {
     });
   });
 
+  describe('on a building whose floor count an officer confirmed', () => {
+    const confirmed: FieldHouse = {
+      ...house,
+      properties: { ...house.properties, height: 10.5, levels: 3, floors: 3, floorHeight: 3.5, heightSource: 'manual', estimated: false },
+    };
+
+    it('keeps the confirmation and the new floor count together when the height stays measured', () => {
+      const save = vi.fn<(value: FieldHouse) => Promise<void>>().mockResolvedValue(undefined);
+      const view = render(<FieldHousePropertiesEditor house={confirmed} busy={false} onSave={save} />);
+      fireEvent.change(screen.getByLabelText('Số tầng'), { target: { value: '4' } });
+      fireEvent.submit(view.container.querySelector('form')!);
+      const saved = save.mock.calls[0][0].properties;
+      expect(saved).toMatchObject({ heightSource: 'manual', estimated: false, floors: 4, levels: 4, height: 14 });
+      expect(persistedHouse(save.mock.calls[0][0]).properties).toMatchObject({ heightSource: 'manual', levels: 4, floors: 4 });
+    });
+
+    it('drops the confirmation when the height is marked as estimated', () => {
+      const save = vi.fn<(value: FieldHouse) => Promise<void>>().mockResolvedValue(undefined);
+      const view = render(<FieldHousePropertiesEditor house={confirmed} busy={false} onSave={save} />);
+      fireEvent.click(screen.getByLabelText('Chiều cao ước lượng'));
+      fireEvent.submit(view.container.querySelector('form')!);
+      const saved = save.mock.calls[0][0].properties;
+      expect(saved).toMatchObject({ estimated: true, floors: 3, height: 10.5 });
+      expect(saved).not.toHaveProperty('heightSource');
+      expect(saved).not.toHaveProperty('levels');
+      expect(persistedHouse(save.mock.calls[0][0]).properties).not.toHaveProperty('heightSource');
+    });
+  });
+
   it.each(['0', '21', '1.5'])('rejects invalid floor count %s without saving', value => {
     const save = vi.fn(async () => {});
     const view = render(<FieldHousePropertiesEditor house={house} busy={false} onSave={save} />);

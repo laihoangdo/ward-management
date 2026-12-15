@@ -109,7 +109,7 @@ public class GisFieldBuildingResource {
     @GetMapping("/access")
     public Map<String, Object> access() {
         rbac.permission("canViewField3DMap");
-        return Map.of("global", rbac.global(), "territories", rbac.mapTerritories());
+        return Map.of("global", rbac.global(), "territories", rbac.mapTerritories(), "hamletIds", rbac.mapHamletIds());
     }
 
     /** Commune-wide public outlines only; never expose arbitrary stored feature properties. */
@@ -151,12 +151,7 @@ public class GisFieldBuildingResource {
             .map(feature -> {
                 ObjectNode copy = (ObjectNode) feature.deepCopy();
                 boolean inside = rbac.canManageMapGeometry(feature.path("geometry"));
-                ObjectNode properties = inside ? (ObjectNode) copy.path("properties") : json.createObjectNode();
-                if (!inside) {
-                    properties.put("buildingId", feature.path("id").asText());
-                    properties.set("height", feature.path("properties").path("height"));
-                    properties.put("estimated", feature.path("properties").path("estimated").asBoolean(false));
-                }
+                ObjectNode properties = inside ? (ObjectNode) copy.path("properties") : maskedProperties(feature);
                 var links = properties.putArray("householdIds");
                 boolean allVisible = true;
                 for (JsonNode link : feature.path("properties").path("householdIds")) {
@@ -164,10 +159,7 @@ public class GisFieldBuildingResource {
                     else allVisible = false;
                 }
                 if (!allVisible) {
-                    properties = json.createObjectNode();
-                    properties.put("buildingId", feature.path("id").asText());
-                    properties.set("height", feature.path("properties").path("height"));
-                    properties.put("estimated", feature.path("properties").path("estimated").asBoolean(false));
+                    properties = maskedProperties(feature);
                     properties.set("householdIds", links);
                 }
                 properties.put("canManage", inside && allVisible);
@@ -179,6 +171,19 @@ public class GisFieldBuildingResource {
             })
             .toList();
         return Map.of("type", "FeatureCollection", "features", masked);
+    }
+
+    /** Shape and height only. Height source and level count describe the same height, so they disclose nothing more. */
+    private ObjectNode maskedProperties(JsonNode feature) {
+        JsonNode source = feature.path("properties");
+        ObjectNode properties = json.createObjectNode();
+        properties.put("buildingId", feature.path("id").asText());
+        properties.set("height", source.path("height"));
+        properties.put("estimated", source.path("estimated").asBoolean(false));
+        for (String key : new String[] { "heightSource", "levels" }) {
+            if (source.hasNonNull(key)) properties.set(key, source.get(key));
+        }
+        return properties;
     }
 
     @PutMapping("/{id}")

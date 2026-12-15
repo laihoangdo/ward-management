@@ -39,4 +39,25 @@ describe('shared building design', () => {
     const manual = house('m', { appearanceSource: 'manual', height: 9 });
     expect(enrichForThree(manual, [106.6, 10.85])).toBe(manual);
   });
+
+  it('derives levels from a measured height when levels are missing', () => {
+    const p = enrichForThree(house('d', { heightSource: 'google-2.5d-2023', height: 14 }), [106.6, 10.85]).properties;
+    expect(p.height).toBe(14);
+    expect(p.levels).toBe(4);
+    expect(p.floors).toBe(4);
+    const tall = enrichForThree(house('t', { heightSource: 'google-2.5d-2023', height: 200 }), [106.6, 10.85]).properties;
+    expect(tall.levels).toBe(20);
+  });
+
+  it('keeps google heights above 20 m', () => {
+    const p = enrichForThree(
+      house('g', { heightSource: 'google-2.5d-2023', height: 24, levels: 7, floorHeight: 3.5 }),
+      [106.6, 10.85],
+    ).properties;
+    expect(p.height).toBe(24);
+    expect(p.levels).toBe(7);
+    expect(p.floors).toBe(7);
+    expect(p.roofShape).toBe('flat');
+    expect(REALISTIC_WALLS).toContain(p.wallColor);
+  });
 });

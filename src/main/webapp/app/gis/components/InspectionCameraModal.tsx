@@ -11,6 +11,13 @@ interface InspectionCameraModalProps {
   officerName?: string;
   onClose: () => void;
   onPhotoSaved?: (newPhoto: InspectionPhoto) => void;
+  /**
+   * Hands the captured JPEG data URL and caption to the caller instead of saving to the household inspection photos.
+   * With it the modal needs no household (no watermark, no category); a rejection keeps the modal open with an error.
+   */
+  onSaveImage?: (dataUrl: string, caption: string) => Promise<void>;
+  /** Dialog title; defaults to the household address. */
+  title?: string;
 }
 
 export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
@@ -19,9 +26,12 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
   officerName = 'CSKV Phụ trách',
   onClose,
   onPhotoSaved,
+  onSaveImage,
+  title,
 }) => {
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [addWatermark, setAddWatermark] = useState<boolean>(true);
@@ -104,6 +114,7 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
     } else if (!isOpen) {
       stopStream();
       setCapturedImage(null);
+      setSaveError(null);
       setCaption('');
       setCategory('facade');
     }
@@ -270,12 +281,27 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
   // Retake photo
   const handleRetake = () => {
     setCapturedImage(null);
+    setSaveError(null);
     startCamera(facingMode);
   };
 
   // Save to the server (private attachment store)
   const handleSavePhoto = async () => {
-    if (!household || !capturedImage) return;
+    if (!capturedImage) return;
+    if (onSaveImage) {
+      setIsSaving(true);
+      setSaveError(null);
+      try {
+        await onSaveImage(capturedImage, caption.trim());
+        handleClose();
+      } catch {
+        setSaveError('Không lưu được ảnh. Ảnh vẫn còn trên máy; vui lòng thử lại.');
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
+    if (!household) return;
 
     setIsSaving(true);
     const now = new Date();
@@ -306,14 +332,15 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
     }
   };
 
+  const hasTarget = Boolean(household) || Boolean(onSaveImage);
   const dialogRef = useDialogFocus(
-    isOpen && Boolean(household),
+    isOpen && hasTarget,
     () => {
       if (!isSaving) handleClose();
     },
     isSaving,
   );
-  if (!isOpen || !household) return null;
+  if (!isOpen || !hasTarget) return null;
 
   return (
     <div
@@ -343,14 +370,16 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
               <Camera className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="text-[12px] font-mono font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800/80">
-                  {household.code}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">{household.hamlet}</span>
-              </div>
+              {household && (
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="text-[12px] font-mono font-bold text-amber-400 bg-amber-950/80 px-2 py-0.5 rounded border border-amber-800/80">
+                    {household.code}
+                  </span>
+                  <span className="text-xs text-slate-400 font-medium">{household.hamlet}</span>
+                </div>
+              )}
               <h3 id="camera-modal-title" className="text-sm sm:text-base font-bold text-white mt-0.5 leading-tight">
-                Chụp ảnh hiện trạng: Số {household.houseNumber} {household.street}
+                {title ?? (household ? `Chụp ảnh hiện trạng: Số ${household.houseNumber} ${household.street}` : 'Chụp ảnh')}
               </h3>
             </div>
           </div>
@@ -389,7 +418,7 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
               </div>
 
               {/* Watermark Notice Tag on Live View */}
-              {addWatermark && (
+              {addWatermark && household && (
                 <div className="absolute top-3 left-3 bg-slate-950/90 px-2.5 py-1 rounded-lg border border-amber-500/50 text-[12px] font-semibold text-amber-300 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
                   <span>Đóng dấu công vụ CSKV tự động</span>
@@ -460,15 +489,19 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
             /* Capture Controls */
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-400">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={addWatermark}
-                    onChange={e => setAddWatermark(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                  />
-                  <span className="text-slate-300 font-medium">Tự động đóng dấu GPS, Thời gian & Thẩm quyền CSKV lên ảnh</span>
-                </label>
+                {household ? (
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={addWatermark}
+                      onChange={e => setAddWatermark(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-700 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <span className="text-slate-300 font-medium">Tự động đóng dấu GPS, Thời gian & Thẩm quyền CSKV lên ảnh</span>
+                  </label>
+                ) : (
+                  <span />
+                )}
 
                 <button
                   onClick={() => fileInputRef.current?.click()}
@@ -494,9 +527,9 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
           ) : (
             /* Review & Save Form */
             <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Category Selection */}
-                <div>
+              <div className={`grid grid-cols-1 gap-3 ${onSaveImage ? '' : 'sm:grid-cols-2'}`}>
+                {/* Category Selection (household inspection photos only) */}
+                <div hidden={Boolean(onSaveImage)}>
                   <label className="block text-[12px] font-bold text-slate-400 mb-1">Phân loại ảnh kiểm tra:</label>
                   <select
                     value={category}
@@ -522,6 +555,13 @@ export const InspectionCameraModal: React.FC<InspectionCameraModalProps> = ({
                   />
                 </div>
               </div>
+
+              {saveError && (
+                <p role="alert" className="text-xs text-rose-300 flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{saveError}</span>
+                </p>
+              )}
 
               {/* Action Buttons */}
               <div className="flex items-center justify-between gap-3 pt-2">

@@ -43,3 +43,21 @@ it('stops a camera stream arriving after the modal has closed', async () => {
   expect(stop).toHaveBeenCalledOnce();
   expect(view.container.querySelector('video')).toBeNull();
 });
+
+it('hands the photo to onSaveImage instead of the household store, and needs no household', async () => {
+  const records = await import('../services/householdRecordService');
+  const addToHousehold = vi.spyOn(records, 'addInspectionPhotoToHousehold');
+  vi.stubGlobal('navigator', { ...navigator, mediaDevices: undefined });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,FRAME');
+  const onSaveImage = vi.fn().mockResolvedValue(undefined);
+  const onClose = vi.fn();
+  render(<InspectionCameraModal isOpen household={null} title="Chụp mặt tiền khối nhà" onSaveImage={onSaveImage} onClose={onClose} />);
+  expect(screen.getByRole('heading', { name: 'Chụp mặt tiền khối nhà' })).toBeTruthy();
+  // The camera is unavailable here; the shutter still draws the (empty) video frame.
+  act(() => screen.getByTitle('Chụp ảnh ngay').click());
+  act(() => screen.getByRole('button', { name: /Lưu ảnh/ }).click());
+  await waitFor(() => expect(onSaveImage).toHaveBeenCalledWith('data:image/jpeg;base64,FRAME', expect.any(String)));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(addToHousehold).not.toHaveBeenCalled();
+});

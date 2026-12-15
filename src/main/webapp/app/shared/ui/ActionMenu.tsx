@@ -14,6 +14,8 @@ export interface ActionMenuItem {
 
 export interface ActionMenuProps {
   label: string;
+  /** Accessible name for the trigger and menu when `label` is only a symbol (e.g. "…"). */
+  ariaLabel?: string;
   items: ActionMenuItem[];
   triggerIcon?: React.ReactNode;
   align?: 'left' | 'right';
@@ -21,7 +23,7 @@ export interface ActionMenuProps {
 }
 
 /** Accessible dropdown action menu built solely with `.ui-*` classes. */
-export function ActionMenu({ label, items, triggerIcon, align = 'left', className }: ActionMenuProps): React.JSX.Element {
+export function ActionMenu({ label, ariaLabel, items, triggerIcon, align = 'left', className }: ActionMenuProps): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const overlayId = useId();
@@ -135,6 +137,7 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
         ref={triggerRef}
         type="button"
         className="ui-menu-trigger"
+        aria-label={ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -154,7 +157,7 @@ export function ActionMenu({ label, items, triggerIcon, align = 'left', classNam
           ref={menuRef}
           id={menuId}
           role="menu"
-          aria-label={label}
+          aria-label={ariaLabel ?? label}
           className={`ui-menu-popover ui-menu-popover--${align}`}
           onKeyDown={handleMenuKeyDown}
         >

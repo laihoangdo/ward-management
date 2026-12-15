@@ -299,7 +299,7 @@ export const MENU_GUIDES: MenuGuideEntry[] = [
       {
         heading: '2. Bật hiệu ứng Three.js theo phạm vi quản lý',
         detail:
-          'Bấm nút "Hiệu ứng Three.js": các khối nhà thuộc phạm vi ấp quản lý của cán bộ sẽ hiển thị kiến trúc 3D nhấp nhô (1–5 tầng, mái ngói/mái bằng chân thật), trong khi các khối nhà ngoài phạm vi giữ nguyên.',
+          'Bấm nút "Hiệu ứng Three.js": các khối nhà thuộc phạm vi ấp quản lý của cán bộ sẽ hiển thị kiến trúc 3D với chiều cao theo dữ liệu (tối đa 20 tầng, mái ngói/mái bằng chân thật), trong khi các khối nhà ngoài phạm vi giữ nguyên.',
       },
       {
         heading: '3. Bật/tắt Layer, Chú giải màu & Lọc trạng thái',

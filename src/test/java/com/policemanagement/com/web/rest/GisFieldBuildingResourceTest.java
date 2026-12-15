@@ -61,6 +61,36 @@ class GisFieldBuildingResourceTest {
     }
 
     @Test
+    void validatesHeightSource() {
+        var feature = feature("[[0,0],[1,0],[1,1],[0,0]]");
+        var properties = (tools.jackson.databind.node.ObjectNode) feature.path("properties");
+        properties.put("heightSource", "manual");
+        properties.put("levels", 3);
+        properties.put("estimated", false);
+        assertDoesNotThrow(() -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("estimated", true);
+        assertThrows(ResponseStatusException.class, () -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("estimated", false);
+        properties.remove("levels");
+        assertThrows(ResponseStatusException.class, () -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("floors", 3);
+        assertDoesNotThrow(() -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.remove("floors");
+        properties.put("heightSource", "google-2.5d-2023");
+        properties.put("heightConfidence", 0.8);
+        assertDoesNotThrow(() -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("heightSource", "synthetic-visual-v1");
+        assertDoesNotThrow(() -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("heightSource", "lidar");
+        assertThrows(ResponseStatusException.class, () -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("heightSource", "synthetic-visual-v1");
+        properties.put("heightConfidence", 1.2);
+        assertThrows(ResponseStatusException.class, () -> GisFieldBuildingResource.validate("custom-1", feature));
+        properties.put("heightConfidence", "x");
+        assertThrows(ResponseStatusException.class, () -> GisFieldBuildingResource.validate("custom-1", feature));
+    }
+
+    @Test
     void savesAndReturnsManuallyEditedAppearanceWithExistingHouseholdLinks() {
         var feature = feature("[[0,0],[1,0],[1,1],[0,0]]");
         var properties = (tools.jackson.databind.node.ObjectNode) feature.path("properties");
@@ -87,6 +117,17 @@ class GisFieldBuildingResourceTest {
     private final com.policemanagement.com.service.FieldMapHistoryService history = mock(
         com.policemanagement.com.service.FieldMapHistoryService.class
     );
+
+    @Test
+    void accessReturnsTheViewersHamletIds() {
+        var rbac = mock(RbacService.class);
+        when(rbac.global()).thenReturn(false);
+        when(rbac.mapTerritories()).thenReturn(List.of());
+        when(rbac.mapHamletIds()).thenReturn(List.of(7L));
+        var result = new GisFieldBuildingResource(mock(JdbcTemplate.class), json, rbac, history).access();
+        assertEquals(List.of(7L), result.get("hamletIds"));
+        assertEquals(false, result.get("global"));
+    }
 
     @Test
     @SuppressWarnings("unchecked")
@@ -139,6 +180,32 @@ class GisFieldBuildingResourceTest {
         assertFalse(insideButForeign.get(1).path("properties").has("name"));
         assertTrue(insideButForeign.get(1).path("properties").path("householdIds").isEmpty());
         assertEquals("linked-household-outside-scope", insideButForeign.get(1).path("properties").path("accessReason").asText());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void maskedBuildingsKeepTheirHeightSourceAndLevelsButNothingPrivate() {
+        var db = mock(JdbcTemplate.class);
+        var rbac = mock(RbacService.class);
+        when(rbac.visibleMapHouseholds()).thenReturn(java.util.Set.of());
+        var confirmed = json.readTree(
+            feature("[[10,10],[11,10],[11,11],[10,10]]")
+                .toString()
+                .replace("\"height\":7", "\"name\":\"PRIVATE OWNER\",\"height\":14,\"levels\":4,\"heightSource\":\"manual\"")
+        );
+        var plain = json.readTree(feature("[[20,20],[21,20],[21,21],[20,20]]").toString().replace("custom-1", "custom-3"));
+        doReturn(List.of(confirmed, plain)).when(db).query(anyString(), any(RowMapper.class));
+        for (boolean inside : new boolean[] { false, true }) {
+            when(rbac.canManageMapGeometry(any())).thenReturn(inside);
+            var features = (List<JsonNode>) new GisFieldBuildingResource(db, json, rbac, history).list().get("features");
+            var masked = features.get(0).path("properties");
+            assertEquals("manual", masked.path("heightSource").asText());
+            assertEquals(4, masked.path("levels").asInt());
+            assertEquals(14, masked.path("height").asInt());
+            assertFalse(masked.has("name"));
+            assertFalse(features.get(1).path("properties").has("heightSource"));
+            assertFalse(features.get(1).path("properties").has("levels"));
+        }
     }
 
     @Test

@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
-import { FieldHouse, houseBounds, indexHouseholds, moveHouse, validateDraft } from './fieldHouseGeometry';
+import { FieldHouse, houseBounds, indexHouseholds, mergeSavedHouse, moveHouse, persistedHouse, validateDraft } from './fieldHouseGeometry';
 import { HouseholdFacility } from '../types';
 const square = [
   [106, 10],
@@ -99,5 +99,90 @@ describe('field map geometry', () => {
     );
     expect(result.get('a')?.map(h => h.id)).toEqual(['4']);
     expect(result.get('b')?.map(h => h.id)).toEqual(['1', '3']);
+  });
+
+  describe('height source merge', () => {
+    const withProps = (props: Partial<FieldHouse['properties']>): FieldHouse => ({
+      ...house('a'),
+      properties: { buildingId: 'a', height: 0, ...props },
+    });
+    const base = withProps({ height: 12.5, levels: 4, floorHeight: 3.5, heightSource: 'google-2.5d-2023', heightConfidence: 0.8 });
+
+    it('takes base height for a saved estimated record', () => {
+      const saved = withProps({ height: 6.4, estimated: true, heightSource: 'synthetic-visual-v1', householdIds: ['7'] });
+      const merged = mergeSavedHouse(base, saved).properties;
+      expect(merged.height).toBe(12.5);
+      expect(merged.levels).toBe(4);
+      expect(merged.heightSource).toBe('google-2.5d-2023');
+      expect(merged.heightConfidence).toBe(0.8);
+      expect(merged.householdIds).toEqual(['7']);
+    });
+
+    it('keeps a manually confirmed height', () => {
+      const saved = withProps({ height: 7, estimated: false, heightSource: 'manual' });
+      expect(mergeSavedHouse(base, saved).properties.height).toBe(7);
+      expect(mergeSavedHouse(base, saved).properties.heightSource).toBe('manual');
+    });
+
+    it('keeps height of an appearance-edited record', () => {
+      const saved = withProps({ height: 9, estimated: true, appearanceSource: 'manual' });
+      expect(mergeSavedHouse(base, saved).properties.height).toBe(9);
+    });
+
+    it('drops stale manual source and levels when a confirmed house is saved as an estimated appearance edit', () => {
+      const prevManual = withProps({ height: 14, levels: 4, floors: 4, floorHeight: 3.5, estimated: false, heightSource: 'manual' });
+      const saved = withProps({ height: 9, estimated: true, appearanceSource: 'manual' });
+      const merged = mergeSavedHouse(prevManual, saved).properties;
+      expect(merged.height).toBe(9);
+      expect(merged).not.toHaveProperty('heightSource');
+      expect(merged).not.toHaveProperty('levels');
+      expect(merged).not.toHaveProperty('heightConfidence');
+    });
+
+    it('drops base Google source when an officer edited height, using saved floors as levels', () => {
+      const saved = withProps({ height: 14, floors: 4, estimated: false, appearanceSource: 'manual' });
+      const merged = mergeSavedHouse(base, saved).properties;
+      expect(merged.height).toBe(14);
+      expect(merged).not.toHaveProperty('heightSource');
+      expect(merged).not.toHaveProperty('heightConfidence');
+      expect(merged.levels).toBe(4);
+    });
+
+    it('restricted record gets base height and no manual label', () => {
+      const saved = {
+        ...house('a'),
+        properties: { buildingId: 'a', height: 3.2, estimated: true, householdIds: [], canManage: false },
+      } as FieldHouse;
+      const merged = mergeSavedHouse(base, saved).properties;
+      expect(merged.height).toBe(12.5);
+      expect(merged.heightSource).toBe('google-2.5d-2023');
+    });
+
+    it('keeps saved height when base has no height', () => {
+      const noHeight = { ...base, properties: { buildingId: 'a' } } as unknown as FieldHouse;
+      const saved = withProps({ height: 6.4, levels: 2, estimated: true, heightSource: 'synthetic-visual-v1' });
+      const merged = mergeSavedHouse(noHeight, saved).properties;
+      expect(merged.height).toBe(6.4);
+      expect(merged.levels).toBe(2);
+      expect(merged.heightSource).toBe('synthetic-visual-v1');
+    });
+
+    it('persists heightSource only when manual', () => {
+      const manual = persistedHouse(
+        withProps({ height: 7, levels: 2, floorHeight: 3.5, heightSource: 'manual', heightConfidence: 1 }),
+      ).properties;
+      expect(manual.heightSource).toBe('manual');
+      expect(manual.levels).toBe(2);
+      // A confirmed building reloads with its 3.5 m floor bands.
+      expect(manual.floorHeight).toBe(3.5);
+      expect(manual).not.toHaveProperty('heightConfidence');
+      const google = persistedHouse(
+        withProps({ height: 7, levels: 2, heightSource: 'google-2.5d-2023', heightConfidence: 0.5 }),
+      ).properties;
+      expect(google).not.toHaveProperty('heightSource');
+      expect(google).not.toHaveProperty('levels');
+      expect(google).not.toHaveProperty('floorHeight');
+      expect(google).not.toHaveProperty('heightConfidence');
+    });
   });
 });

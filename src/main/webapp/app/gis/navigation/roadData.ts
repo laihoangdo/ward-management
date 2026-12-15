@@ -1,13 +1,25 @@
 import axios from 'axios';
 import { buildRoadGraph, RoadCollection, RoadGraph } from './roadGraph';
 
+let roads: Promise<RoadCollection> | null = null;
 let graph: Promise<RoadGraph> | null = null;
 
-/** Road network (© OpenStreetMap contributors), downloaded and built once per page; a failed load is retried next time. */
+/** Raw road lines (© OpenStreetMap contributors), downloaded once per page and shared with the graph; a failed load is retried next time. */
+export function loadRoads(): Promise<RoadCollection> {
+  roads ??= axios.get<RoadCollection>('/api/gis/roads').then(
+    ({ data }) => data,
+    error => {
+      roads = null;
+      throw error;
+    },
+  );
+  return roads;
+}
+
+/** Road network built from the shared download; a failed load is retried next time. */
 export function loadRoadGraph(): Promise<RoadGraph> {
-  graph ??= axios
-    .get<RoadCollection>('/api/gis/roads')
-    .then(({ data }) => buildRoadGraph(data))
+  graph ??= loadRoads()
+    .then(buildRoadGraph)
     .catch(error => {
       graph = null;
       throw error;
@@ -17,5 +29,6 @@ export function loadRoadGraph(): Promise<RoadGraph> {
 
 /** Test hook. */
 export function resetRoadGraph() {
+  roads = null;
   graph = null;
 }

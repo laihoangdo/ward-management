@@ -10,6 +10,10 @@ export function lonLatToMercator(longitude, latitude) {
   return [(R * longitude * Math.PI) / 180, R * Math.asinh(Math.tan(phi))];
 }
 
+export function mercatorToLonLat(x, y) {
+  return [(x / R) * (180 / Math.PI), Math.atan(Math.sinh(y / R)) * (180 / Math.PI)];
+}
+
 /** East = +X, up = +Y, south = +Z. Subtract in Float64, then upload sector-local Float32. */
 export function createProjection({ anchor, sourceCRS = 'EPSG:4326', groundMeters = true }) {
   if (!['EPSG:4326', 'EPSG:3857'].includes(sourceCRS)) throw new Error('Declare EPSG:4326 or EPSG:3857 explicitly');

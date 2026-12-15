@@ -1,6 +1,10 @@
 ﻿import { HouseholdFacility } from '../types';
 import { containsHousePoint } from './houseFootprints';
 
+export type HeightSource = 'google-2.5d-2023' | 'synthetic-visual-v1' | 'manual';
+/** Height sources that are real measurements/confirmations rather than synthetic visualization values. */
+export const MEASURED_HEIGHT_SOURCES: ReadonlySet<string> = new Set(['google-2.5d-2023', 'manual']);
+
 export type FieldHouse = GeoJSON.Feature<
   GeoJSON.Polygon | GeoJSON.MultiPolygon,
   {
@@ -20,7 +24,8 @@ export type FieldHouse = GeoJSON.Feature<
     roofShape?: string;
     appearanceSeed?: number;
     visualizationSource?: string;
-    heightSource?: string;
+    heightSource?: HeightSource;
+    heightConfidence?: number;
     appearanceSource?: 'manual';
   }
 >;
@@ -45,15 +50,34 @@ export function validateBuildingProperties(properties: FieldHouse['properties'])
   if (properties.roofShape !== undefined && !['flat', 'gable'].includes(properties.roofShape)) return 'Kiểu mái không hợp lệ.';
   return null;
 }
-/** Saved geometry, height and permissions win; retain visual fields absent from API DTOs. */
+/**
+ * Saved geometry and permissions win; retain visual fields absent from API DTOs. Height comes from the saved record only when it was
+ * confirmed or edited by a person; otherwise the saved value is synthetic and the base (measured) height is kept.
+ */
 export function mergeSavedHouse(base: FieldHouse | undefined, saved: FieldHouse): FieldHouse {
-  return { ...base, ...saved, properties: { ...base?.properties, ...saved.properties } };
+  const properties = { ...base?.properties, ...saved.properties };
+  const sp = saved.properties;
+  if (sp.estimated === false || sp.heightSource === 'manual' || sp.appearanceSource === 'manual') {
+    // A person set this height: the source and level count must describe the saved height, never the one it replaced.
+    for (const key of ['heightSource', 'heightConfidence', 'levels'] as const) {
+      if (sp[key] === undefined) delete properties[key];
+    }
+    if (sp.levels === undefined && Number.isFinite(sp.floors)) properties.levels = sp.floors;
+  } else if (base && Number.isFinite(base.properties.height)) {
+    const bp = base.properties;
+    for (const key of ['height', 'levels', 'floorHeight', 'heightSource', 'heightConfidence'] as const) {
+      if (bp[key] === undefined) delete properties[key];
+      else (properties as Record<string, unknown>)[key] = bp[key];
+    }
+  }
+  return { ...base, ...saved, properties };
 }
 
 /** Keep visual-only metadata out of business persistence DTOs. */
 export function persistedHouse(house: FieldHouse): FieldHouse {
   const properties = { ...house.properties };
   for (const key of [
+    'heightConfidence',
     'levels',
     'floorHeight',
     'wallColor',
@@ -63,6 +87,8 @@ export function persistedHouse(house: FieldHouse): FieldHouse {
     'visualizationSource',
     'heightSource',
   ] as const) {
+    // A confirmed count keeps its source, levels and floor bands so it reloads as confirmed.
+    if (properties.heightSource === 'manual' && (key === 'heightSource' || key === 'levels' || key === 'floorHeight')) continue;
     if (properties.appearanceSource === 'manual' && ['wallColor', 'roofColor', 'roofShape', 'floorHeight'].includes(key)) continue;
     delete properties[key];
   }

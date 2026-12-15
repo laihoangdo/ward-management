@@ -392,6 +392,27 @@ class RbacServiceTest {
     }
 
     @Test
+    void mapHamletIdsListsOnlyAssignedHamletsWithAValidBoundary() {
+        when(db.queryForList("select id, boundary_geo_json from hamlet where boundary_geo_json is not null")).thenReturn(
+            List.of(
+                Map.of("id", 10L, "boundary_geo_json", "{\"type\":\"Polygon\",\"coordinates\":[]}"),
+                Map.of("id", 11L, "boundary_geo_json", "{\"type\":\"Polygon\",\"coordinates\":[]}"),
+                Map.of("id", 12L, "boundary_geo_json", "not json")
+            )
+        );
+        assertEquals(List.of(10L), rbac.mapHamletIds());
+        assertEquals(1, rbac.mapTerritories().size());
+    }
+
+    @Test
+    void mapHamletIdsIsEmptyForGlobalViewers() {
+        doReturn(new LinkedHashMap<>(Map.of("id", actor, "role", "superadmin")))
+            .when(rbac)
+            .current();
+        assertEquals(List.of(), rbac.mapHamletIds());
+    }
+
+    @Test
     void localOrNonOidcIdentityIsNotTrusted() {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         var actual = new RbacService(db, new ObjectMapper(), kc);

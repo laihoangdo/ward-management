@@ -1,7 +1,7 @@
 import { HouseholdFacility } from '../types';
 
 /** What a building's colour stands for. 'status' is the default and keeps the household status colours. */
-export type BuildingTheme = 'status' | 'category' | 'residents' | 'occupancy' | 'recency';
+export type BuildingTheme = 'status' | 'category' | 'residents' | 'occupancy' | 'recency' | 'heightSource';
 
 export const BUILDING_THEMES: Record<BuildingTheme, string> = {
   status: 'Trạng thái hộ',
@@ -9,6 +9,7 @@ export const BUILDING_THEMES: Record<BuildingTheme, string> = {
   residents: 'Số nhân khẩu',
   occupancy: 'Có hộ / chưa có hộ',
   recency: 'Lần kiểm tra gần nhất',
+  heightSource: 'Nguồn chiều cao',
 };
 
 export interface ThemeLegendItem {
@@ -36,6 +37,20 @@ export const OCCUPANCY_SCALE: ThemeLegendItem[] = [
   { color: '#10b981', label: 'Có hộ dân' },
   { color: '#94a3b8', label: 'Chưa có hộ' },
 ];
+
+/** Where a building's height came from: an officer's confirmation, the satellite estimate, or nothing measured. */
+export const HEIGHT_SOURCE_SCALE: ThemeLegendItem[] = [
+  { color: '#10b981', label: 'Cán bộ đã xác minh' },
+  { color: '#38bdf8', label: 'Ước tính vệ tinh' },
+  { color: '#94a3b8', label: 'Chưa có số liệu' },
+];
+/** Index into HEIGHT_SOURCE_SCALE; anything other than a confirmation or the satellite estimate counts as unmeasured. */
+export function heightSourceBucket(source?: string): number {
+  return source === 'manual' ? 0 : source === 'google-2.5d-2023' ? 1 : 2;
+}
+export function heightSourceColor(source?: string): string {
+  return HEIGHT_SOURCE_SCALE[heightSourceBucket(source)].color;
+}
 
 /** Accepts the two formats in use: dd/MM/yyyy (vi-VN) and ISO yyyy-MM-dd[...]. Anything else is unknown. */
 export function parseCheckedDate(value: string | undefined | null): number {
@@ -73,7 +88,7 @@ export function recencyBucket(households: HouseholdFacility[], now: number): num
 
 /** Colour for the non-status themes; undefined keeps the building's own appearance. */
 export function themeColor(
-  theme: Exclude<BuildingTheme, 'status'>,
+  theme: Exclude<BuildingTheme, 'status' | 'heightSource'>,
   households: HouseholdFacility[],
   now: number,
   categories: ReadonlyMap<string, HouseholdCategory[]> = new Map(),

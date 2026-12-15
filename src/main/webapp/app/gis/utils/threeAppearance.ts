@@ -1,3 +1,5 @@
+import { DEFAULT_FLOOR_HEIGHT, MAX_BUILDING_FLOORS, MEASURED_HEIGHT_SOURCES } from './fieldHouseGeometry';
+
 /**
  * Illustrative building design shared by the field map and the roster map: natural 1–5 floor heights, tiled or flat roofs and
  * wall colours for footprints that have no surveyed values. These are visualization inputs, not surveyed facts.
@@ -30,9 +32,15 @@ export function enrichForThree<T extends Shape>(house: T, centre: [number, numbe
   const [lng, lat] = centre;
   const wave = 0.5 + 0.5 * Math.sin(lng * 3800 + lat * 2900) * Math.cos(lat * 4100 - lng * 2100);
   const score = h1 * 0.68 + wave * 0.32;
-  const levels = score < 0.2 ? 1 : score < 0.52 ? 2 : score < 0.78 ? 3 : score < 0.93 ? 4 : 5;
-  const floorHeight = Math.round((3.15 + h2 * 0.55) * 100) / 100;
-  const height = Math.max(3.5, Math.min(20, Math.round((levels * floorHeight + (h3 - 0.35) * 1.3) * 10) / 10));
+  const measured = MEASURED_HEIGHT_SOURCES.has(p.heightSource) && Number.isFinite(p.height);
+  const synthLevels = score < 0.2 ? 1 : score < 0.52 ? 2 : score < 0.78 ? 3 : score < 0.93 ? 4 : 5;
+  const synthFloorHeight = Math.round((3.15 + h2 * 0.55) * 100) / 100;
+  const measuredLevels = Number.isFinite(p.levels)
+    ? p.levels
+    : Math.min(MAX_BUILDING_FLOORS, Math.max(1, Math.round(p.height / DEFAULT_FLOOR_HEIGHT)));
+  const levels = measured ? measuredLevels : synthLevels;
+  const floorHeight = measured ? (p.floorHeight ?? synthFloorHeight) : synthFloorHeight;
+  const height = measured ? p.height : Math.max(3.5, Math.min(20, Math.round((levels * floorHeight + (h3 - 0.35) * 1.3) * 10) / 10));
   const isGable = levels <= 3 ? h2 < 0.58 : h2 < 0.28;
   const roofShape = isGable ? 'gable' : 'flat';
   const wallColor = REALISTIC_WALLS[Math.floor(h1 * REALISTIC_WALLS.length)];

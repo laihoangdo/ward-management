@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -15,6 +15,7 @@ import {
   persistedHouse,
   validateDraft,
   validateBuildingProperties,
+  DEFAULT_FLOOR_HEIGHT,
   MAX_BUILDING_FLOORS,
   MAX_BUILDING_HEIGHT,
 } from '../utils/fieldHouseGeometry';
@@ -25,12 +26,19 @@ import './FieldHouseMap.css';
 import { frameMapCapture, MapCaptureOfficer } from '../utils/mapCapture';
 import { MapCapturePreview } from './MapCapturePreview';
 import FieldHousePropertiesEditor from './FieldHousePropertiesEditor';
+import ConfirmFloorsControl from './ConfirmFloorsControl';
+import HeightSourceBadge from './HeightSourceBadge';
+import BuildingPhotoStrip from './BuildingPhotoStrip';
+import { buildingPhotoService, FacadePhotoRef } from '../services/buildingPhotoService';
 import { parseCoordinateQuery } from '../utils/householdSearch';
+import { createHamletHouseLoader, hamletFileUrl, HamletHouseLoader, HamletIndex } from '../utils/hamletHouseLoader';
 import {
   BUILDING_THEMES,
   BuildingTheme,
   CATEGORY_SCALE,
   categoryBucket,
+  HEIGHT_SOURCE_SCALE,
+  heightSourceColor,
   HouseholdCategory,
   OCCUPANCY_SCALE,
   RECENCY_SCALE,
@@ -44,10 +52,20 @@ import { drawLabelImage, LABEL_IMAGE_PREFIX, LABEL_PIXEL_RATIO, LANDMARK_IMAGE_P
 import { useFieldNavigation } from '../navigation/useFieldNavigation';
 import { NavigationCard } from '../navigation/NavigationCard';
 import { searchPlaces } from '../navigation/placeSearch';
+import { loadRoads } from '../navigation/roadData';
+import { ROAD_SURFACE_COLOR, roadSurface } from '../utils/roadSurface';
 import { ActionMenu, ActionMenuItem, ResponsiveDialog } from '../../shared/ui';
 import {
   EMPTY,
-  BASE_BUILDINGS_TIMEOUT_MS,
+  HAMLET_LOAD_FAILED,
+  VIEWPORT_LOAD_DELAY_MS,
+  HAMLET_VIEWPORT_MIN_ZOOM,
+  ZOOM_IN_TO_LOAD,
+  THREE_REBUILD_DELAY_MS,
+  mergeHamletHouses,
+  mergeSavedHouses,
+  useAfterCommit,
+  HEIGHT_ATTRIBUTION,
   STATUS,
   COLORS,
   STATUS_PRIORITY,
@@ -64,6 +82,7 @@ import {
   boundsOfPoints,
   COMPACT_TOOLBAR_QUERY,
   PHONE_SHEET_QUERY,
+  PHONE_TOOLBAR_QUERY,
   COMPACT_MAP_QUERY,
   useMediaQuery,
   type FieldEffects,
@@ -72,6 +91,24 @@ import {
   enrichHouseForThree,
   insidePoint,
 } from './fieldHouseMapSupport';
+
+/** Order of the phone "…" menu: view first, then editing, capture and display. */
+const PHONE_TOOL_ORDER = [
+  'reset-view',
+  'overview',
+  'street',
+  'rotate-left',
+  'rotate-right',
+  'draw',
+  'area',
+  'capture',
+  'three',
+  'fullscreen',
+  'guide',
+];
+
+/** The unmatched-household list renders at most this many rows; the filter reaches the rest. */
+const TEMPORARY_LIST_LIMIT = 50;
 
 interface Props {
   captureOfficer?: MapCaptureOfficer;
@@ -89,6 +126,9 @@ interface Props {
   /** Route asked from outside the map (household record): the household to go to; a new nonce starts a new route. */
   routeTarget?: { householdId: string; nonce: number } | null;
 }
+/** Longest wait for the road lines before the first Three.js build (they turn walls into road-facing facades). */
+const ROADS_WAIT_MS = 1500;
+
 export default function FieldHouseMap({
   households,
   canAdd,
@@ -110,6 +150,25 @@ export default function FieldHouseMap({
   const nav = useFieldNavigation(mapRef, ready && navigation);
   const compactToolbar = useMediaQuery(COMPACT_TOOLBAR_QUERY);
   const phoneSheet = useMediaQuery(PHONE_SHEET_QUERY);
+  // Phones (< 768 px): one toolbar row, the search field behind "Tìm", the temporary-point line folded into a chip.
+  const phoneToolbar = useMediaQuery(PHONE_TOOLBAR_QUERY);
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
+  const [temporaryListOpen, setTemporaryListOpen] = useState(false);
+  const [temporaryFilter, setTemporaryFilter] = useState('');
+  const quickSearchBoxRef = useRef<HTMLDivElement>(null);
+  const quickSearchInputRef = useRef<HTMLInputElement>(null);
+  const phoneSearchButtonRef = useRef<HTMLButtonElement>(null);
+  const showQuickSearch = !phoneToolbar || phoneSearchOpen;
+  useEffect(() => {
+    if (phoneToolbar && phoneSearchOpen) quickSearchInputRef.current?.focus();
+  }, [phoneToolbar, phoneSearchOpen]);
+  /** Folds the phone search field away; focus inside it goes back to "Tìm" so keyboard users are not dropped. */
+  const closePhoneSearch = () => {
+    if (!phoneToolbar || !phoneSearchOpen) return;
+    const hadFocus = Boolean(quickSearchBoxRef.current?.contains(document.activeElement));
+    setPhoneSearchOpen(false);
+    if (hadFocus) phoneSearchButtonRef.current?.focus();
+  };
   const [is3DPitch, setIs3DPitch] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(() => !window.matchMedia?.(COMPACT_MAP_QUERY)?.matches);
@@ -124,7 +183,10 @@ export default function FieldHouseMap({
   }, []);
   const [loading, setLoading] = useState(true);
   const [screenshotBlob, setScreenshotBlob] = useState<Blob | null>(null);
-  const [access, setAccess] = useState<{ global: boolean; territories: unknown[] }>({ global: false, territories: [] });
+  const [access, setAccess] = useState<{ global: boolean; territories: unknown[]; hamletIds?: number[] }>({
+    global: false,
+    territories: [],
+  });
   const [hamletBoundaries, setHamletBoundaries] = useState<GeoJSON.FeatureCollection>(EMPTY);
   const territoryShapes = useMemo(() => access.territories.flatMap(territoryPolygons), [access.territories]);
   const realHamlets = useMemo(
@@ -212,6 +274,10 @@ export default function FieldHouseMap({
   );
   const [threeEnabled, setThreeEnabled] = useState(true);
   const [threeActive, setThreeActive] = useState(false);
+  // Road lines for road-facing facades; effects build without them and rebuild once when they arrive.
+  const [facadeRoads, setFacadeRoads] = useState<Awaited<ReturnType<typeof loadRoads>> | null>(null);
+  // The first build waits up to ROADS_WAIT_MS for the roads, so a phone does not build the whole layer twice.
+  const [roadsWaitOver, setRoadsWaitOver] = useState(false);
   const effectsRef = useRef<FieldEffects | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -222,6 +288,8 @@ export default function FieldHouseMap({
   const [autoLinkRetry, setAutoLinkRetry] = useState(0);
   const autoLinkRunningRef = useRef(false);
   const autoLinkAttemptsRef = useRef(new Set<string>());
+  // Buildings known to have a database record (loaded, saved or auto-linked); photos can only be added to those.
+  const savedBuildingIdsRef = useRef(new Set<string>());
   const [selectedId, setSelectedId] = useState('');
   const [mode, setMode] = useState<'select' | 'draw' | 'move' | 'area'>('select');
   const [draft, setDraft] = useState<number[][]>([]);
@@ -270,6 +338,7 @@ export default function FieldHouseMap({
     temporaryHouseholds: true,
     boundary: true,
     hamlets: true,
+    roads: true,
   });
   const explicitlyLinked = useMemo(() => new Set(houses.flatMap(h => h.properties.householdIds ?? [])), [houses]);
   const temporaryHouseholds = useMemo(
@@ -328,6 +397,24 @@ export default function FieldHouseMap({
   const pendingLinked = linked.filter(h => !selected?.properties.householdIds?.includes(h.id));
   const canManageSelected =
     access.global || (selected?.properties.canManage !== false && checkedAccess.id === selectedId && checkedAccess.allowed);
+  // Officers recognise a building by its address, not its footprint id; households are only named to users who may manage it.
+  const firstLinked = canManageSelected ? savedLinked[0] : undefined;
+  // A masked building arrives without its foreign links, so its title comes from the reason it was masked.
+  const selectedTitle =
+    selected?.properties.accessReason === 'linked-household-outside-scope'
+      ? 'Khối nhà có hộ liên kết'
+      : selected?.properties.accessReason === 'outside-territory'
+        ? 'Khối nhà ngoài phạm vi quản lý'
+        : (firstLinked && `${firstLinked.houseNumber} ${firstLinked.street}`.trim()) ||
+          selected?.properties.name ||
+          (selected?.properties.householdIds?.length ? 'Khối nhà có hộ liên kết' : 'Khối nhà chưa liên kết hộ');
+  // An officer-entered height (editor, not marked estimated) is verified even though the editor saves no height source.
+  const selectedHeightSource = selected?.properties.heightSource ?? (selected?.properties.estimated === false ? 'manual' : undefined);
+  const selectedLevels = selected
+    ? (selected.properties.levels ??
+      selected.properties.floors ??
+      Math.max(1, Math.min(MAX_BUILDING_FLOORS, Math.round(selected.properties.height / DEFAULT_FLOOR_HEIGHT))))
+    : 0;
   const mayWriteTerritory = access.global || access.territories.length > 0;
   const deferredSearch = useDeferredValue(search);
   const candidates = useMemo(
@@ -391,28 +478,49 @@ export default function FieldHouseMap({
   const housesLoadedMapRef = useRef<maplibregl.Map | null>(null);
   const pointsLoadedMapRef = useRef<maplibregl.Map | null>(null);
   const labelImageCountRef = useRef(0);
+  /** Fetches building footprints hamlet by hamlet (own hamlets, viewport, or on demand for search and jumps). */
+  const loaderRef = useRef<HamletHouseLoader | null>(null);
+  const zoomHintShownRef = useRef(false);
+  const afterCommit = useAfterCommit();
 
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
       try {
-        const [base, saved, territory, hamlets] = await Promise.all([
-          axios.get<GeoJSON.FeatureCollection<FieldHouse['geometry'], FieldHouse['properties']>>('/content/data/badiem-houses.geojson', {
+        type Collection = GeoJSON.FeatureCollection<FieldHouse['geometry'], FieldHouse['properties']>;
+        // Saved records and hamlet outlines must not hold back the viewer's own hamlets: those start as soon as the index
+        // and access arrive. Saved records and hamlets merge in either order (mergeSavedHouses / mergeHamletHouses).
+        const savedRequest = axios.get<Collection>('/api/gis/field-buildings', { signal: controller.signal });
+        const boundariesRequest = axios.get<GeoJSON.FeatureCollection>('/api/gis/field-buildings/boundaries', {
+          signal: controller.signal,
+        });
+        // Their failure is reported below, after the index and access settle.
+        void savedRequest.catch(() => undefined);
+        void boundariesRequest.catch(() => undefined);
+        const [index, territory] = await Promise.all([
+          axios.get<HamletIndex>('/content/data/houses/index.json', { signal: controller.signal }),
+          axios.get<{ global: boolean; territories: unknown[]; hamletIds?: number[] }>('/api/gis/field-buildings/access', {
             signal: controller.signal,
-            // The base building file is large; the app-wide 60 s limit cut it off on slow links. Leaving the tab aborts it.
-            timeout: BASE_BUILDINGS_TIMEOUT_MS,
           }),
-          axios.get<GeoJSON.FeatureCollection<FieldHouse['geometry'], FieldHouse['properties']>>('/api/gis/field-buildings', {
-            signal: controller.signal,
-          }),
-          axios.get<{ global: boolean; territories: unknown[] }>('/api/gis/field-buildings/access', { signal: controller.signal }),
-          axios.get<GeoJSON.FeatureCollection>('/api/gis/field-buildings/boundaries', { signal: controller.signal }),
         ]);
-        const merged = new Map(base.data.features.map(h => [h.properties.buildingId, h]));
-        saved.data.features.forEach(h => merged.set(h.properties.buildingId, mergeSavedHouse(merged.get(h.properties.buildingId), h)));
-        setHouses([...merged.values()]);
+        const loader = createHamletHouseLoader({
+          index: index.data,
+          signal: controller.signal,
+          fetchHamlet: async (entry, signal) => (await axios.get<Collection>(hamletFileUrl(entry), { signal })).data.features,
+          onHouses: arriving => setHouses(previous => mergeHamletHouses(previous, arriving)),
+        });
+        loaderRef.current = loader;
+        // A hamlet-level viewer sees their own hamlets before the loading notice ends; everyone else loads by viewport.
+        const own = territory.data.hamletIds ?? [];
+        const ownLoads = Promise.allSettled(own.map(id => loader.loadHamlet(id)));
+        const [saved, hamlets] = await Promise.all([savedRequest, boundariesRequest]);
+        saved.data.features.forEach(h => savedBuildingIdsRef.current.add(h.properties.buildingId));
+        setHouses(previous => mergeSavedHouses(previous, saved.data.features));
         setAccess(territory.data);
         setHamletBoundaries(hamlets.data);
+        const results = await ownLoads;
+        if (controller.signal.aborted) return;
+        if (results.some(result => result.status === 'rejected')) setNotice(HAMLET_LOAD_FAILED);
         setLoading(false);
       } catch {
         if (!controller.signal.aborted) {
@@ -422,8 +530,45 @@ export default function FieldHouseMap({
       }
     };
     void load();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      loaderRef.current = null;
+    };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return undefined;
+    let timer = 0;
+    const onMoveEnd = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const loader = loaderRef.current;
+        if (!loader || mapRef.current !== map) return;
+        if (map.getZoom() < HAMLET_VIEWPORT_MIN_ZOOM) {
+          if (!loader.loaded().size && !zoomHintShownRef.current) {
+            zoomHintShownRef.current = true;
+            setNotice(ZOOM_IN_TO_LOAD);
+          }
+          return;
+        }
+        const bounds = map.getBounds();
+        const center = map.getCenter();
+        void loader
+          .loadViewport([bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()], [center.lng, center.lat])
+          .then(() => {
+            if (loaderRef.current !== loader) return;
+            if (loader.failed().size) setNotice(HAMLET_LOAD_FAILED);
+            else setNotice(current => (current === ZOOM_IN_TO_LOAD ? '' : current));
+          });
+      }, VIEWPORT_LOAD_DELAY_MS);
+    };
+    map.on('moveend', onMoveEnd);
+    return () => {
+      window.clearTimeout(timer);
+      map.off('moveend', onMoveEnd);
+    };
+  }, [ready]);
 
   useEffect(() => {
     if (!selected || access.global) return;
@@ -472,6 +617,7 @@ export default function FieldHouseMap({
             candidatesToSave.slice(offset, offset + 50).map(persistedHouse),
           );
           const confirmed = new Map(data.features.map(h => [h.properties.buildingId, h]));
+          confirmed.forEach((_h, id) => savedBuildingIdsRef.current.add(id));
           setHouses(previous =>
             previous.map(h => {
               const saved = confirmed.get(h.properties.buildingId);
@@ -563,7 +709,13 @@ export default function FieldHouseMap({
     map.on('load', () => {
       if (mapRef.current !== map) return;
       // promoteId lets a saved building be patched in place instead of reloading all features.
-      map.addSource('houses', { type: 'geojson', data: EMPTY, maxzoom: 20, promoteId: 'buildingId' });
+      map.addSource('houses', {
+        type: 'geojson',
+        data: EMPTY,
+        maxzoom: 20,
+        promoteId: 'buildingId',
+        attribution: HEIGHT_ATTRIBUTION,
+      });
       map.addLayer({
         id: 'houses-3d-outside',
         type: 'fill-extrusion',
@@ -575,6 +727,20 @@ export default function FieldHouseMap({
           'fill-extrusion-opacity': 0.84,
         },
       });
+      // Asphalt surface sits under the lowest building layer; roads arrive lazily and a failed load just leaves it empty.
+      map.addSource('road-surface', { type: 'geojson', data: EMPTY });
+      map.addLayer(
+        { id: 'road-surface', type: 'fill', source: 'road-surface', paint: { 'fill-color': ROAD_SURFACE_COLOR, 'fill-opacity': 1 } },
+        'houses-3d-outside',
+      );
+      loadRoads()
+        .then(roads => {
+          if (mapRef.current !== map) return;
+          (map.getSource('road-surface') as maplibregl.GeoJSONSource | undefined)?.setData(roadSurface(roads));
+          setFacadeRoads(roads);
+        })
+        .catch(() => undefined)
+        .finally(() => setRoadsWaitOver(true));
       map.addLayer({
         id: 'houses-3d',
         type: 'fill-extrusion',
@@ -585,7 +751,7 @@ export default function FieldHouseMap({
           'fill-extrusion-opacity': 0.88,
         },
       });
-      map.addSource('house-points', { type: 'geojson', data: EMPTY, promoteId: 'buildingId' });
+      map.addSource('house-points', { type: 'geojson', data: EMPTY, promoteId: 'buildingId', attribution: HEIGHT_ATTRIBUTION });
       map.addLayer({
         id: 'house-points',
         type: 'circle',
@@ -1023,13 +1189,20 @@ export default function FieldHouseMap({
   }, [ready, houses, indexed, layers.buildings, layers.empty]);
 
   useEffect(() => {
+    if (!ready || roadsWaitOver) return undefined;
+    const timer = window.setTimeout(() => setRoadsWaitOver(true), ROADS_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, roadsWaitOver]);
+
+  useEffect(() => {
     const map = mapRef.current;
     setThreeActive(false);
-    if (!map || !ready || loading || !threeEnabled || representation !== '3d' || !layers.buildings) return undefined;
+    if (!map || !ready || loading || !threeEnabled || representation !== '3d' || !layers.buildings || !roadsWaitOver) return undefined;
     let cancelled = false;
     let effects: FieldEffects | undefined;
     const [west, south, east, north] = baDiemCommuneBounds;
-    // Rebuild only for geometry or territory scope changes, never for selection or status filters.
+    // Rebuild only for geometry or territory scope changes, never for selection or status filters; hamlets arriving close
+    // together within THREE_REBUILD_DELAY_MS share one rebuild.
     const timer = window.setTimeout(() => {
       void import('../three/field-effects.js')
         .then(({ attachFieldEffects }) => {
@@ -1037,6 +1210,7 @@ export default function FieldHouseMap({
           effects = attachFieldEffects(map, {
             collection: { type: 'FeatureCollection', features: threeHouses },
             anchor: [(west + east) / 2, (south + north) / 2],
+            roads: facadeRoads,
             onError() {
               if (!cancelled) {
                 setThreeEnabled(false);
@@ -1047,6 +1221,7 @@ export default function FieldHouseMap({
           });
           effectsRef.current = effects;
           effects.setDisplayState(displayStatesRef.current);
+          effects.setFacadePhotos(facadePhotoListRef.current);
           pushHighlightsRef.current();
           return effects.ready.then(() => {
             if (!cancelled) setThreeActive(true);
@@ -1058,14 +1233,14 @@ export default function FieldHouseMap({
             setNotice('Không khởi tạo được hiệu ứng; bản đồ gốc vẫn hoạt động.');
           }
         });
-    }, 200);
+    }, THREE_REBUILD_DELAY_MS);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       effectsRef.current = null;
       effects?.dispose();
     };
-  }, [ready, loading, threeEnabled, threeHouses, representation, layers.buildings]);
+  }, [ready, loading, threeEnabled, threeHouses, representation, layers.buildings, facadeRoads, roadsWaitOver]);
 
   const displayStates = useMemo(
     () =>
@@ -1090,7 +1265,9 @@ export default function FieldHouseMap({
               ? occupied
                 ? COLORS[highestStatus(residents)]
                 : own
-              : (themeColor(theme, residents, themeNow, categoryMap) ?? own),
+              : theme === 'heightSource'
+                ? heightSourceColor(house.properties.heightSource ?? (house.properties.estimated === false ? 'manual' : undefined))
+                : (themeColor(theme, residents, themeNow, categoryMap) ?? own),
         };
       }),
     [houses, indexed, layers.occupied, layers.empty, status, theme, themeNow, categoryMap],
@@ -1107,11 +1284,13 @@ export default function FieldHouseMap({
           ? RECENCY_SCALE
           : theme === 'category'
             ? CATEGORY_SCALE.filter((item, index) => index !== 0 || categories?.subjectsVisible !== false)
-            : OCCUPANCY_SCALE;
+            : theme === 'heightSource'
+              ? HEIGHT_SOURCE_SCALE
+              : OCCUPANCY_SCALE;
   const themeLegend = [
     ...themeScale,
     { color: '#f97316', label: 'Vị trí tạm' }, // taste-skill-ignore: màu điểm tạm có sẵn của lớp bản đồ
-    ...(theme === 'occupancy' ? [] : [{ color: '#b6c9d6', label: 'Chưa có hộ' }]),
+    ...(theme === 'occupancy' || theme === 'heightSource' ? [] : [{ color: '#b6c9d6', label: 'Chưa có hộ' }]),
     ...(status === 'all' ? [] : [{ color: DIM_COLOR, label: 'Không khớp bộ lọc' }]),
   ];
   const displayStatesRef = useRef(displayStates);
@@ -1119,6 +1298,57 @@ export default function FieldHouseMap({
   useEffect(() => {
     effectsRef.current?.setDisplayState(displayStates);
   }, [displayStates]);
+  // Facade photos on the road-facing wall of the Three.js layer; reloaded after any photo change of a building.
+  const [facadePhotoRefs, setFacadePhotoRefs] = useState<FacadePhotoRef[]>([]);
+  // Bumped for a building whose photos changed, so a re-rectified photo with the same id is fetched again.
+  const facadePhotoVersionsRef = useRef(new Map<string, number>());
+  const facadePhotoRequestRef = useRef(0);
+  const refreshFacadePhotos = useCallback((changedBuildingId?: string) => {
+    if (changedBuildingId) facadePhotoVersionsRef.current.set(changedBuildingId, Date.now());
+    // Only the newest request may write the list; a slow older answer is dropped.
+    const request = ++facadePhotoRequestRef.current;
+    buildingPhotoService.facadePhotos().then(
+      refs => {
+        if (request === facadePhotoRequestRef.current) setFacadePhotoRefs(refs);
+      },
+      () => undefined,
+    );
+  }, []);
+  useEffect(() => {
+    if (ready) refreshFacadePhotos();
+  }, [ready, refreshFacadePhotos]);
+  // The Three.js copies (enriched heights/roofs), so a fallback photo matches the drawn wall; also limits photos to its scope.
+  const threeHouseById = useMemo(() => new Map(threeHouses.map(h => [h.properties.buildingId, h])), [threeHouses]);
+  const facadePhotoList = useMemo(
+    () =>
+      facadePhotoRefs.flatMap(ref => {
+        const house = threeHouseById.get(ref.buildingId);
+        if (!house) return [];
+        const geometry = house.geometry;
+        const version = facadePhotoVersionsRef.current.get(ref.buildingId);
+        return [
+          {
+            buildingId: String(house.id ?? house.properties.buildingId),
+            url: buildingPhotoService.contentUrl(ref.buildingId, ref.photoId, ref.variant) + (version ? `&v=${version}` : ''),
+            variant: ref.variant,
+            footprint: geometry.type === 'Polygon' ? geometry.coordinates[0] : geometry.coordinates[0]?.[0],
+            height: house.properties.height,
+            roofShape: house.properties.roofShape,
+          },
+        ];
+      }),
+    [facadePhotoRefs, threeHouseById],
+  );
+  const facadePhotoListRef = useRef(facadePhotoList);
+  facadePhotoListRef.current = facadePhotoList;
+  // Photos that failed to load are tried again only with a new list from the server, not on every scope/house change.
+  const facadeRefsSentRef = useRef<FacadePhotoRef[] | null>(null);
+  useEffect(() => {
+    // A layer attached later starts with no failed photos, so the refs count as sent even without one.
+    const retryFailed = facadeRefsSentRef.current !== facadePhotoRefs;
+    facadeRefsSentRef.current = facadePhotoRefs;
+    effectsRef.current?.setFacadePhotos(facadePhotoList, { retryFailed });
+  }, [facadePhotoList, facadePhotoRefs]);
   useEffect(() => {
     pushHighlightsRef.current();
   }, [selectedId, houseById]);
@@ -1171,6 +1401,7 @@ export default function FieldHouseMap({
     vectorStreetIds.forEach(id => show(id, layers.map || layers.darkStreets));
     // Online streets have no land fill of their own; match the light land of the offline street tiles.
     map.setPaintProperty('ground', 'background-color', layers.map && !layers.satellite && !layers.darkStreets ? '#f2efe9' : '#3a4036');
+    show('road-surface', layers.roads);
     show('boundary', layers.boundary);
     show('hamlet-boundaries', layers.hamlets);
     show('assigned-territories', layers.hamlets);
@@ -1266,6 +1497,7 @@ export default function FieldHouseMap({
       `/api/gis/field-buildings/${encodeURIComponent(house.properties.buildingId)}`,
       persistedHouse(house),
     );
+    savedBuildingIdsRef.current.add(data.properties.buildingId);
     setHouses(prev => {
       const index = prev.findIndex(h => h.properties.buildingId === data.properties.buildingId);
       return index < 0 ? [...prev, mergeSavedHouse(house, data)] : prev.map((h, i) => (i === index ? mergeSavedHouse(h, data) : h));
@@ -1306,7 +1538,7 @@ export default function FieldHouseMap({
   };
   const overview = () => {
     const map = mapRef.current;
-    if (!map || !houses.length) return;
+    if (!map) return;
     frameCommune(map);
   };
   useEffect(() => {
@@ -1369,7 +1601,7 @@ export default function FieldHouseMap({
         const center = map.getCenter();
         const canvas = frameMapCapture(map.getCanvas(), captureOfficer, [
           `Trích xuất: ${new Date().toLocaleString('vi-VN')} · Tâm bản đồ: ${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`,
-          `Zoom: ${map.getZoom().toFixed(1)} · ${houses.length.toLocaleString('vi-VN')} công trình · ${layers.darkStreets ? 'OpenFreeMap © OpenMapTiles, dữ liệu OpenStreetMap' : layers.map ? 'Bản đồ nền và ảnh vệ tinh hiện có của dự án' : 'Ảnh vệ tinh hiện có của dự án'}`,
+          `Zoom: ${map.getZoom().toFixed(1)} · ${houses.length.toLocaleString('vi-VN')} công trình · ${layers.darkStreets ? 'OpenFreeMap © OpenMapTiles, dữ liệu OpenStreetMap' : layers.map ? 'Bản đồ nền và ảnh vệ tinh hiện có của dự án' : 'Ảnh vệ tinh hiện có của dự án'} · Chiều cao: Google Open Buildings 2.5D (CC BY 4.0)`,
           ...(layers.temporaryHouseholds && temporaryHouseholds.length
             ? ['Điểm cam: vị trí hộ tạm, chưa xác minh; chưa liên kết công trình.']
             : []),
@@ -1405,9 +1637,8 @@ export default function FieldHouseMap({
       { padding: 56, maxZoom: 17.8, pitch: 58, bearing: -18, duration: 900 },
     );
   };
-  // "lat, lng" search: fly there, drop a pin and select the building that contains the point, if any.
-  const goToCoordinate = ([lng, lat]: [number, number]) => {
-    setQuickSearch('');
+  // "lat, lng" search: load the hamlet there, then fly there, drop a pin and select the building that contains the point, if any.
+  const showCoordinate = ([lng, lat]: [number, number], loadFailed: boolean) => {
     const map = mapRef.current;
     if (!map) return;
     coordinateMarkerRef.current?.remove();
@@ -1421,13 +1652,43 @@ export default function FieldHouseMap({
       setMode('select');
     }
     map.flyTo({ center: [lng, lat], zoom: 19, pitch: representation === '3d' ? 55 : 0, duration: 800 });
-    setNotice(target ? '' : `Không có công trình đã lưu tại ${lat.toFixed(6)}, ${lng.toFixed(6)}; đã cắm ghim vị trí.`);
+    setNotice(
+      target
+        ? ''
+        : loadFailed
+          ? HAMLET_LOAD_FAILED
+          : `Không có công trình đã lưu tại ${lat.toFixed(6)}, ${lng.toFixed(6)}; đã cắm ghim vị trí.`,
+    );
   };
-  const jumpToHousehold = (h: HouseholdFacility) => {
+  // Only the latest search, jump or route may fly or select: a slower hamlet load must not override a newer request
+  // or a building the user picked meanwhile.
+  const focusRequestRef = useRef(0);
+  const beginFocusRequest = () => {
+    const token = ++focusRequestRef.current;
+    const selectedAtStart = liveRef.current.selectedId;
+    return () => focusRequestRef.current === token && liveRef.current.selectedId === selectedAtStart;
+  };
+  const goToCoordinate = (point: [number, number]) => {
     setQuickSearch('');
-    if ((containerRef.current?.clientWidth ?? 1000) <= 1024 || window.matchMedia?.(COMPACT_MAP_QUERY).matches) {
-      setLayersOpen(false);
+    closePhoneSearch();
+    if (!mapRef.current) return;
+    const current = beginFocusRequest();
+    const loader = loaderRef.current;
+    if (!loader) {
+      showCoordinate(point, false);
+      return;
     }
+    // The hamlet's buildings reach `houses` on the next render, so the selection runs after that commit.
+    const show = (loadFailed: boolean) =>
+      afterCommit(() => {
+        if (current()) deferredActionsRef.current.showCoordinate(point, loadFailed);
+      });
+    void loader.loadAt(point).then(
+      () => show(false),
+      () => show(true),
+    );
+  };
+  const showHousehold = (h: HouseholdFacility) => {
     const bId = buildingByHouseholdId.get(h.id);
     const bHouse = bId ? houseById.get(bId) : undefined;
     if (bId && bHouse) {
@@ -1451,6 +1712,32 @@ export default function FieldHouseMap({
       mapRef.current?.easeTo({ center: [lng, lat], pitch: 55 });
     }
     onSelect(h);
+  };
+  // A household matched by coordinates may sit in a hamlet not loaded yet: load it before looking for its building.
+  const jumpToHousehold = (h: HouseholdFacility) => {
+    setQuickSearch('');
+    closePhoneSearch();
+    if ((containerRef.current?.clientWidth ?? 1000) <= 1024 || window.matchMedia?.(COMPACT_MAP_QUERY).matches) {
+      setLayersOpen(false);
+    }
+    const current = beginFocusRequest();
+    const [lat, lng] = h.coordinates ?? [];
+    const loader = loaderRef.current;
+    if (!loader || buildingByHouseholdId.has(h.id) || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      showHousehold(h);
+      return;
+    }
+    void loader.loadAt([lng, lat]).then(
+      () =>
+        afterCommit(() => {
+          if (current()) deferredActionsRef.current.showHousehold(h);
+        }),
+      () => {
+        if (!current()) return;
+        setNotice(HAMLET_LOAD_FAILED);
+        showHousehold(h);
+      },
+    );
   };
 
   const navigateToHouse = (house: FieldHouse) => {
@@ -1486,10 +1773,9 @@ export default function FieldHouseMap({
       graph: nav.graph,
     });
   // "Chỉ đường" from a household record: its building when linked, otherwise its provisional point.
-  useEffect(() => {
-    if (!navigation || !routeTarget) return;
-    const household = households.find(h => h.id === routeTarget.householdId);
-    const bId = buildingByHouseholdId.get(routeTarget.householdId);
+  const startRoute = (householdId: string) => {
+    const household = households.find(h => h.id === householdId);
+    const bId = buildingByHouseholdId.get(householdId);
     const house = bId ? houseById.get(bId) : undefined;
     if (house) {
       setSelectedId(house.properties.buildingId);
@@ -1506,7 +1792,34 @@ export default function FieldHouseMap({
     } else {
       setNotice('Hộ chưa có vị trí trên bản đồ nên chưa chỉ đường được.');
     }
-  }, [routeTarget?.nonce]);
+  };
+  const deferredActionsRef = useRef({ showCoordinate, showHousehold, startRoute });
+  deferredActionsRef.current = { showCoordinate, showHousehold, startRoute };
+  // Waits for the first load, then loads the household's hamlet so a building matched by coordinates is found.
+  const routedNonceRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!navigation || !routeTarget || loading || routedNonceRef.current === routeTarget.nonce) return;
+    routedNonceRef.current = routeTarget.nonce;
+    const { householdId } = routeTarget;
+    const current = beginFocusRequest();
+    const [lat, lng] = households.find(h => h.id === householdId)?.coordinates ?? [];
+    const loader = loaderRef.current;
+    if (!loader || buildingByHouseholdId.has(householdId) || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+      startRoute(householdId);
+      return;
+    }
+    void loader.loadAt([lng as number, lat as number]).then(
+      () =>
+        afterCommit(() => {
+          if (current()) deferredActionsRef.current.startRoute(householdId);
+        }),
+      () => {
+        if (!current()) return;
+        setNotice(HAMLET_LOAD_FAILED);
+        startRoute(householdId);
+      },
+    );
+  }, [routeTarget?.nonce, loading]);
 
   const handleToggleThree = () => {
     const next = !threeEnabled;
@@ -1576,6 +1889,8 @@ export default function FieldHouseMap({
       setIs3DPitch(false);
       overview();
     } else {
+      // The picked hamlet's buildings load even when the map is too far out for viewport loading.
+      void loaderRef.current?.loadHamlet(Number(val)).catch(() => setNotice(HAMLET_LOAD_FAILED));
       const target = realHamlets.find(f => String(f.properties?.hamletId) === val);
       if (target) {
         const shapes = territoryPolygons(target.geometry).map(geometry =>
@@ -1617,8 +1932,51 @@ export default function FieldHouseMap({
     { key: 'reset-view', label: 'Đặt lại góc nhìn', disabled: !ready, onSelect: handleResetView },
     { key: 'guide', label: 'Hướng dẫn', onSelect: () => setGuideOpen(true) },
   ];
+  // Phones keep only five buttons on the bar; drawing joins the shared tool list in the "…" menu.
+  const phoneToolByKey = new Map(compactToolItems.map(item => [item.key, item]));
+  if (canLink && mayWriteTerritory)
+    phoneToolByKey.set('draw', {
+      key: 'draw',
+      label: 'Vẽ khối nhà',
+      disabled: !ready || loading || busy || mode !== 'select',
+      onSelect: handleStartDraw,
+    });
+  const phoneToolItems = PHONE_TOOL_ORDER.flatMap(key => phoneToolByKey.get(key) ?? []);
+  const temporaryCount = temporaryHouseholds.length.toLocaleString('vi-VN');
+  const showTemporaryWarning = layers.temporaryHouseholds && temporaryHouseholds.length > 0;
+  // A list left open must not come back on its own when the warning reappears.
+  useEffect(() => {
+    if (!showTemporaryWarning || !phoneToolbar) setTemporaryListOpen(false);
+  }, [showTemporaryWarning, phoneToolbar]);
+  useEffect(() => {
+    if (!temporaryListOpen) setTemporaryFilter('');
+  }, [temporaryListOpen]);
+  const deferredTemporaryFilter = useDeferredValue(temporaryFilter);
+  const temporaryListed = useMemo(
+    () =>
+      deferredTemporaryFilter.trim()
+        ? searchHouseholds(temporaryHouseholds, deferredTemporaryFilter, TEMPORARY_LIST_LIMIT)
+        : temporaryHouseholds.slice(0, TEMPORARY_LIST_LIMIT),
+    [temporaryHouseholds, deferredTemporaryFilter],
+  );
+  const temporaryHidden = deferredTemporaryFilter.trim() ? 0 : Math.max(0, temporaryHouseholds.length - TEMPORARY_LIST_LIMIT);
+  const scopePicker =
+    threeEnabled && access.global && territoryShapes.length === 0 && realHamlets.length > 0 ? (
+      <label className="field-scope-picker">
+        <span className="field-scope-picker-label">Phạm vi ấp:</span>
+        <select aria-label="Phạm vi ấp áp dụng Three.js" value={effectiveScopeHamletId} onChange={e => handleScopeChange(e.target.value)}>
+          {realHamlets.map(f => (
+            <option key={String(f.properties?.hamletId)} value={String(f.properties?.hamletId)}>
+              {String(f.properties?.name)}
+            </option>
+          ))}
+          <option value="ALL">Toàn xã Bà Điểm ({houses.length.toLocaleString('vi-VN')} nhà)</option>
+        </select>
+      </label>
+    ) : null;
   const layersContent = (
     <>
+      {phoneToolbar && scopePicker}
       {(
         [
           ['satellite', 'Ảnh vệ tinh'],
@@ -1626,6 +1984,7 @@ export default function FieldHouseMap({
           ['darkStreets', 'Đường phố nền tối (cần Internet)'],
           ['boundary', 'Ranh giới xã'],
           ['hamlets', 'Ranh giới ấp / phạm vi được giao'],
+          ['roads', 'Mặt đường'],
           ['buildings', 'Công trình'],
           ['occupied', 'Nhà có thông tin hộ dân'],
           ['empty', 'Nhà chưa có hộ dân'],
@@ -1697,8 +2056,8 @@ export default function FieldHouseMap({
             <strong>{threeHouses.length.toLocaleString('vi-VN')}</strong> công trình
           </summary>
           <span>
-            Áp dụng cho công trình thuộc phạm vi quản lý (nhấp nhô 1–5 tầng, mái ngói/mái bằng); công trình ngoài phạm vi giữ nguyên · Thuộc
-            tính minh họa từ GeoJSON dùng chung, không phải khảo sát thực tế.
+            Áp dụng cho công trình thuộc phạm vi quản lý (chiều cao theo dữ liệu, tối đa 20 tầng, mái ngói/mái bằng); công trình ngoài phạm
+            vi giữ nguyên · Thuộc tính minh họa từ GeoJSON dùng chung, không phải khảo sát thực tế.
           </span>
         </details>
       )}
@@ -1716,116 +2075,151 @@ export default function FieldHouseMap({
             {loading ? 'Đang tải công trình…' : `${houses.length.toLocaleString('vi-VN')} công trình`}
           </span>
         </div>
-        <div className="field-quick-search">
-          <input
-            type="search"
-            aria-label="Tìm nhanh hộ dân trên bản đồ 3D"
-            placeholder="Tìm chủ hộ, số nhà + đường, cơ sở, tọa độ…"
-            value={quickSearch}
-            role="combobox"
-            aria-expanded={quickMatches.length > 0}
-            aria-controls="field-quick-results"
-            aria-activedescendant={quickMatches.length ? `field-quick-${quickMatches[quickActive]?.id}` : undefined}
-            autoComplete="off"
-            onChange={e => setQuickSearch(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Escape') setQuickSearch('');
-              const coordinate = parseCoordinateQuery(quickSearch);
-              if (e.key === 'Enter' && coordinate) {
-                e.preventDefault();
-                goToCoordinate(coordinate);
-                return;
-              }
-              if (!quickMatches.length) return;
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault();
-                const step = e.key === 'ArrowDown' ? 1 : -1;
-                const nextIndex = (quickActive + step + quickMatches.length) % quickMatches.length;
-                setQuickActive(nextIndex);
-                document.getElementById(`field-quick-${quickMatches[nextIndex].id}`)?.scrollIntoView?.({ block: 'nearest' });
-              }
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                jumpToHousehold(quickMatches[quickActive] ?? quickMatches[0]);
-              }
-            }}
-          />
-          {quickMatches.length > 0 && (
-            <div id="field-quick-results" className="field-quick-results" role="listbox" aria-label="Gợi ý hộ dân trên bản đồ">
-              {quickMatches.map((h, index) => {
-                const bId = buildingByHouseholdId.get(h.id);
-                return (
-                  <button
-                    key={h.id}
-                    id={`field-quick-${h.id}`}
-                    type="button"
-                    role="option"
-                    aria-selected={index === quickActive}
-                    tabIndex={-1}
-                    className={index === quickActive ? 'field-quick-item field-quick-item-active' : 'field-quick-item'}
-                    onMouseEnter={() => setQuickActive(index)}
-                    onClick={() => jumpToHousehold(h)}
-                  >
-                    <strong>
-                      <i className="field-status-dot" style={{ background: COLORS[h.status] }} aria-hidden="true" />
-                      {h.ownerName}
-                    </strong>
-                    <span>
-                      {h.code} · {h.houseNumber} {h.street} · {bId ? 'Đã gắn khối nhà 3D' : 'Điểm tọa độ'}
-                    </span>
-                  </button>
-                );
-              })}
-              {quickMatches.length === QUICK_RESULT_LIMIT && (
-                <small className="field-quick-more">Hiện {QUICK_RESULT_LIMIT} kết quả đầu — gõ thêm để thu hẹp.</small>
-              )}
-            </div>
-          )}
-          {quickCoordinate && (
-            <div className="field-quick-results" role="listbox" aria-label="Đi tới tọa độ">
-              <button
-                type="button"
-                role="option"
-                aria-selected
-                className="field-quick-item field-quick-item-active"
-                onClick={() => goToCoordinate(quickCoordinate)}
-              >
-                <strong>Đi tới tọa độ</strong>
-                <span>
-                  {quickCoordinate[1].toFixed(6)}, {quickCoordinate[0].toFixed(6)} · Enter để bay tới và cắm ghim
-                </span>
-              </button>
-            </div>
-          )}
-          {!quickCoordinate && deferredQuickSearch.trim() && quickMatches.length === 0 && (
-            <div className="field-quick-results" role="status">
-              <small className="field-quick-more">Không tìm thấy hộ dân phù hợp trong phạm vi bản đồ.</small>
-            </div>
-          )}
-        </div>
-        {threeEnabled && access.global && territoryShapes.length === 0 && realHamlets.length > 0 && (
-          <label className="field-scope-picker">
-            <span className="field-scope-picker-label">Phạm vi ấp:</span>
-            <select
-              aria-label="Phạm vi ấp áp dụng Three.js"
-              value={effectiveScopeHamletId}
-              onChange={e => handleScopeChange(e.target.value)}
-            >
-              {realHamlets.map(f => (
-                <option key={String(f.properties?.hamletId)} value={String(f.properties?.hamletId)}>
-                  {String(f.properties?.name)}
-                </option>
-              ))}
-              <option value="ALL">Toàn xã Bà Điểm ({houses.length.toLocaleString('vi-VN')} nhà)</option>
-            </select>
-          </label>
+        {showQuickSearch && (
+          <div ref={quickSearchBoxRef} id="field-quick-search" className="field-quick-search">
+            <input
+              ref={quickSearchInputRef}
+              type="search"
+              aria-label="Tìm nhanh hộ dân trên bản đồ 3D"
+              placeholder="Tìm chủ hộ, số nhà + đường, cơ sở, tọa độ…"
+              value={quickSearch}
+              role="combobox"
+              aria-expanded={quickMatches.length > 0}
+              aria-controls="field-quick-results"
+              aria-activedescendant={quickMatches.length ? `field-quick-${quickMatches[quickActive]?.id}` : undefined}
+              autoComplete="off"
+              onChange={e => setQuickSearch(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Escape') {
+                  if (phoneToolbar && !quickSearch) {
+                    closePhoneSearch();
+                    return;
+                  }
+                  setQuickSearch('');
+                }
+                const coordinate = parseCoordinateQuery(quickSearch);
+                if (e.key === 'Enter' && coordinate) {
+                  e.preventDefault();
+                  goToCoordinate(coordinate);
+                  return;
+                }
+                if (!quickMatches.length) return;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  const step = e.key === 'ArrowDown' ? 1 : -1;
+                  const nextIndex = (quickActive + step + quickMatches.length) % quickMatches.length;
+                  setQuickActive(nextIndex);
+                  document.getElementById(`field-quick-${quickMatches[nextIndex].id}`)?.scrollIntoView?.({ block: 'nearest' });
+                }
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  jumpToHousehold(quickMatches[quickActive] ?? quickMatches[0]);
+                }
+              }}
+            />
+            {quickMatches.length > 0 && (
+              <div id="field-quick-results" className="field-quick-results" role="listbox" aria-label="Gợi ý hộ dân trên bản đồ">
+                {quickMatches.map((h, index) => {
+                  const bId = buildingByHouseholdId.get(h.id);
+                  return (
+                    <button
+                      key={h.id}
+                      id={`field-quick-${h.id}`}
+                      type="button"
+                      role="option"
+                      aria-selected={index === quickActive}
+                      tabIndex={-1}
+                      className={index === quickActive ? 'field-quick-item field-quick-item-active' : 'field-quick-item'}
+                      onMouseEnter={() => setQuickActive(index)}
+                      onClick={() => jumpToHousehold(h)}
+                    >
+                      <strong>
+                        <i className="field-status-dot" style={{ background: COLORS[h.status] }} aria-hidden="true" />
+                        {h.ownerName}
+                      </strong>
+                      <span>
+                        {h.code} · {h.houseNumber} {h.street} · {bId ? 'Đã gắn khối nhà 3D' : 'Điểm tọa độ'}
+                      </span>
+                    </button>
+                  );
+                })}
+                {quickMatches.length === QUICK_RESULT_LIMIT && (
+                  <small className="field-quick-more">Hiện {QUICK_RESULT_LIMIT} kết quả đầu — gõ thêm để thu hẹp.</small>
+                )}
+              </div>
+            )}
+            {quickCoordinate && (
+              <div className="field-quick-results" role="listbox" aria-label="Đi tới tọa độ">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected
+                  className="field-quick-item field-quick-item-active"
+                  onClick={() => goToCoordinate(quickCoordinate)}
+                >
+                  <strong>Đi tới tọa độ</strong>
+                  <span>
+                    {quickCoordinate[1].toFixed(6)}, {quickCoordinate[0].toFixed(6)} · Enter để bay tới và cắm ghim
+                  </span>
+                </button>
+              </div>
+            )}
+            {!quickCoordinate && deferredQuickSearch.trim() && quickMatches.length === 0 && (
+              <div className="field-quick-results" role="status">
+                <small className="field-quick-more">Không tìm thấy hộ dân phù hợp trong phạm vi bản đồ.</small>
+              </div>
+            )}
+          </div>
         )}
+        {!phoneToolbar && scopePicker}
         <div
-          className={`field-map-actions${compactToolbar ? ' field-map-actions--compact' : ''}`}
+          className={`field-map-actions${compactToolbar ? ' field-map-actions--compact' : ''}${phoneToolbar ? ' field-map-actions--phone' : ''}`}
           role="toolbar"
           aria-label="Điều khiển bản đồ 3D"
         >
-          {compactToolbar ? (
+          {phoneToolbar ? (
+            <>
+              <button
+                type="button"
+                aria-pressed={is3DPitch}
+                aria-label="2D/3D"
+                title={is3DPitch ? 'Chuyển sang nhìn 2D từ trên' : 'Chuyển sang góc nghiêng 3D'}
+                disabled={!ready}
+                onClick={handleToggle2D3D}
+              >
+                2D/3D
+              </button>
+              {navigation && (
+                <button
+                  type="button"
+                  aria-pressed={nav.locating}
+                  aria-label={nav.locating ? 'Tắt vị trí của tôi' : 'Vị trí của tôi'}
+                  disabled={!ready}
+                  title="Hiện vị trí hiện tại của tôi trên bản đồ (vị trí chỉ dùng trên thiết bị này)"
+                  onClick={nav.toggleLocating}
+                >
+                  {nav.locating ? 'Tắt vị trí' : 'Vị trí của tôi'}
+                </button>
+              )}
+              <button
+                ref={phoneSearchButtonRef}
+                type="button"
+                aria-expanded={phoneSearchOpen}
+                aria-controls={phoneSearchOpen ? 'field-quick-search' : undefined}
+                title="Tìm chủ hộ, số nhà + đường, cơ sở, tọa độ"
+                onClick={() => {
+                  if (phoneSearchOpen) setQuickSearch('');
+                  setPhoneSearchOpen(open => !open);
+                }}
+              >
+                Tìm
+              </button>
+              <button type="button" aria-expanded={layersOpen} title="Layer & bộ lọc" onClick={() => setLayersOpen(prev => !prev)}>
+                Lớp
+              </button>
+              <ActionMenu label="…" ariaLabel="Công cụ khác" align="right" items={phoneToolItems} className="field-tools-menu" />
+            </>
+          ) : compactToolbar ? (
             <>
               <button
                 type="button"
@@ -1982,6 +2376,20 @@ export default function FieldHouseMap({
             </>
           )}
         </div>
+        {phoneToolbar && showTemporaryWarning && (
+          <button
+            type="button"
+            className="field-temporary-chip"
+            aria-haspopup="dialog"
+            aria-expanded={temporaryListOpen}
+            aria-label={`${temporaryCount} hộ chưa khớp khối nhà`}
+            title="Điểm cam là vị trí tạm, chưa xác minh; chưa liên kết khối nhà"
+            onClick={() => setTemporaryListOpen(true)}
+          >
+            <span aria-hidden="true">●</span>
+            {temporaryCount}
+          </button>
+        )}
       </header>
       {error && (
         <p role="alert" className="field-error">
@@ -2016,14 +2424,19 @@ export default function FieldHouseMap({
           </span>
         </details>
       )}
-      {layers.temporaryHouseholds && temporaryHouseholds.length > 0 && (
+      {!phoneToolbar && showTemporaryWarning && (
         <p className="field-temporary-notice">
-          <span aria-hidden="true">●</span> {temporaryHouseholds.length.toLocaleString('vi-VN')} hộ/nhóm địa chỉ · Điểm cam là vị trí tạm,
-          chưa xác minh; chưa liên kết khối nhà.
+          <span aria-hidden="true">●</span> {temporaryCount} hộ/nhóm địa chỉ · Điểm cam là vị trí tạm, chưa xác minh; chưa liên kết khối
+          nhà.
         </p>
       )}
       <div className="field-map-body">
         <div ref={containerRef} className="field-map-canvas" />
+        {phoneToolbar && loading && (
+          <span className="field-count-badge field-phone-loading" role="status">
+            Đang tải…
+          </span>
+        )}
         <div ref={tooltipRef} className="field-hover-tip" role="tooltip" hidden />
         <div className="field-mouse-help">
           Kéo chuột trái: di chuyển · Kéo chuột phải ngang: xoay · Kéo chuột phải dọc: nghiêng · Lăn chuột: zoom tại con trỏ
@@ -2058,6 +2471,56 @@ export default function FieldHouseMap({
             {layersContent}
           </details>
         )}
+        <ResponsiveDialog
+          open={phoneToolbar && showTemporaryWarning && temporaryListOpen}
+          onClose={() => setTemporaryListOpen(false)}
+          title="Hộ chưa khớp khối nhà"
+          size="sm"
+          portalContainer={dialogPortalContainer}
+          className="field-temporary-dialog"
+        >
+          <p className="field-temporary-dialog-note">
+            {temporaryCount} hộ/nhóm địa chỉ · Điểm cam là vị trí tạm, chưa xác minh; chưa liên kết khối nhà.
+          </p>
+          <input
+            type="search"
+            className="field-temporary-filter"
+            aria-label="Lọc theo tên chủ hộ, địa chỉ"
+            placeholder="Lọc theo tên chủ hộ, địa chỉ"
+            autoComplete="off"
+            value={temporaryFilter}
+            onChange={e => setTemporaryFilter(e.target.value)}
+          />
+          <ul className="field-temporary-list">
+            {temporaryListed.map(h => (
+              <li key={h.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTemporaryListOpen(false);
+                    jumpToHousehold(h);
+                  }}
+                >
+                  <strong>{h.ownerName}</strong>
+                  <span>
+                    {h.code} · {h.houseNumber} {h.street}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {temporaryHidden > 0 && (
+            <p className="field-temporary-dialog-note">Còn {temporaryHidden.toLocaleString('vi-VN')} hộ, nhập để lọc</p>
+          )}
+          {deferredTemporaryFilter.trim() && temporaryListed.length === 0 && (
+            <p className="field-temporary-dialog-note" role="status">
+              Không có hộ phù hợp.
+            </p>
+          )}
+          {deferredTemporaryFilter.trim() && temporaryListed.length === TEMPORARY_LIST_LIMIT && (
+            <p className="field-temporary-dialog-note">Hiện {TEMPORARY_LIST_LIMIT} kết quả đầu — gõ thêm để thu hẹp.</p>
+          )}
+        </ResponsiveDialog>
         <ResponsiveDialog
           open={guideOpen}
           onClose={() => setGuideOpen(false)}
@@ -2254,15 +2717,30 @@ export default function FieldHouseMap({
               </button>
             </div>
             <div className="field-meta-card">
+              <p className="field-meta-title">{selectedTitle}</p>
               <p className="field-id">{selectedId}</p>
+              <BuildingPhotoStrip
+                key={selectedId}
+                house={selected}
+                // View-only users see the photos but no photo controls.
+                canManage={canLink && canManageSelected}
+                portalContainer={dialogPortalContainer}
+                onPhotosChanged={() => refreshFacadePhotos(selected.properties.buildingId)}
+                // Called only after the server refused an upload with 409 (no saved record yet).
+                onBeforeUpload={async () => {
+                  await persist(selected);
+                }}
+              />
               <div className="field-meta-row">
                 <p>
-                  Chiều cao: {selected.properties.height} m {selected.properties.estimated ? '(giả lập)' : ''}
+                  Chiều cao: {selected.properties.height.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} m
+                  {selectedLevels ? ` · ${selectedLevels} tầng` : ''}
                 </p>
                 <button type="button" onClick={zoomSelected}>
                   Zoom tới khối nhà
                 </button>
               </div>
+              <HeightSourceBadge source={selectedHeightSource} />
               {navigation && (
                 <button
                   type="button"
@@ -2277,8 +2755,30 @@ export default function FieldHouseMap({
               )}
             </div>
             {mode === 'select' && canLink && canManageSelected && (
+              <ConfirmFloorsControl
+                key={`floors-${selectedId}`}
+                house={selected}
+                busy={busy}
+                onSave={async updated => {
+                  let failed = false;
+                  await act(async () => {
+                    try {
+                      await persist(updated);
+                    } catch (err) {
+                      failed = true;
+                      throw err;
+                    }
+                    setNotice(`Đã xác nhận ${updated.properties.levels} tầng cho khối nhà.`);
+                  });
+                  // act() reports the reason on the map; the control also needs to know so it can say the count was not saved.
+                  if (failed) throw Error('Chưa lưu được số tầng.');
+                }}
+              />
+            )}
+            {mode === 'select' && canLink && canManageSelected && (
               <FieldHousePropertiesEditor
-                key={selectedId}
+                // A confirmed floor count restarts the editor so its draft cannot save the old height back.
+                key={`${selectedId}:${selected.properties.heightSource === 'manual' ? selected.properties.levels : ''}`}
                 house={selected}
                 busy={busy}
                 onSave={updated =>

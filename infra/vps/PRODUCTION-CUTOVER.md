@@ -90,7 +90,7 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
 
 ## Current serving state (reviewed 2026-11-10)
 
-- Public site serves production: image `police-app-production:20261201-1` since 2026-12-01 (previously `20261123-2`, `20261123-1`, `20261119-1`, `20261118-1`, `20261117-1`, `20261116-1`) (see the release section below; this review paragraph describes the 2026-11-10 state) (rollback candidates `20261111-2`, `20261111-1`, `20261108-1`, `20261107-2`, `20261107-1` stay on the host), realm `jhipster`, database container `police-production-candidate-db-20261105` with the restricted `police_runtime` role.
+- Public site serves production: image `police-app-production:20261209-1` since 2026-12-08 UTC (previously `20261201-1`, `20261123-2`, `20261123-1`, `20261119-1`, `20261118-1`, `20261117-1`, `20261116-1`) (see the release section below; this review paragraph describes the 2026-11-10 state) (rollback candidates `20261111-2`, `20261111-1`, `20261108-1`, `20261107-2`, `20261107-1` stay on the host), realm `jhipster`, database container `police-production-candidate-db-20261105` with the restricted `police_runtime` role.
 - Read-only review evidence: public root 200, issuer `https://sunnytech.cloud/realms/jhipster`, anonymous RBAC 401, `staging-manifest.json`, `/admin/` and `/management/health` 404, MapLibre worker asset 200. `/realms/master/*` reaches only the application's SPA fallback, not Keycloak. Production, staging, audit-export and certbot units last ran with `Result=success`; root disk 52% used.
 - The staging application and realm `police-staging` remain publicly discoverable on the same host. Decide whether staging should stay public now that production is live.
 - Duplicate response headers: Cloudflare adds `Strict-Transport-Security: max-age=31536000; includeSubDomains` while the origin sends `max-age=86400`, and both the application CSP and an Nginx `frame-ancestors 'none'` CSP are present beside `X-Frame-Options: SAMEORIGIN`. Not a functional fault; unify deliberately (the Cloudflare value commits every subdomain to HTTPS for a year).
@@ -156,6 +156,15 @@ All steps below were executed on the VPS with root-only scripts; no secret mater
 - **Rollback:** `update-production-app.py police-app-production:20261113-2 --rollback`.
   - The schema changes are additive, so the old code ignores the new tables.
   - The old code reads inspection photos only from `gis_inspection_photo`, which is now empty. Photos taken after this release would not show until the release is restored.
+
+## Release 20261209-1 — UI page shell, split list/detail views, overview/roster/records/settings/map UI pass (2026-12-08 UTC)
+
+- **Source and tests:** commit `3bd7900` (`origin/feature/ui-page-shell`, 47 commits after `4a0d545`), separate worktree; `mvn -Pprod,vps clean verify` BUILD SUCCESS (backend 367 unit, 61 skipped gated; 372/372 integration; frontend 747/747). No new Liquibase changeset; backend changes limited to `RosterService`, `RosterMovementService`, `RosterResource`, `KeycloakAdminClient`.
+- **Artifact:** audit PASS; JAR SHA256 `9d5e153a39ec74e3cbd89fe7fa2c8622b9d01245ed670c84282fddb41de982fc`; image `police-app-production:20261209-1` (`sha256:a8be10395466…`), built from the same `App.Dockerfile` as `20261201-1`.
+- **`update-production-app.py` (unit `police-release-20261209-1`): `PRODUCTION_APP_UPDATED`, `liveVerified: true`.** Gate backup `production-backups/production-20261208T172048Z-98db4e778ab445249bb176b13cc2ddf4.tar.gz.gpg` SUCCESS; changesets still 63.
+- **Independent checks:** container healthy, no ERROR/Exception after start; `/`, `/dashboard`, `/sign-in` 200; `/api/rbac/me` and `/api/boarding-houses/summary` 401 without a session; `/management/info` 404. Signed-in flow not checked by the agent.
+- **Rollback:** `update-production-app.py police-app-production:20261201-1 --rollback` (no schema change).
+- **TC2 boarding-house data fix (applied before this release):** `scripts/data-fix/tc2-boarding-houses.sql`, runbook `docs/data-fix-tc2-boarding-houses.md`. Local encrypted backup `production-20261208T170654Z.tar.gz.gpg` first; dry run and rehearsal matched local (28 boarding houses, 159 empty provisional households deleted, 0 kept, 104 rooms, 387 tenancies). Applied as run_id `ccdf4772-8cdd-412b-8de3-5341c4e02602`; a second dry run finds nothing to change; the rollback dry run passes. TC2 households 1,291 → 1,132.
 
 ## Release 20261201-1 — cache account and role reads from Keycloak (2026-12-01)
 

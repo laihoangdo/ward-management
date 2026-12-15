@@ -1,0 +1,517 @@
+{
+  "version": 1,
+  "boundaryVersion": "pdf-20261018-v1",
+  "generatedFrom": "badiem-houses.geojson",
+  "hamlets": [
+    {
+      "id": 1,
+      "code": "27592-BACLAN",
+      "name": "Bắc Lân",
+      "file": "27592-BACLAN.json",
+      "bbox": [106.5945565, 10.8491933, 106.6004204, 10.853994],
+      "count": 918,
+      "bytes": 520093,
+      "sha256": "4fce6ad24dd029a0671271fa8fc17024498c6e1df6319d6fff84b9e4b8307f1a"
+    },
+    {
+      "id": 2,
+      "code": "27592-BACLAN-1",
+      "name": "Bắc Lân 1",
+      "file": "27592-BACLAN-1.json",
+      "bbox": [106.5962254, 10.852026, 106.6018009, 10.8579445],
+      "count": 1500,
+      "bytes": 850510,
+      "sha256": "fcc758a09d39a55cd8df08c4c1544f252be3998cb8e9356e7862a48bf3fc3ebc"
+    },
+    {
+      "id": 3,
+      "code": "27592-BACLAN-2",
+      "name": "Bắc Lân 2",
+      "file": "27592-BACLAN-2.json",
+      "bbox": [106.5953892, 10.8462657, 106.6003233, 10.8517959],
+      "count": 922,
+      "bytes": 521694,
+      "sha256": "bb33b9f5e711a15653db296b0a453bbfeae013ca782b234a83ccec3a14272c99"
+    },
+    {
+      "id": 4,
+      "code": "27592-DONGLAN",
+      "name": "Đông Lân",
+      "file": "27592-DONGLAN.json",
+      "bbox": [106.6085163, 10.8433703, 106.6137567, 10.8493784],
+      "count": 1536,
+      "bytes": 870611,
+      "sha256": "ab6ffd3b12065e2325a26a1a6502e32b35cdcda6a8116c9c0a27490afbdaaec4"
+    },
+    {
+      "id": 5,
+      "code": "27592-DONGLAN-1",
+      "name": "Đông Lân 1",
+      "file": "27592-DONGLAN-1.json",
+      "bbox": [106.6088067, 10.8398434, 106.6147492, 10.8444248],
+      "count": 1372,
+      "bytes": 777986,
+      "sha256": "4237b97295aafe9595838b244fabf688c2555f1ce1d64689303615c3cdfcb47b"
+    },
+    {
+      "id": 6,
+      "code": "27592-DONGLAN-2",
+      "name": "Đông Lân 2",
+      "file": "27592-DONGLAN-2.json",
+      "bbox": [106.6050879, 10.8432252, 106.6094879, 10.845868],
+      "count": 796,
+      "bytes": 450220,
+      "sha256": "69cb276018542309cb3ae79411c047e19367294ecfb28ea1c5ad20fc1ecb19f1"
+    },
+    {
+      "id": 7,
+      "code": "27592-DONGLAN-3",
+      "name": "Đông Lân 3",
+      "file": "27592-DONGLAN-3.json",
+      "bbox": [106.6039706, 10.8402605, 106.6091982, 10.8444762],
+      "count": 1316,
+      "bytes": 744979,
+      "sha256": "b5b90dd6bb633186a3cdee6a2fae14a97562151fce6dac3457a281dd2a5e2f03"
+    },
+    {
+      "id": 8,
+      "code": "27592-HAULAN",
+      "name": "Hậu Lân",
+      "file": "27592-HAULAN.json",
+      "bbox": [106.6009588, 10.845268, 106.6089552, 10.8494676],
+      "count": 1564,
+      "bytes": 885447,
+      "sha256": "15f7994d6c8b6529eddf0a99fb72ebc6ec395aeeede8218e99e1e7a48cd037ce"
+    },
+    {
+      "id": 9,
+      "code": "27592-HAULAN-1",
+      "name": "Hậu Lân 1",
+      "file": "27592-HAULAN-1.json",
+      "bbox": [106.6051839, 10.8468998, 106.6106248, 10.8515188],
+      "count": 1289,
+      "bytes": 728568,
+      "sha256": "4d80b5a2988269820917a707c99f058342f6c2f3168bfe10834b28aac134b696"
+    },
+    {
+      "id": 10,
+      "code": "27592-HUNGLAN",
+      "name": "Hưng Lân",
+      "file": "27592-HUNGLAN.json",
+      "bbox": [106.6008197, 10.8520183, 106.6070577, 10.8567686],
+      "count": 1370,
+      "bytes": 776926,
+      "sha256": "05109c9c0445db321d8f324032f1fd9374fcbfb4f052a939722b5bc0d36483c1"
+    },
+    {
+      "id": 11,
+      "code": "27592-HUNGLAN-1",
+      "name": "Hưng Lân 1",
+      "file": "27592-HUNGLAN-1.json",
+      "bbox": [106.6000751, 10.8471644, 106.6040941, 10.8528867],
+      "count": 840,
+      "bytes": 476174,
+      "sha256": "0ba841f850eac1722e5b9f31a9b1d12c989a45221b84980a65d9ce771695e2ec"
+    },
+    {
+      "id": 12,
+      "code": "27592-HUNGLAN-2",
+      "name": "Hưng Lân 2",
+      "file": "27592-HUNGLAN-2.json",
+      "bbox": [106.602308, 10.8485311, 106.6093499, 10.8550385],
+      "count": 1551,
+      "bytes": 877456,
+      "sha256": "def7a52822ee8b03eb2f865265bca0ef45a1760c1b33d6c3481607627fe06256"
+    },
+    {
+      "id": 13,
+      "code": "27592-NAMLAN",
+      "name": "Nam Lân",
+      "file": "27592-NAMLAN.json",
+      "bbox": [106.6031121, 10.8352446, 106.6065385, 10.8404315],
+      "count": 960,
+      "bytes": 544586,
+      "sha256": "b4875ca8b0201868082c0591a71bf42f7d06e33480cab258793b7ee1676a6902"
+    },
+    {
+      "id": 14,
+      "code": "27592-NAMLAN-1",
+      "name": "Nam Lân 1",
+      "file": "27592-NAMLAN-1.json",
+      "bbox": [106.6059537, 10.834691, 106.6118198, 10.8412464],
+      "count": 1356,
+      "bytes": 769987,
+      "sha256": "f115dbfaf53fe8e34a6a9a3b59849455430ea638daa7dc6adfe1e1b1cfd50019"
+    },
+    {
+      "id": 15,
+      "code": "27592-NAMLAN-2",
+      "name": "Nam Lân 2",
+      "file": "27592-NAMLAN-2.json",
+      "bbox": [106.6014902, 10.8371509, 106.6054915, 10.8427363],
+      "count": 1064,
+      "bytes": 601929,
+      "sha256": "dcaede1a8360e5b2bd447b20ae60840b58ea978eb2f518aa427d0bdf2745409a"
+    },
+    {
+      "id": 16,
+      "code": "27592-TAYLAN",
+      "name": "Tây Lân",
+      "file": "27592-TAYLAN.json",
+      "bbox": [106.5970557, 10.8408477, 106.6003137, 10.8456556],
+      "count": 963,
+      "bytes": 545866,
+      "sha256": "d8732daf469fcbcc7acc0dda4e9682eb70cf81e2def27bc2ae8784fedf25fd80"
+    },
+    {
+      "id": 17,
+      "code": "27592-TAYLAN-1",
+      "name": "Tây Lân 1",
+      "file": "27592-TAYLAN-1.json",
+      "bbox": [106.593309, 10.842032, 106.5986742, 10.8465508],
+      "count": 1154,
+      "bytes": 652740,
+      "sha256": "b739953288b4ff041cb454e6e13c9e90a305d026373cf071d45aa1bd694aeb1c"
+    },
+    {
+      "id": 18,
+      "code": "27592-TAYLAN-2",
+      "name": "Tây Lân 2",
+      "file": "27592-TAYLAN-2.json",
+      "bbox": [106.5940873, 10.8451925, 106.600129, 10.8513921],
+      "count": 1283,
+      "bytes": 725207,
+      "sha256": "b629df9964ae136c8e3c9dcf78a3110b6452c4ef1a6c1f8e4f7d0aa253fd256b"
+    },
+    {
+      "id": 19,
+      "code": "27592-TIENLAN",
+      "name": "Tiền Lân",
+      "file": "27592-TIENLAN.json",
+      "bbox": [106.5792434, 10.8328301, 106.5961307, 10.8456871],
+      "count": 2065,
+      "bytes": 1169319,
+      "sha256": "e33c0fd92119fbb4b7de4bf665c07b8ccee764253182dff84afb67561a73f1ce"
+    },
+    {
+      "id": 20,
+      "code": "27592-TIENLAN-1",
+      "name": "Tiền Lân 1",
+      "file": "27592-TIENLAN-1.json",
+      "bbox": [106.589019, 10.8269178, 106.5986641, 10.8427336],
+      "count": 1677,
+      "bytes": 949680,
+      "sha256": "d0b6915bd372a8c705e27e3e16ac94bdbe1a6d245e3bd858643794b2947d60de"
+    },
+    {
+      "id": 21,
+      "code": "27592-TIENLAN-2",
+      "name": "Tiền Lân 2",
+      "file": "27592-TIENLAN-2.json",
+      "bbox": [106.5938294, 10.8269819, 106.6011803, 10.8404268],
+      "count": 2062,
+      "bytes": 1168494,
+      "sha256": "72f70722db7724c59291b4d8373f304d8d4be0c00ec2a54a1d036d7578a52398"
+    },
+    {
+      "id": 22,
+      "code": "27592-TIENLAN-3",
+      "name": "Tiền Lân 3",
+      "file": "27592-TIENLAN-3.json",
+      "bbox": [106.598478, 10.8289005, 106.6067504, 10.8382782],
+      "count": 1237,
+      "bytes": 704529,
+      "sha256": "722e6d5fd97c7f844378d402059865ba36559411b1e194b401d0de7cece852e4"
+    },
+    {
+      "id": 23,
+      "code": "27592-TIENLAN-4",
+      "name": "Tiền Lân 4",
+      "file": "27592-TIENLAN-4.json",
+      "bbox": [106.5977347, 10.8263021, 106.6035794, 10.831169],
+      "count": 596,
+      "bytes": 345067,
+      "sha256": "97ddfd67da4159b479a9cabfa9c4e759b41a0beb6dc4026f3ea83766c34b654a"
+    },
+    {
+      "id": 24,
+      "code": "27592-TRUNGLAN",
+      "name": "Trung Lân",
+      "file": "27592-TRUNGLAN.json",
+      "bbox": [106.5989554, 10.8384766, 106.6036813, 10.8434472],
+      "count": 1147,
+      "bytes": 650891,
+      "sha256": "bd518abef554bc7138c0a9c54ecaaca40b7b986cb928ea75cc190423d567c852"
+    },
+    {
+      "id": 25,
+      "code": "27592-TRUNGLAN-1",
+      "name": "Trung Lân 1",
+      "file": "27592-TRUNGLAN-1.json",
+      "bbox": [106.5999179, 10.8422942, 106.6054656, 10.8472828],
+      "count": 1338,
+      "bytes": 758074,
+      "sha256": "3357188e62c5e436ddc4134a23fd242b0d03e0140568eb109946120d8f953a10"
+    },
+    {
+      "id": 26,
+      "code": "27592-TRUNGCHANH",
+      "name": "Trung Chánh",
+      "file": "27592-TRUNGCHANH.json",
+      "bbox": [106.6075181, 10.8625738, 106.6125272, 10.8683922],
+      "count": 1353,
+      "bytes": 762285,
+      "sha256": "940d07a7e9fcc65c196b7fe89e0e009abba657e0e1aa15fee3dc6d47a5d18867"
+    },
+    {
+      "id": 27,
+      "code": "27592-TRUNGCHANH-1",
+      "name": "Trung Chánh 1",
+      "file": "27592-TRUNGCHANH-1.json",
+      "bbox": [106.6085424, 10.8585082, 106.6119496, 10.8633132],
+      "count": 794,
+      "bytes": 448255,
+      "sha256": "f5113f5b2e94ef987f81403246268ef99fc38dc31a479a7a5509a94d539eedc6"
+    },
+    {
+      "id": 28,
+      "code": "27592-TRUNGCHANH-2",
+      "name": "Trung Chánh 2",
+      "file": "27592-TRUNGCHANH-2.json",
+      "bbox": [106.6033817, 10.8555753, 106.6092425, 10.8617764],
+      "count": 1639,
+      "bytes": 927354,
+      "sha256": "9c58053aca78148707d933b5ba930dd1caa598f14099dd33a89655cc688d2b8a"
+    },
+    {
+      "id": 29,
+      "code": "27592-MOI",
+      "name": "Mới",
+      "file": "27592-MOI.json",
+      "bbox": [106.6062162, 10.8696823, 106.6134478, 10.8767483],
+      "count": 2054,
+      "bytes": 1160713,
+      "sha256": "fc95d413cbab93e31c6cb3bef44c1ff7c51fa610f64acc7caf301b14a1eeb2e0"
+    },
+    {
+      "id": 30,
+      "code": "27592-MYHOA",
+      "name": "Mỹ Hòa",
+      "file": "27592-MYHOA.json",
+      "bbox": [106.6014372, 10.8603436, 106.6100333, 10.8652847],
+      "count": 2187,
+      "bytes": 1239721,
+      "sha256": "5a44fc2959b1b3555321d22d6dde0cbb98a48be9337ad12c0ef2835f520d2942"
+    },
+    {
+      "id": 31,
+      "code": "27592-MYHOA-1",
+      "name": "Mỹ Hòa 1",
+      "file": "27592-MYHOA-1.json",
+      "bbox": [106.6046928, 10.8647369, 106.6099579, 10.8709566],
+      "count": 1498,
+      "bytes": 845445,
+      "sha256": "ca87af268d39fd32c29ef220a09351aa28c110ba1c982d5f87b72888b6349add"
+    },
+    {
+      "id": 32,
+      "code": "27592-MYHUE",
+      "name": "Mỹ Huề",
+      "file": "27592-MYHUE.json",
+      "bbox": [106.6090901, 10.86624, 106.6153953, 10.8719084],
+      "count": 1949,
+      "bytes": 1100585,
+      "sha256": "60029a4c119faa1893b5be0d22f65e3acf6a9448f44a853dec0ef8e6d1aa034d"
+    },
+    {
+      "id": 33,
+      "code": "27592-VANHANH",
+      "name": "Vạn Hạnh",
+      "file": "27592-VANHANH.json",
+      "bbox": [106.6104828, 10.863364, 106.6143358, 10.8672616],
+      "count": 1213,
+      "bytes": 684251,
+      "sha256": "245c800c66cd6d5f718a206c00fb5a5bc839da35e5eaf8b72e23311c421fbab2"
+    },
+    {
+      "id": 34,
+      "code": "27592-XUANTHOITAY",
+      "name": "Xuân Thới Tây",
+      "file": "27592-XUANTHOITAY.json",
+      "bbox": [106.5674584, 10.8577634, 106.5737666, 10.8633331],
+      "count": 1437,
+      "bytes": 811691,
+      "sha256": "5c3aa3a94044796a90d7726531651d6428247d691ca13c56aae50aca9dac367b"
+    },
+    {
+      "id": 35,
+      "code": "27592-TANTHOITHUONG",
+      "name": "Tân Thới Thượng",
+      "file": "27592-TANTHOITHUONG.json",
+      "bbox": [106.5844576, 10.8477012, 106.5917372, 10.8534244],
+      "count": 1603,
+      "bytes": 908351,
+      "sha256": "84edd9ed3143cb93d2f9a1360c962734a5b6f1975f26216e458cb239918dfd46"
+    },
+    {
+      "id": 36,
+      "code": "27592-NGABAGIONG",
+      "name": "Ngã Ba Giồng",
+      "file": "27592-NGABAGIONG.json",
+      "bbox": [106.5590624, 10.8623555, 106.5723206, 10.8710396],
+      "count": 2618,
+      "bytes": 1478664,
+      "sha256": "740deec0b0467baf32315731f9d2351a3c8bef43b80406371b19d567413e21aa"
+    },
+    {
+      "id": 37,
+      "code": "27592-XTT",
+      "name": "Xuân Thới Thượng",
+      "file": "27592-XTT.json",
+      "bbox": [106.5925012, 10.8562219, 106.598835, 10.8632993],
+      "count": 1485,
+      "bytes": 841044,
+      "sha256": "5a2dace67637080dfdbc3af1ddc1d37cfeca4875b058ec9e8f7b4623819b1b58"
+    },
+    {
+      "id": 38,
+      "code": "27592-XTT-1",
+      "name": "Xuân Thới Thượng 1",
+      "file": "27592-XTT-1.json",
+      "bbox": [106.5873027, 10.8548095, 106.5942403, 10.861999],
+      "count": 1585,
+      "bytes": 896057,
+      "sha256": "a3a46009ee55952f3c6153d947e3f2718c99824268289a0d3380641e8c306d31"
+    },
+    {
+      "id": 39,
+      "code": "27592-XTT-2",
+      "name": "Xuân Thới Thượng 2",
+      "file": "27592-XTT-2.json",
+      "bbox": [106.5899291, 10.8511436, 106.5967272, 10.8572502],
+      "count": 1563,
+      "bytes": 883188,
+      "sha256": "ed5a3f70ff8436adf8e91864e504b654fee7e3717cffbad7e364c7d8d4f67c72"
+    },
+    {
+      "id": 40,
+      "code": "27592-XTT-3",
+      "name": "Xuân Thới Thượng 3",
+      "file": "27592-XTT-3.json",
+      "bbox": [106.5892068, 10.8455773, 106.5944045, 10.8550269],
+      "count": 1664,
+      "bytes": 941720,
+      "sha256": "b904afb885ed0baf5af053ce177106793b91affe83ee88fc9420e45f04f1dce0"
+    },
+    {
+      "id": 41,
+      "code": "27592-XTT-4",
+      "name": "Xuân Thới Thượng 4",
+      "file": "27592-XTT-4.json",
+      "bbox": [106.5790706, 10.8523142, 106.5898052, 10.8586504],
+      "count": 1793,
+      "bytes": 1014979,
+      "sha256": "0835bba2bda3edf7d07f0d17ece5a3f6fe0bb699ecba4a1d5db14c271252ff98"
+    },
+    {
+      "id": 42,
+      "code": "27592-XTT-5",
+      "name": "Xuân Thới Thượng 5",
+      "file": "27592-XTT-5.json",
+      "bbox": [106.583679, 10.8416362, 106.5927865, 10.8506897],
+      "count": 1606,
+      "bytes": 911496,
+      "sha256": "836a9fb03cfe64481af911652451cc5cecd2c3e146c19d515c69708ee5e60b04"
+    },
+    {
+      "id": 43,
+      "code": "27592-XTT-6",
+      "name": "Xuân Thới Thượng 6",
+      "file": "27592-XTT-6.json",
+      "bbox": [106.5706544, 10.8357523, 106.5858519, 10.849105],
+      "count": 1885,
+      "bytes": 1068723,
+      "sha256": "974888aeb9d1055dd4ce3a0ee56535571c1746e5351504ec48a2e08222f289c9"
+    },
+    {
+      "id": 44,
+      "code": "27592-XTT-7",
+      "name": "Xuân Thới Thượng 7",
+      "file": "27592-XTT-7.json",
+      "bbox": [106.5754965, 10.8475387, 106.5864724, 10.8540625],
+      "count": 1291,
+      "bytes": 731534,
+      "sha256": "93437408c59632b3dde5fe16f40a1ab96352a074b8874a7766d4128a836c71c4"
+    },
+    {
+      "id": 45,
+      "code": "27592-XTT-8",
+      "name": "Xuân Thới Thượng 8",
+      "file": "27592-XTT-8.json",
+      "bbox": [106.5749914, 10.8523601, 106.5829299, 10.8598151],
+      "count": 1415,
+      "bytes": 800282,
+      "sha256": "71bc1acfa3b8831d155de30a5bcf28355ab02c2742ea098c56dd3d988d80f543"
+    },
+    {
+      "id": 46,
+      "code": "27592-XTT-9",
+      "name": "Xuân Thới Thượng 9",
+      "file": "27592-XTT-9.json",
+      "bbox": [106.5682242, 10.8427955, 106.5755828, 10.861347],
+      "count": 2390,
+      "bytes": 1352964,
+      "sha256": "5be7e46c24277545d64573d729dd09e9256b0f018e6b6b6ea924efa5685676d5"
+    },
+    {
+      "id": 47,
+      "code": "27592-XTT-10",
+      "name": "Xuân Thới Thượng 10",
+      "file": "27592-XTT-10.json",
+      "bbox": [106.5651829, 10.8574778, 106.5794502, 10.8717579],
+      "count": 2301,
+      "bytes": 1301319,
+      "sha256": "eecc977471dac2e7d77e22470fb4a42800fedbf6f12e6cd94a058065f589c54c"
+    },
+    {
+      "id": 48,
+      "code": "27592-XTT-11",
+      "name": "Xuân Thới Thượng 11",
+      "file": "27592-XTT-11.json",
+      "bbox": [106.5619541, 10.8564623, 106.5681496, 10.8663785],
+      "count": 2297,
+      "bytes": 1298428,
+      "sha256": "24ded7597d121884affcc0012d518da060a50afcfa547ca1cbcd145913329944"
+    },
+    {
+      "id": 49,
+      "code": "27592-XTT-12",
+      "name": "Xuân Thới Thượng 12",
+      "file": "27592-XTT-12.json",
+      "bbox": [106.5634733, 10.8412435, 106.5723121, 10.8586355],
+      "count": 1737,
+      "bytes": 986539,
+      "sha256": "a714ed0209bad806ede1e2c00bb45ab35e253e288666370ead11622d6d18dce3"
+    },
+    {
+      "id": 50,
+      "code": "27592-XTT-13",
+      "name": "Xuân Thới Thượng 13",
+      "file": "27592-XTT-13.json",
+      "bbox": [106.5527252, 10.8408871, 106.5657959, 10.8673979],
+      "count": 3184,
+      "bytes": 1804829,
+      "sha256": "5ee1eecac49001229edab93b77bc36de0d7aeff847860b2c51d301e2c53dcc75"
+    },
+    {
+      "id": 51,
+      "code": "27592-XTT-14",
+      "name": "Xuân Thới Thượng 14",
+      "file": "27592-XTT-14.json",
+      "bbox": [106.529243, 10.84387, 106.5595613, 10.8716963],
+      "count": 2692,
+      "bytes": 1530248,
+      "sha256": "b61e774f78bc4c42e836c15bf8ce08dee8bf588c6a8a7a8310d362489e3a6136"
+    }
+  ]
+}

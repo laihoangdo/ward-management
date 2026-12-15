@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261210000000-1" author="claude">
+        <comment>Field photos of a saved 3D-map building (khối nhà). The image files live in the shared attachment store under
+            owner kind BUILDING with the photo id as owner (variants full, thumb, rectified); this row keeps the building,
+            hamlet containing its centre, capture position and the façade flag (at most one façade photo per building).</comment>
+        <sql splitStatements="false">
+            CREATE TABLE gis_building_photo (
+              id uuid PRIMARY KEY,
+              building_id varchar(120) NOT NULL,
+              household_id bigint,
+              hamlet_id bigint NOT NULL REFERENCES hamlet(id),
+              taken_at timestamptz NOT NULL DEFAULT now(),
+              lat double precision,
+              lon double precision,
+              use_as_facade boolean NOT NULL DEFAULT false,
+              created_by varchar(255) NOT NULL
+            );
+            CREATE INDEX ix_gis_building_photo_building ON gis_building_photo(building_id, taken_at DESC);
+            CREATE UNIQUE INDEX ux_gis_building_photo_facade ON gis_building_photo(building_id) WHERE use_as_facade;
+            COMMENT ON TABLE gis_building_photo IS 'Building façade photos; image bytes in attachment (owner_kind BUILDING)';
+        </sql>
+        <sql splitStatements="false">DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='police_runtime') THEN
+                GRANT SELECT,INSERT,UPDATE,DELETE ON gis_building_photo TO police_runtime;
+            END IF;
+        END $$;</sql>
+        <rollback>
+            <sql splitStatements="false">DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM gis_building_photo) THEN
+                    RAISE EXCEPTION 'Building photos exist; remove them before rolling back';
+                END IF;
+                DROP TABLE gis_building_photo;
+            END $$;</sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="20261210000000-2" author="claude">
+        <comment>Attachments may belong to a building photo (owner kind BUILDING).</comment>
+        <sql>
+            ALTER TABLE attachment DROP CONSTRAINT attachment_owner_kind_check;
+            ALTER TABLE attachment ADD CONSTRAINT attachment_owner_kind_check CHECK (owner_kind IN ('RESIDENT','FACILITY','GUIDANCE','HOUSEHOLD','BUILDING'));
+        </sql>
+        <rollback>
+            <sql splitStatements="false">DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM attachment WHERE owner_kind = 'BUILDING') THEN
+                    RAISE EXCEPTION 'Building photos are stored as attachments; remove them before rolling back';
+                END IF;
+                ALTER TABLE attachment DROP CONSTRAINT attachment_owner_kind_check;
+                ALTER TABLE attachment ADD CONSTRAINT attachment_owner_kind_check CHECK (owner_kind IN ('RESIDENT','FACILITY','GUIDANCE','HOUSEHOLD'));
+            END $$;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

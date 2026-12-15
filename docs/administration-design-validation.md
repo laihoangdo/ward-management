@@ -288,3 +288,52 @@ _Lưu ý phát hiện & đã sửa ngay trong vòng kiểm tra trình duyệt (c
 
 - Kiểm tra trực tiếp thực hiện trên tài khoản `cskv_thanh` (`sub-admin`, 1 ấp); vai trò `admin`/`superadmin` cấp xã (bộ chọn `Phạm vi ấp`, `Trung tâm quản trị` đầy đủ) được kiểm chứng bằng bộ test tự động (`FieldHouseMap.spec.tsx`, `SuperAdminHubTab.spec.tsx`, `WarningDetailModal.spec.tsx`, `SubAdminDelegationTab.spec.tsx`) nhưng chưa UAT trực tiếp bằng phiên đăng nhập `superadmin` trong đợt này.
 - Chưa đo với screen reader (NVDA/VoiceOver) và cảm ứng vật lý trên thiết bị di động thật.
+
+## 2026-12-10 · Bản đồ 3D: chiều cao thật (Việc 1)
+
+Kết quả kiểm tra thực tế:
+
+- `npx vitest run src/main/webapp/app/gis src/main/webapp/app/roster`: 87 file, 494/494 pass.
+- `npx vitest run --root . scripts/open-buildings`: 4 file, 20/20 pass (vitest root là `src/main/webapp`, nên cần `--root .`).
+- `npx tsc --noEmit`: exit 0.
+- `./mvnw -ntp test -Dtest=GisFieldBuildingResourceTest`: 21 test, 0 lỗi, BUILD SUCCESS.
+- Kiểm tra trình duyệt (local, `cskv_thanh`, trình duyệt trong app, 1280×800): chủ đề "Nguồn chiều cao" hiện chú giải Cán bộ đã xác minh / Ước tính vệ tinh / Chưa có số liệu, phần lớn nhà TC2 màu xanh dương. Công trình `badiem-04986e9b867c51c9d551ce60` (DB đang là 6,4 m tổng hợp) hiện 8,5 m · 2 tầng "Ước tính từ vệ tinh (Google, 2023)". "Xác nhận số tầng" = 3 cho "10,5 m · 3 tầng · Cán bộ đã xác minh", giữ nguyên sau khi tải lại (API trả `heightSource` manual, `estimated` false, `levels` 3, `floorHeight` 3,5). Bật/tắt Three.js ổn, không có lỗi console. Chưa bấm lại trong trình duyệt: chụp PNG, toàn màn hình, vẽ/di chuyển (đã có test `FieldHouseMap`).
+
+Phát hiện và trạng thái sau đợt sửa cuối (review toàn nhánh):
+
+- Đã sửa: chữ dòng trạng thái Three.js ("nhấp nhô 1–5 tầng") và chữ trong hướng dẫn tính năng.
+- Đã sửa: tiêu đề công trình bị che dựa vào `accessReason` chứ không vào `householdIds` (API trả danh sách rỗng): `linked-household-outside-scope` → "Khối nhà có hộ liên kết", `outside-territory` → "Khối nhà ngoài phạm vi quản lý".
+- Đã sửa: `mergeSavedHouse` — bản ghi do người nhập (estimated false, `heightSource` manual hoặc `appearanceSource` manual) lấy `heightSource`/`heightConfidence`/`levels` chỉ từ bản ghi lưu (thiếu thì bỏ; `levels` lấy `floors` nếu có), nên không còn gửi lại `heightSource` manual kèm estimated true sau khi bỏ xác nhận trong trình sửa, và chiều cao cán bộ nhập không còn mang nhãn Google. Bảng thông tin coi chiều cao `estimated` false không có nguồn là "Cán bộ đã xác minh". API che dữ liệu nay giữ `heightSource` và `levels` (chiều cao vốn đã lộ).
+- Đã sửa: ghi công "Chiều cao: Google Open Buildings 2.5D (CC BY 4.0)" trên nguồn `houses` và `house-points`, hiện trong AttributionControl của bản đồ.
+- Đã thêm: "Xác nhận số tầng" ghi "Đã xác nhận: N tầng" khi số đã xác nhận ≥ 7 (không có nút nhanh để tô).
+- Còn mở: `RosterMapService.APPEARANCE_KEYS` thiếu `heightSource`.
+- Cảnh báo độ phức tạp của `FieldHouseMap` (chỉ cảnh báo, không lỗi): 173.
+
+Giới hạn đã biết: bản đồ danh sách hộ (roster) chỉ có chiều cao Google cho công trình đã xác nhận (manual, lưu trong DB); công trình chưa xác nhận vẫn dùng chiều cao tổng hợp, vì chiều cao Google chỉ nằm trong tệp tĩnh `badiem-houses.geojson`.
+
+Kiểm tra sau đợt sửa cuối:
+
+- `npx vitest run src/main/webapp/app/gis src/main/webapp/app/roster`: 87 file, 503/503 pass.
+- `npx vitest run --root . scripts/open-buildings`: 4 file, 20/20 pass.
+- `npx tsc --noEmit`: exit 0. ESLint + Prettier trên các tệp đã sửa: 0 lỗi (còn cảnh báo độ phức tạp nêu trên).
+- `./mvnw -ntp test -Dtest=GisFieldBuildingResourceTest -Dskip.npm -Dskip.installnodenpm`: 22 test, 0 lỗi, BUILD SUCCESS.
+
+Hoàn tác phép thử: khôi phục công trình `badiem-04986e9b867c51c9d551ce60` trong `gis_field_building` về height 6.4, levels 2, floorHeight 3.2, heightSource `synthetic-visual-v1`, estimated true (hoặc xác nhận 2 tầng trong giao diện).
+
+## 2026-12-10 · Bản đồ 3D: tải theo ấp và mặt đường (Việc 2)
+
+- Frontend không tải `badiem-houses.geojson` nữa. `scripts/split-badiem-houses.mjs` (ranh ấp xuất từ DB, `boundaryVersion` pdf-20261018-v1) tách thành `content/data/houses/{mã ấp}.json` (51 file, 79.109 khối, Trung Chánh 2 = 1.639 khối / 906 KB, nén gzip 124 KB) và `index.json` (bbox, số khối, SHA-256; URL kèm `?v=` 8 ký tự). Các file này cần đăng nhập (GET/HEAD).
+- `/api/gis/field-buildings/access` trả thêm `hamletIds` (rỗng với người xem toàn xã). Cán bộ một ấp tải trước ấp của mình, song song với bản ghi DB; người xem toàn xã chỉ tải theo khung nhìn khi zoom ≥ 15 (dưới mức đó hiện "Phóng to để tải khối nhà của khu vực."), tối đa 2 file cùng lúc, ưu tiên ấp gần tâm màn hình. Tìm tọa độ, nhảy tới hộ và "Chỉ đường" tải ấp đích trước; chỉ yêu cầu mới nhất được bay/chọn.
+- Lớp "Mặt đường" (bật mặc định, tắt trong Layer & bộ lọc): mạng đường OSM `/api/gis/roads` (dùng chung một lần tải với chỉ đường), rộng 8 / 5 / 2,5 m theo loại đường, màu `--gis-text` #172c35, không trong suốt, nằm dưới khối nhà, trên ảnh nền.
+- Đo (Chrome headless, Fast 4G 9 Mbps / 1,5 Mbps / 165 ms, CPU chậm 4×, xóa cache, `cskv_thanh`, dev server Vite không nén): thời gian tới khi thấy khối nhà **105,6 s → 49,2 s** (trung vị 3 lần). Trong 49,2 s có khoảng 44 s là tải 31 MB JavaScript chế độ dev chưa nén/chưa gộp; phần dữ liệu bản đồ (từ yêu cầu `index.json` tới khi thấy khối nhà) khoảng **4,9 s**. **Chưa đo được mục tiêu ≤ 5 giây trên bản build production**, nên không ghi là đạt; bản production nén gzip (`server.compression`) và gộp/thu nhỏ JS.
+- Kiểm tra trình duyệt: TC2 hiện khối nhà và mặt đường; không có lỗi console ở lần tải mới.
+- Giới hạn đã biết: file theo ấp đọc được bởi mọi người đã đăng nhập (giống file cũ; chỉ chứa hình khối, chiều cao, màu — không có hộ/chủ hộ). Khối nằm trên ranh hai ấp được xếp vào ấp có id nhỏ hơn, nên có thể hiện sau khi khung nhìn tải ấp bên cạnh. Người xem toàn xã đi khắp xã sẽ dựng lại lớp nhà và Three.js mỗi lần một ấp tới (rải rác, có giới hạn). `badiem-houses.geojson` vẫn còn trong gói tĩnh để làm nguồn cho script; có thể bỏ khỏi gói sau.
+
+## 2026-12-11 · Bản đồ 3D: ảnh mặt tiền và giao diện điện thoại (Việc 3)
+
+- Ảnh theo khối nhà: bảng mới `gis_building_photo` (Liquibase `20261210000000_gis_building_photo.xml`, thêm `owner_kind` `BUILDING` cho kho đính kèm). API `/api/gis/field-buildings/{id}/photos` (GET/POST/PATCH/DELETE, `/content?variant=full|thumb|rectified`, `PUT /{photoId}/rectified`) và `/api/gis/field-buildings/facade-photos`. Quyền ghi giống PUT khối nhà (địa bàn + mọi hộ đã liên kết); ngoài phạm vi → 403; mọi thao tác ghi `rbac.audit`. Ảnh đầu tiên tự là mặt tiền; xóa ảnh mặt tiền thì ảnh mới nhất còn lại thay thế. Ảnh hồ sơ hộ đã liên kết chỉ đọc.
+- Bảng khối nhà: dải ảnh (mới nhất trước, nhãn "Mặt tiền", "Ảnh hồ sơ hộ"), nút "Chụp mặt tiền" (dùng lại `InspectionCameraModal`, JPEG 1280 px + bản thu nhỏ 512 px), "Dùng làm mặt tiền", "Xóa ảnh", "Cắt thẳng mặt tiền" (4 góc kéo được, phím mũi tên 1 px / Shift 10 px; tứ giác không lồi thì không cho lưu).
+- 3D: cạnh tường dài ≥ 2 m gần đường nhất trong 15 m (và quay về phía đường, lệch ≤ 60°) là mặt tiền — tầng trệt cửa cuốn, tầng trên cửa sổ/lan can; mặt khác cửa sổ thưa. Mã hóa vào `aEdge`/`aFeature` sẵn có, bộ đệm đỉnh không đổi (4588 B trên fixture). Ảnh mặt tiền dán lên tường, cách 5 cm, tối đa 30 khối gần camera; `renderer.info` (40 khối tổng hợp, Chrome headless): 0 ảnh = 1 geometry / 3 texture / 2 draw call; 30 ảnh = 31 / 33 / 32; xóa ảnh về lại 1 / 3 / 2.
+- Điện thoại (< 768 px): thanh công cụ một hàng (2D/3D, Vị trí của tôi, Tìm, Lớp, "…" = "Công cụ khác"), ô tìm kiếm mở bằng "Tìm", cảnh báo hộ chưa khớp thành chip có số. Đo trong trình duyệt ứng dụng (cskv_thanh, 375 × 812): bản đồ cao 647 px = **79,7 %**. Trên điện thoại, ô "Phạm vi ấp" của người xem toàn xã nằm trong bảng "Lớp", nên bản đồ vẫn ≥ 75 %. Ở 768 × 1024 giữ bố cục cũ (bản đồ 81,5 %).
+- **Migration:** backend chạy profile `db-runtime` (Liquibase tắt), nên khởi động lại không tạo bảng. Đã áp riêng bằng tài khoản quản trị: `./mvnw -ntp -q -Pdev liquibase:update -Dliquibase-plugin.url=jdbc:postgresql://localhost:5433/Monolithic -Dskip.npm -Dskip.installnodenpm` (trước đó `liquibase:status` cho thấy đúng 2 changeset `20261210000000-1/-2`). **Lưu ý:** URL mặc định của plugin trong `pom.xml` là `localhost:5432`, đó là một PostgreSQL khác (24 changeset "chưa chạy"); DB của app là container `police-postgis-1` ở cổng 5433. Changeset tự GRANT SELECT/INSERT/UPDATE/DELETE cho `police_runtime`.
+- Kiểm tra trình duyệt sau migration (cskv_thanh, ảnh tổng hợp do canvas tạo, không phải ảnh thật): tải ảnh lên khối đã lưu → 201, tự là mặt tiền; dải ảnh hiện thumbnail và nhãn "Mặt tiền"; lớp 3D tải bản thumb và dán lên bức tường quay ra hẻm; lưu bản cắt thẳng → 200, `facade-photos` chuyển sang `rectified`; xóa → 204, danh sách và `facade-photos` rỗng. Đã dọn: 0 dòng `gis_building_photo`, 0 tệp đính kèm `BUILDING`. Chưa thử thao tác kéo 4 góc bằng tay và camera thật.

@@ -418,6 +418,13 @@ describe('DetailDrawer', () => {
 });
 
 describe('ActionMenu', () => {
+  it('names a symbol-only trigger and its menu with ariaLabel', () => {
+    render(<ActionMenu label="…" ariaLabel="Công cụ khác" items={[{ key: 'capture', label: 'Chụp ảnh PNG', onSelect: vi.fn() }]} />);
+    const trigger = screen.getByRole('button', { name: 'Công cụ khác' });
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu', { name: 'Công cụ khác' })).toBeDefined();
+  });
+
   it('ActionMenu opens popover, invokes selected item, closes on Escape and skips disabled items', () => {
     const onCapture = vi.fn();
     const onExport = vi.fn();

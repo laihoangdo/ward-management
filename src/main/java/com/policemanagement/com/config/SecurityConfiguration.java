@@ -91,8 +91,8 @@ public class SecurityConfiguration {
                     .requestMatchers("/assets/**").permitAll()
                     .requestMatchers("/ocr/**").permitAll()
                     // Shared reference geometry/raster only; operational household data stay behind scoped APIs.
-                    .requestMatchers(HttpMethod.GET, "/content/data/badiem-houses.geojson", "/content/assets/badiem_satellite/**", "/content/assets/badiem_map/**").authenticated()
-                    .requestMatchers(HttpMethod.HEAD, "/content/data/badiem-houses.geojson", "/content/assets/badiem_satellite/**", "/content/assets/badiem_map/**").authenticated()
+                    .requestMatchers(HttpMethod.GET, "/content/data/badiem-houses.geojson", "/content/data/houses/**", "/content/assets/badiem_satellite/**", "/content/assets/badiem_map/**").authenticated()
+                    .requestMatchers(HttpMethod.HEAD, "/content/data/badiem-houses.geojson", "/content/data/houses/**", "/content/assets/badiem_satellite/**", "/content/assets/badiem_map/**").authenticated()
                     .requestMatchers("/swagger-ui/**").permitAll()
                     .requestMatchers("/api/authenticate").permitAll()
                     .requestMatchers("/api/auth-info").permitAll()

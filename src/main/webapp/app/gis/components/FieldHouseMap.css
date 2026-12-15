@@ -482,6 +482,77 @@ html.dark .field-house-map button[aria-pressed='true'] {
   border: 1px solid var(--field-border);
   border-radius: 6px;
 }
+/* Main line of the selected building: first linked address, else its name; the footprint id sits below it. */
+.field-meta-card .field-meta-title {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Where the height came from; the dot repeats the "Nguồn chiều cao" legend colour, the words carry the meaning. */
+.field-height-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--field-muted);
+}
+.field-height-source i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  border: 1px solid rgb(15 23 42 / 20%);
+}
+.field-confirm-floors {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--field-border);
+  background: var(--field-soft);
+  border-radius: 6px;
+}
+.field-panel .field-confirm-floors-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.field-confirm-floors-quick {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+.field-house-map .field-confirm-floors-quick button {
+  padding-inline: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.field-confirm-floors-more {
+  margin-top: 8px;
+}
+.field-confirm-floors-more label {
+  font-size: 12px;
+}
+.field-confirm-floors-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-top: 4px;
+}
+.field-house-map .field-confirm-floors-row input:not([type='checkbox']) {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-top: 0;
+}
+.field-house-map .field-confirm-floors-row button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.field-confirm-floors .field-error {
+  margin-top: 6px;
+  border-radius: 4px;
+}
 .field-meta-card .field-id {
   margin: 0 0 4px;
   font-size: 12px;
@@ -867,6 +938,137 @@ html.dark .field-house-map button[aria-pressed='true'] {
     display: none;
   }
 }
+/* Phones (< 768 px): one toolbar row (2D/3D, Vị trí, Tìm, Lớp, …) plus the temporary-point chip,
+   so at 375 × 812 the header is 53 px and the map keeps about 80 % of the screen height. */
+@media (max-width: 767.98px) {
+  .field-house-map .field-header-brand {
+    display: none;
+  }
+  .field-house-map .field-map-actions.field-map-actions--phone {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    width: auto;
+    min-width: 0;
+    margin-left: 0;
+    gap: 4px;
+  }
+  .field-house-map .field-map-actions--phone > button:not([class*='maplibregl-ctrl']),
+  .field-house-map .field-map-actions--phone .ui-menu-trigger {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 7px;
+    font-size: 12px;
+    justify-content: center;
+  }
+  .field-house-map .field-map-actions--phone .ui-menu-chevron {
+    display: none;
+  }
+  .field-house-map .field-map-actions--phone .ui-menu-label {
+    font-size: 16px;
+    line-height: 1;
+  }
+}
+.field-house-map .field-temporary-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--gis-warning, #855600);
+  border-radius: 999px;
+  background: var(--gis-warning, #855600);
+  color: var(--gis-on-primary, #ffffff);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.field-house-map .field-temporary-chip span {
+  color: currentColor;
+}
+/* Phones: the header has no count badge, so loading shows over the top of the map without moving it. */
+.field-house-map .field-phone-loading {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Phones: the commune scope picker leads the "Lớp" sheet/panel instead of taking a header row. */
+.field-layers .field-scope-picker,
+.field-layers-sheet-body .field-scope-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: normal;
+  color: var(--gis-text, #172c35);
+}
+.field-layers .field-scope-picker select,
+.field-layers-sheet-body .field-scope-picker select {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: none;
+  min-height: 44px;
+}
+.field-temporary-filter {
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--gis-control-border, #84939c);
+  border-radius: 6px;
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+  font-size: 16px;
+  box-sizing: border-box;
+}
+/* Portaled list behind the chip: --gis-* tokens with fallbacks, like the layer sheet. */
+.field-temporary-dialog-note {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--gis-muted, #526170);
+}
+.field-temporary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.field-temporary-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--gis-border, #cbd2d9);
+  border-radius: 6px;
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+  text-align: left;
+}
+.field-temporary-list button:hover {
+  background: var(--gis-surface-soft, #f1f5f3);
+}
+.field-temporary-list strong {
+  font-size: 14px;
+}
+.field-temporary-list span {
+  font-size: 12px;
+  color: var(--gis-muted, #526170);
+}
 
 /* Officer location and route guidance (navigation/). */
 .field-nav-me {
@@ -1178,5 +1380,268 @@ html.dark .field-nav-warning {
   .field-layers-sheet-body > label.field-layer-check {
     min-height: 44px;
     margin: 0;
+  }
+}
+
+/* Building photos in the building panel (BuildingPhotoStrip) and their viewer dialog. */
+.field-photos {
+  margin: 8px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--field-border);
+}
+.field-photos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-photos-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--field-text);
+}
+.field-house-map .field-photos-camera,
+.field-photos-error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.field-photos-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--field-muted);
+}
+.field-house-map .field-photos-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gis-accent-text, var(--gis-primary, #1c4e3a));
+  text-decoration: underline;
+  font-size: 12px;
+}
+.field-photos-list {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+.field-photos-list li {
+  flex: 0 0 auto;
+}
+.field-house-map .field-photo-thumb {
+  position: relative;
+  display: block;
+  width: 88px;
+  height: 66px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--field-soft);
+}
+.field-photo-thumb img,
+.field-photo-thumb .gis-photo-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.field-photo-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--gis-primary, #1c4e3a);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+}
+.field-photo-badge--household {
+  background: var(--field-surface);
+  color: var(--field-text);
+  border: 1px solid var(--field-border);
+}
+.field-photos-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--gis-error, #b42318);
+  color: var(--gis-error, #b42318);
+  background: var(--field-surface);
+  font-size: 12px;
+}
+html.dark .field-photos-error {
+  color: #fecaca;
+  border-color: #f87171;
+}
+.field-photo-viewer .field-photo-full {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  background: #000;
+  border-radius: 6px;
+}
+.field-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+.field-photo-actions .field-photos-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.field-photo-confirm {
+  font-size: 13px;
+  font-weight: 600;
+}
+.field-photo-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--gis-control-border, #84939c);
+  border-radius: 6px;
+  background: var(--gis-surface, #ffffff);
+  color: var(--gis-text, #172c35);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.field-photo-action:hover:enabled {
+  background: var(--gis-surface-soft, #f1f5f3);
+}
+.field-photo-action:focus-visible {
+  outline: 3px solid var(--gis-focus, #2563eb); /* taste-skill-ignore: focus ring chức năng */
+  outline-offset: 2px;
+}
+.field-photo-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.field-photo-action--primary {
+  background: var(--gis-primary, #1c4e3a);
+  border-color: var(--gis-primary, #1c4e3a);
+  color: #fff;
+}
+.field-photo-action--primary:hover:enabled {
+  background: var(--gis-primary-hover, #153c2c);
+}
+.field-photo-action--danger {
+  background: var(--gis-error, #b42318);
+  border-color: var(--gis-error, #b42318);
+  color: #fff;
+}
+.field-photo-action--danger:hover:enabled {
+  background: #912018;
+}
+/* Facade straightening editor (FacadeCropEditor): the photo with a draggable 4-corner outline. */
+.field-crop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field-crop .field-photos-note {
+  margin: 0;
+}
+.field-crop-stage {
+  position: relative;
+  align-self: center;
+  max-width: 100%;
+  line-height: 0;
+  background: #000;
+  border-radius: 6px;
+  user-select: none;
+}
+.field-crop-image {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  -webkit-user-drag: none;
+}
+.field-crop-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.field-crop-outline polygon {
+  fill: rgba(255, 255, 255, 0.12);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.field-crop-outline--invalid polygon {
+  fill: rgba(180, 35, 24, 0.14);
+  stroke: var(--gis-error, #b42318);
+  stroke-width: 3;
+}
+.field-crop .field-crop-hint {
+  margin: 0;
+}
+.field-crop-handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.field-crop-handle::after {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--gis-primary, #1c4e3a);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+/* In fullscreen the dialog sits inside .field-house-map, whose generic button style must not reach the handles. */
+.field-house-map .field-crop-stage button.field-crop-handle:not([class*='maplibregl-ctrl']):not(.ui-menu-item),
+.field-house-map .field-crop-stage button.field-crop-handle:not([class*='maplibregl-ctrl']):not(.ui-menu-item):hover:enabled {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: none;
+}
+.field-crop-handle:active {
+  cursor: grabbing;
+}
+.field-crop-handle:focus-visible {
+  outline: 3px solid var(--gis-focus, #2563eb); /* taste-skill-ignore: focus ring chức năng */
+  outline-offset: -6px;
+}
+@media (pointer: coarse) {
+  .field-house-map .field-photos-camera,
+  .field-photos-error button,
+  .field-photo-action {
+    min-height: 44px;
+  }
+  .field-house-map .field-photo-thumb {
+    width: 96px;
+    height: 72px;
   }
 }
